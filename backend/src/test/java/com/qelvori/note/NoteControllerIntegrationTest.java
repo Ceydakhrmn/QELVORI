@@ -3,6 +3,7 @@ package com.qelvori.note;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,8 +14,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.qelvori.AuthTestSupport;
 import com.qelvori.TestcontainersConfiguration;
+import com.qelvori.auth.repository.RefreshTokenRepository;
 import com.qelvori.note.repository.NoteRepository;
+import com.qelvori.user.repository.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -24,9 +28,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,14 +43,70 @@ class NoteControllerIntegrationTest {
     private static final String NOTES = "/api/v1/notes";
 
     @Autowired
-    private MockMvc mockMvc;
+    private WebApplicationContext context;
+
+    /** Sends no credentials. */
+    @Autowired
+    private MockMvc anonymous;
 
     @Autowired
     private NoteRepository noteRepository;
 
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /** Sends the access token of the user registered in {@link #setUp()} with every request. */
+    private MockMvc mockMvc;
+
     @BeforeEach
-    void cleanDatabase() {
-        noteRepository.deleteAll();
+    void setUp() throws Exception {
+        AuthTestSupport.cleanDatabase(noteRepository, refreshTokenRepository, userRepository);
+        AuthTestSupport.Tokens tokens = AuthTestSupport.register(anonymous, "owner@example.com");
+        mockMvc = authenticatedAs(tokens);
+    }
+
+    private MockMvc authenticatedAs(AuthTestSupport.Tokens tokens) {
+        return MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .defaultRequest(get("/").header(HttpHeaders.AUTHORIZATION, tokens.bearer()))
+                .build();
+    }
+
+    @Test
+    void notesRequireAuthentication() throws Exception {
+        anonymous.perform(get(NOTES))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+        anonymous.perform(post(NOTES).contentType(MediaType.APPLICATION_JSON).content(json("x", "y")))
+                .andExpect(status().isUnauthorized());
+        anonymous.perform(get(NOTES).header(HttpHeaders.AUTHORIZATION, "Bearer not-a-real-token"))
+                .andExpect(status().isUnauthorized());
+        assertThat(noteRepository.count()).isZero();
+    }
+
+    @Test
+    void usersCannotSeeOrChangeEachOthersNotes() throws Exception {
+        String ownersNote = createNote("Private", "only mine");
+        MockMvc other = authenticatedAs(AuthTestSupport.register(anonymous, "other@example.com"));
+
+        other.perform(get(NOTES))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+        other.perform(get(NOTES + "/" + ownersNote)).andExpect(status().isNotFound());
+        other.perform(put(NOTES + "/" + ownersNote)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("Hacked", "x")))
+                .andExpect(status().isNotFound());
+        other.perform(delete(NOTES + "/" + ownersNote)).andExpect(status().isNotFound());
+
+        mockMvc.perform(get(NOTES + "/" + ownersNote))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Private"))
+                .andExpect(jsonPath("$.content").value("only mine"));
+        mockMvc.perform(get(NOTES)).andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

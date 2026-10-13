@@ -24,6 +24,9 @@ public class Note {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Column(name = "user_id", nullable = false, updatable = false)
+    private UUID userId;
+
     @Column(nullable = false, length = TITLE_MAX_LENGTH)
     private String title;
 
@@ -43,7 +46,8 @@ public class Note {
         // for JPA
     }
 
-    public Note(String title, String content) {
+    public Note(UUID userId, String title, String content) {
+        this.userId = userId;
         this.title = title;
         this.content = content;
     }
@@ -55,6 +59,10 @@ public class Note {
 
     public UUID getId() {
         return id;
+    }
+
+    public UUID getUserId() {
+        return userId;
     }
 
     public String getTitle() {

@@ -22,33 +22,34 @@ public class NoteService {
     }
 
     @Transactional
-    public NoteResponse create(NoteRequest request) {
-        Note note = new Note(request.title().strip(), request.content());
+    public NoteResponse create(UUID userId, NoteRequest request) {
+        Note note = new Note(userId, request.title().strip(), request.content());
         return NoteResponse.from(noteRepository.saveAndFlush(note));
     }
 
-    public PageResponse<NoteResponse> list(Pageable pageable) {
-        return PageResponse.from(noteRepository.findAll(pageable), NoteResponse::from);
+    public PageResponse<NoteResponse> list(UUID userId, Pageable pageable) {
+        return PageResponse.from(noteRepository.findAllByUserId(userId, pageable), NoteResponse::from);
     }
 
-    public NoteResponse get(UUID id) {
-        return NoteResponse.from(findNote(id));
+    public NoteResponse get(UUID userId, UUID id) {
+        return NoteResponse.from(findNote(userId, id));
     }
 
     @Transactional
-    public NoteResponse update(UUID id, NoteRequest request) {
-        Note note = findNote(id);
+    public NoteResponse update(UUID userId, UUID id, NoteRequest request) {
+        Note note = findNote(userId, id);
         note.update(request.title().strip(), request.content());
         // flush so updatedAt reflects this change in the response
         return NoteResponse.from(noteRepository.saveAndFlush(note));
     }
 
     @Transactional
-    public void delete(UUID id) {
-        noteRepository.delete(findNote(id));
+    public void delete(UUID userId, UUID id) {
+        noteRepository.delete(findNote(userId, id));
     }
 
-    private Note findNote(UUID id) {
-        return noteRepository.findById(id).orElseThrow(() -> new NoteNotFoundException(id));
+    /** Another user's note is reported as not found, so its existence is not revealed. */
+    private Note findNote(UUID userId, UUID id) {
+        return noteRepository.findByIdAndUserId(id, userId).orElseThrow(() -> new NoteNotFoundException(id));
     }
 }

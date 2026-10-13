@@ -2,11 +2,11 @@
 
 AI-powered personal knowledge management platform that combines Markdown note-taking, contextual AI assistance, semantic retrieval, RAG and web research.
 
-> Status: **Note Management.** The Notes CRUD API is implemented. Authentication, folders, tags, search and AI come in later phases.
+> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes. Folders, tags, search and AI come in later phases.
 
 ## Tech stack (backend)
 
-Java 25 · Spring Boot 4 · Spring Data JPA · PostgreSQL 17 · Flyway · Jakarta Validation · Maven · JUnit 5 + Testcontainers
+Java 25 · Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Jakarta Validation · Maven · JUnit 5 + Testcontainers
 
 ## Local setup
 
@@ -26,8 +26,35 @@ Health check: `curl http://localhost:8080/actuator/health`
 | `DATABASE_URL` | `jdbc:postgresql://localhost:5433/qelvori` |
 | `DATABASE_USERNAME` | `qelvori` |
 | `DATABASE_PASSWORD` | `qelvori` |
+| `JWT_SECRET` | local development value only; **set your own (min. 32 chars) outside local dev** |
+
+## Authentication API
+
+Access tokens are JWTs valid for 15 minutes; send them as `Authorization: Bearer <accessToken>`.
+Refresh tokens are valid for 30 days and are single-use: every refresh returns a new pair.
+Reusing an old refresh token revokes all of that user's sessions.
+
+| HTTP | Endpoint | Description | Success |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Create an account (`email`, `password` 8–72 chars, `name`) | `201 Created` + tokens |
+| POST | `/api/v1/auth/login` | Log in with `email` and `password` | `200 OK` + tokens |
+| POST | `/api/v1/auth/refresh` | Exchange `refreshToken` for a new token pair | `200 OK` + tokens |
+| POST | `/api/v1/auth/logout` | Revoke `refreshToken` | `204 No Content` |
+| GET | `/api/v1/auth/me` | Current user (requires access token) | `200 OK` |
+
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"me@example.com","password":"supersecret1","name":"Me"}'
+
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"me@example.com","password":"supersecret1"}'
+```
 
 ## Notes API
+
+All note endpoints require an access token. Users only ever see their own notes; another user's note returns `404`.
 
 | HTTP | Endpoint | Description | Success |
 |---|---|---|---|
@@ -39,21 +66,25 @@ Health check: `curl http://localhost:8080/actuator/health`
 
 Sortable fields: `title`, `createdAt`, `updatedAt` (default `updatedAt,desc`).
 
-Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `404` for missing notes.
+Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email that is already registered.
 
 ```bash
+TOKEN=<accessToken from register/login>
+
 curl -X POST http://localhost:8080/api/v1/notes \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"title":"Redis","content":"# Redis\n\nIn-memory data store."}'
 
-curl "http://localhost:8080/api/v1/notes?page=0&size=10&sort=title,asc"
-curl http://localhost:8080/api/v1/notes/{id}
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/v1/notes?page=0&size=10&sort=title,asc"
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/notes/{id}
 
 curl -X PUT http://localhost:8080/api/v1/notes/{id} \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"title":"Redis Cache","content":"Updated content"}'
 
-curl -X DELETE http://localhost:8080/api/v1/notes/{id}
+curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/notes/{id}
 ```
 
 ## Testing
