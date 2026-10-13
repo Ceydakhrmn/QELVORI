@@ -1,6 +1,10 @@
 package com.qelvori.common.exception;
 
+import com.qelvori.auth.exception.EmailAlreadyUsedException;
+import com.qelvori.auth.exception.InvalidCredentialsException;
+import com.qelvori.auth.exception.InvalidRefreshTokenException;
 import com.qelvori.note.exception.NoteNotFoundException;
+import com.qelvori.user.exception.UserNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -28,9 +32,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(NoteNotFoundException.class)
-    public ProblemDetail handleNoteNotFound(NoteNotFoundException ex) {
+    @ExceptionHandler({NoteNotFoundException.class, UserNotFoundException.class})
+    public ProblemDetail handleNotFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage());
+    }
+
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public ProblemDetail handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+        return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
+    }
+
+    @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
+    public ProblemDetail handleAuthenticationFailure(RuntimeException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());
     }
 
     @ExceptionHandler(PropertyReferenceException.class)

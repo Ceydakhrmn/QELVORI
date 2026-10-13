@@ -4,6 +4,7 @@ import com.qelvori.note.dto.NoteRequest;
 import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.note.dto.PageResponse;
 import com.qelvori.note.service.NoteService;
+import com.qelvori.security.CurrentUserId;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -32,8 +33,9 @@ public class NoteController {
     }
 
     @PostMapping
-    public ResponseEntity<NoteResponse> create(@Valid @RequestBody NoteRequest request) {
-        NoteResponse created = noteService.create(request);
+    public ResponseEntity<NoteResponse> create(
+            @CurrentUserId UUID userId, @Valid @RequestBody NoteRequest request) {
+        NoteResponse created = noteService.create(userId, request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(created.id())
@@ -43,23 +45,25 @@ public class NoteController {
 
     @GetMapping
     public PageResponse<NoteResponse> list(
+            @CurrentUserId UUID userId,
             @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return noteService.list(pageable);
+        return noteService.list(userId, pageable);
     }
 
     @GetMapping("/{id}")
-    public NoteResponse get(@PathVariable UUID id) {
-        return noteService.get(id);
+    public NoteResponse get(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        return noteService.get(userId, id);
     }
 
     @PutMapping("/{id}")
-    public NoteResponse update(@PathVariable UUID id, @Valid @RequestBody NoteRequest request) {
-        return noteService.update(id, request);
+    public NoteResponse update(
+            @CurrentUserId UUID userId, @PathVariable UUID id, @Valid @RequestBody NoteRequest request) {
+        return noteService.update(userId, id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        noteService.delete(id);
+    public ResponseEntity<Void> delete(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        noteService.delete(userId, id);
         return ResponseEntity.noContent().build();
     }
 }
