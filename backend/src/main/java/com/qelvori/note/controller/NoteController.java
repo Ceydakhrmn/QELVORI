@@ -8,6 +8,7 @@ import com.qelvori.security.CurrentUserId;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -46,7 +47,7 @@ public class NoteController {
     @GetMapping
     public PageResponse<NoteResponse> list(
             @CurrentUserId UUID userId,
-            @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return noteService.list(userId, pageable);
     }
 

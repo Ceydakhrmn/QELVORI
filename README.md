@@ -19,6 +19,16 @@ cd backend
 
 Health check: `curl http://localhost:8080/actuator/health`
 
+### API documentation (Swagger UI)
+
+Open **http://localhost:8080/swagger-ui.html** in the browser while the app is running.
+
+1. Call `POST /api/v1/auth/register` or `POST /api/v1/auth/login` with **Try it out** and copy the `accessToken` from the response.
+2. Click **Authorize** (top right), paste the token and confirm.
+3. All other endpoints can now be called from the page. The token is remembered after a page reload.
+
+The raw OpenAPI document is available at http://localhost:8080/v3/api-docs.
+
 ### Environment variables
 
 | Variable | Default |
