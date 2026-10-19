@@ -53,6 +53,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "Unknown sort property: " + ex.getPropertyName());
     }
 
+    @ExceptionHandler(InvalidSortPropertyException.class)
+    public ProblemDetail handleInvalidSort(InvalidSortPropertyException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid request parameter", ex.getMessage());
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unexpected error", ex);

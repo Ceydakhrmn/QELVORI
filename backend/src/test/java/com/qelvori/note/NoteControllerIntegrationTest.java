@@ -200,7 +200,7 @@ class NoteControllerIntegrationTest {
     }
 
     @Test
-    void deleteNoteReturns204AndRemovesIt() throws Exception {
+    void deleteNoteMovesItToTheTrash() throws Exception {
         String id = createNote("Temp", "x");
 
         mockMvc.perform(delete(NOTES + "/" + id))
@@ -208,7 +208,9 @@ class NoteControllerIntegrationTest {
                 .andExpect(content().string(""));
 
         mockMvc.perform(get(NOTES + "/" + id)).andExpect(status().isNotFound());
-        assertThat(noteRepository.count()).isZero();
+        mockMvc.perform(get(NOTES)).andExpect(jsonPath("$.totalElements").value(0));
+        // still stored, waiting in the trash
+        assertThat(noteRepository.count()).isEqualTo(1);
     }
 
     @Test
