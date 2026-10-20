@@ -2,7 +2,7 @@
 
 AI-powered personal knowledge management platform that combines Markdown note-taking, contextual AI assistance, semantic retrieval, RAG and web research.
 
-> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes. Folders, tags, search and AI come in later phases.
+> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive and a trash. Folders, tags, search and AI come in later phases.
 
 ## Tech stack (backend)
 
@@ -69,12 +69,27 @@ All note endpoints require an access token. Users only ever see their own notes;
 | HTTP | Endpoint | Description | Success |
 |---|---|---|---|
 | POST | `/api/v1/notes` | Create a note | `201 Created` + `Location` |
-| GET | `/api/v1/notes?page=0&size=20&sort=updatedAt,desc` | Paged list (max size 100) | `200 OK` |
+| GET | `/api/v1/notes?page=0&size=20&sort=updatedAt,desc` | Paged list of active notes (max size 100) | `200 OK` |
 | GET | `/api/v1/notes/{id}` | Note detail | `200 OK` |
 | PUT | `/api/v1/notes/{id}` | Replace title and content | `200 OK` |
-| DELETE | `/api/v1/notes/{id}` | Delete a note | `204 No Content` |
+| PATCH | `/api/v1/notes/{id}/favorite` | Set favorite: `{"favorite": true}` | `200 OK` |
+| PATCH | `/api/v1/notes/{id}/archive` | Archive or unarchive: `{"archived": true}` | `200 OK` |
+| DELETE | `/api/v1/notes/{id}` | Move a note to the trash | `204 No Content` |
 
+List filters: `archived` (default `false`; `true` lists the archive) and `favorite` (`true`/`false`, omit for both).
 Sortable fields: `title`, `createdAt`, `updatedAt` (default `updatedAt,desc`).
+
+### Trash
+
+Deleted notes go to the trash first. Trashed notes are hidden everywhere else and cannot be edited until restored.
+Notes that stay in the trash for 30 days are deleted for good by a nightly job.
+
+| HTTP | Endpoint | Description | Success |
+|---|---|---|---|
+| GET | `/api/v1/notes/trash` | Paged list of trashed notes (default `deletedAt,desc`) | `200 OK` |
+| POST | `/api/v1/notes/trash/{id}/restore` | Restore a note (keeps favorite/archive) | `200 OK` |
+| DELETE | `/api/v1/notes/trash/{id}` | Delete one trashed note for good | `204 No Content` |
+| DELETE | `/api/v1/notes/trash` | Empty the trash | `204 No Content` |
 
 Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email that is already registered.
 

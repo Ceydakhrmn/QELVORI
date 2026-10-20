@@ -4,10 +4,26 @@ import com.qelvori.note.entity.Note;
 import java.time.Instant;
 import java.util.UUID;
 
-public record NoteResponse(UUID id, String title, String content, Instant createdAt, Instant updatedAt) {
+/** {@code deletedAt} is only set for notes in the trash. */
+public record NoteResponse(
+        UUID id,
+        String title,
+        String content,
+        boolean favorite,
+        boolean archived,
+        Instant createdAt,
+        Instant updatedAt,
+        Instant deletedAt) {
 
     public static NoteResponse from(Note note) {
         return new NoteResponse(
-                note.getId(), note.getTitle(), note.getContent(), note.getCreatedAt(), note.getUpdatedAt());
+                note.getId(),
+                note.getTitle(),
+                note.getContent(),
+                note.isFavorite(),
+                note.isArchived(),
+                note.getCreatedAt(),
+                note.getUpdatedAt(),
+                note.getDeletedAt());
     }
 }

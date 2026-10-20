@@ -34,6 +34,16 @@ public class Note {
     @Column(columnDefinition = "text")
     private String content;
 
+    @Column(name = "is_favorite", nullable = false)
+    private boolean favorite;
+
+    @Column(name = "is_archived", nullable = false)
+    private boolean archived;
+
+    /** Set while the note is in the trash; {@code null} for active notes. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -57,6 +67,22 @@ public class Note {
         this.content = content;
     }
 
+    public void setFavorite(boolean favorite) {
+        this.favorite = favorite;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
+
+    public void moveToTrash(Instant now) {
+        this.deletedAt = now;
+    }
+
+    public void restoreFromTrash() {
+        this.deletedAt = null;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -71,6 +97,18 @@ public class Note {
 
     public String getContent() {
         return content;
+    }
+
+    public boolean isFavorite() {
+        return favorite;
+    }
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
     }
 
     public Instant getCreatedAt() {

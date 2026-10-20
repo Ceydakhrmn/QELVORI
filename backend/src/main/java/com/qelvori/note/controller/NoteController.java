@@ -1,10 +1,14 @@
 package com.qelvori.note.controller;
 
+import com.qelvori.note.dto.ArchiveRequest;
+import com.qelvori.note.dto.FavoriteRequest;
 import com.qelvori.note.dto.NoteRequest;
 import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.note.dto.PageResponse;
 import com.qelvori.note.service.NoteService;
 import com.qelvori.security.CurrentUserId;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -15,11 +19,13 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -44,11 +50,17 @@ public class NoteController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @Operation(summary = "List active notes", description = "Notes in the trash are never included.")
     @GetMapping
     public PageResponse<NoteResponse> list(
             @CurrentUserId UUID userId,
-            @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return noteService.list(userId, pageable);
+            @Parameter(description = "true lists the archive instead of the regular notes")
+            @RequestParam(defaultValue = "false") boolean archived,
+            @Parameter(description = "true only favorites, false only non-favorites, omit for both")
+            @RequestParam(required = false) Boolean favorite,
+            @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return noteService.list(userId, archived, favorite, pageable);
     }
 
     @GetMapping("/{id}")
@@ -62,9 +74,50 @@ public class NoteController {
         return noteService.update(userId, id, request);
     }
 
+    @PatchMapping("/{id}/favorite")
+    public NoteResponse setFavorite(
+            @CurrentUserId UUID userId, @PathVariable UUID id, @Valid @RequestBody FavoriteRequest request) {
+        return noteService.setFavorite(userId, id, request.favorite());
+    }
+
+    @PatchMapping("/{id}/archive")
+    public NoteResponse setArchived(
+            @CurrentUserId UUID userId, @PathVariable UUID id, @Valid @RequestBody ArchiveRequest request) {
+        return noteService.setArchived(userId, id, request.archived());
+    }
+
+    @Operation(summary = "Move a note to the trash",
+            description = "The note can be restored from the trash; it is deleted for good after 30 days.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@CurrentUserId UUID userId, @PathVariable UUID id) {
-        noteService.delete(userId, id);
+    public ResponseEntity<Void> moveToTrash(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        noteService.moveToTrash(userId, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/trash")
+    public PageResponse<NoteResponse> listTrash(
+            @CurrentUserId UUID userId,
+            @ParameterObject @PageableDefault(size = 20, sort = "deletedAt", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return noteService.listTrash(userId, pageable);
+    }
+
+    @PostMapping("/trash/{id}/restore")
+    public NoteResponse restore(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        return noteService.restore(userId, id);
+    }
+
+    @Operation(summary = "Delete a note in the trash for good")
+    @DeleteMapping("/trash/{id}")
+    public ResponseEntity<Void> deletePermanently(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        noteService.deletePermanently(userId, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Empty the trash")
+    @DeleteMapping("/trash")
+    public ResponseEntity<Void> emptyTrash(@CurrentUserId UUID userId) {
+        noteService.emptyTrash(userId);
         return ResponseEntity.noContent().build();
     }
 }
