@@ -1,12 +1,14 @@
 package com.qelvori.note.service;
 
 import com.qelvori.common.exception.InvalidSortPropertyException;
+import com.qelvori.folder.service.FolderService;
 import com.qelvori.note.dto.NoteRequest;
 import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.note.dto.PageResponse;
 import com.qelvori.note.entity.Note;
 import com.qelvori.note.exception.NoteNotFoundException;
 import com.qelvori.note.repository.NoteRepository;
+import com.qelvori.tag.service.TagService;
 import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
@@ -26,22 +28,31 @@ public class NoteService {
     private static final Set<String> TRASH_SORTABLE = Set.of("title", "createdAt", "updatedAt", "deletedAt");
 
     private final NoteRepository noteRepository;
+    private final FolderService folderService;
+    private final TagService tagService;
     private final Clock clock;
 
-    public NoteService(NoteRepository noteRepository, Clock clock) {
+    public NoteService(NoteRepository noteRepository, FolderService folderService, TagService tagService,
+            Clock clock) {
         this.noteRepository = noteRepository;
+        this.folderService = folderService;
+        this.tagService = tagService;
         this.clock = clock;
     }
 
     @Transactional
     public NoteResponse create(UUID userId, NoteRequest request) {
         Note note = new Note(userId, request.title().strip(), request.content());
-        return NoteResponse.from(noteRepository.saveAndFlush(note));
+        organize(userId, note, request);
+        return save(note);
     }
 
-    public PageResponse<NoteResponse> list(UUID userId, boolean archived, Boolean favorite, Pageable pageable) {
+    public PageResponse<NoteResponse> list(UUID userId, NoteFilter filter, Pageable pageable) {
         requireSortable(pageable, SORTABLE);
-        return PageResponse.from(noteRepository.findActive(userId, archived, favorite, pageable), NoteResponse::from);
+        return PageResponse.from(
+                noteRepository.findActive(userId, filter.archived(), filter.favorite(), filter.folderId(),
+                        filter.tagId(), pageable),
+                NoteResponse::from);
     }
 
     public NoteResponse get(UUID userId, UUID id) {
@@ -52,6 +63,7 @@ public class NoteService {
     public NoteResponse update(UUID userId, UUID id, NoteRequest request) {
         Note note = findActiveNote(userId, id);
         note.update(request.title().strip(), request.content());
+        organize(userId, note, request);
         return save(note);
     }
 
@@ -98,6 +110,14 @@ public class NoteService {
     @Transactional
     public void emptyTrash(UUID userId) {
         noteRepository.deleteTrashed(userId);
+    }
+
+    /** Folder and tags must belong to the same user; otherwise they are reported as not found. */
+    private void organize(UUID userId, Note note, NoteRequest request) {
+        if (request.folderId() != null) {
+            folderService.requireOwned(userId, request.folderId());
+        }
+        note.organize(request.folderId(), tagService.findOwned(userId, request.tagIdsOrEmpty()));
     }
 
     private static void requireSortable(Pageable pageable, Set<String> allowed) {

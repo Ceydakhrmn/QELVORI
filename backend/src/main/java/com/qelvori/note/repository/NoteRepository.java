@@ -13,15 +13,18 @@ import org.springframework.data.jpa.repository.Query;
 /** Every query is scoped to the owning user; never look a note up by id alone. */
 public interface NoteRepository extends JpaRepository<Note, UUID> {
 
-    /** Active (non-trashed) notes; {@code favorite == null} means "any". */
+    /** Active (non-trashed) notes; a {@code null} filter means "any". */
     @Query("""
             select n from Note n
             where n.userId = :userId
               and n.deletedAt is null
               and n.archived = :archived
               and (:favorite is null or n.favorite = :favorite)
+              and (:folderId is null or n.folderId = :folderId)
+              and (:tagId is null or n.id in (select n2.id from Note n2 join n2.tags t where t.id = :tagId))
             """)
-    Page<Note> findActive(UUID userId, boolean archived, Boolean favorite, Pageable pageable);
+    Page<Note> findActive(UUID userId, boolean archived, Boolean favorite, UUID folderId, UUID tagId,
+            Pageable pageable);
 
     Optional<Note> findByIdAndUserIdAndDeletedAtIsNull(UUID id, UUID userId);
 
