@@ -2,7 +2,7 @@
 
 AI-powered personal knowledge management platform that combines Markdown note-taking, contextual AI assistance, semantic retrieval, RAG and web research.
 
-> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive and a trash. Folders, tags, search and AI come in later phases.
+> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders and tags. Search and AI come in later phases.
 
 ## Tech stack (backend)
 
@@ -68,15 +68,15 @@ All note endpoints require an access token. Users only ever see their own notes;
 
 | HTTP | Endpoint | Description | Success |
 |---|---|---|---|
-| POST | `/api/v1/notes` | Create a note | `201 Created` + `Location` |
+| POST | `/api/v1/notes` | Create a note (`title`, `content`, optional `folderId` and `tagIds`) | `201 Created` + `Location` |
 | GET | `/api/v1/notes?page=0&size=20&sort=updatedAt,desc` | Paged list of active notes (max size 100) | `200 OK` |
 | GET | `/api/v1/notes/{id}` | Note detail | `200 OK` |
-| PUT | `/api/v1/notes/{id}` | Replace title and content | `200 OK` |
+| PUT | `/api/v1/notes/{id}` | Replace title, content, folder and tags | `200 OK` |
 | PATCH | `/api/v1/notes/{id}/favorite` | Set favorite: `{"favorite": true}` | `200 OK` |
 | PATCH | `/api/v1/notes/{id}/archive` | Archive or unarchive: `{"archived": true}` | `200 OK` |
 | DELETE | `/api/v1/notes/{id}` | Move a note to the trash | `204 No Content` |
 
-List filters: `archived` (default `false`; `true` lists the archive) and `favorite` (`true`/`false`, omit for both).
+List filters: `archived` (default `false`; `true` lists the archive), `favorite` (`true`/`false`, omit for both), `folderId` and `tagId`.
 Sortable fields: `title`, `createdAt`, `updatedAt` (default `updatedAt,desc`).
 
 ### Trash
@@ -91,7 +91,24 @@ Notes that stay in the trash for 30 days are deleted for good by a nightly job.
 | DELETE | `/api/v1/notes/trash/{id}` | Delete one trashed note for good | `204 No Content` |
 | DELETE | `/api/v1/notes/trash` | Empty the trash | `204 No Content` |
 
-Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email that is already registered.
+### Folders and tags
+
+Each user has their own folders and tags; names are unique per user (ignoring case).
+A note can be in one folder and have any number of tags.
+Deleting a folder keeps its notes (they end up without a folder); deleting a tag removes it from notes.
+
+| HTTP | Endpoint | Description | Success |
+|---|---|---|---|
+| GET | `/api/v1/folders` | List folders (by name) | `200 OK` |
+| POST | `/api/v1/folders` | Create a folder (`name`, optional `color` like `#4F46E5`) | `201 Created` |
+| PUT | `/api/v1/folders/{id}` | Rename / recolor a folder | `200 OK` |
+| DELETE | `/api/v1/folders/{id}` | Delete a folder | `204 No Content` |
+| GET | `/api/v1/tags` | List tags (by name) | `200 OK` |
+| POST | `/api/v1/tags` | Create a tag (`name`) | `201 Created` |
+| PUT | `/api/v1/tags/{id}` | Rename a tag | `200 OK` |
+| DELETE | `/api/v1/tags/{id}` | Delete a tag | `204 No Content` |
+
+Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email, folder or tag name that already exists.
 
 ```bash
 TOKEN=<accessToken from register/login>

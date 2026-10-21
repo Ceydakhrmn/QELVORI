@@ -1,14 +1,21 @@
 package com.qelvori.note.entity;
 
+import com.qelvori.tag.entity.Tag;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -26,6 +33,18 @@ public class Note {
 
     @Column(name = "user_id", nullable = false, updatable = false)
     private UUID userId;
+
+    /** Optional; set to {@code null} by the database when the folder is deleted. */
+    @Column(name = "folder_id")
+    private UUID folderId;
+
+    // loaded in batches so a page of notes needs one extra query, not one per note
+    @ManyToMany
+    @JoinTable(name = "note_tags",
+            joinColumns = @JoinColumn(name = "note_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    @BatchSize(size = 100)
+    private Set<Tag> tags = new HashSet<>();
 
     @Column(nullable = false, length = TITLE_MAX_LENGTH)
     private String title;
@@ -67,6 +86,12 @@ public class Note {
         this.content = content;
     }
 
+    public void organize(UUID folderId, Set<Tag> tags) {
+        this.folderId = folderId;
+        this.tags.clear();
+        this.tags.addAll(tags);
+    }
+
     public void setFavorite(boolean favorite) {
         this.favorite = favorite;
     }
@@ -89,6 +114,14 @@ public class Note {
 
     public UUID getUserId() {
         return userId;
+    }
+
+    public UUID getFolderId() {
+        return folderId;
+    }
+
+    public Set<Tag> getTags() {
+        return tags;
     }
 
     public String getTitle() {

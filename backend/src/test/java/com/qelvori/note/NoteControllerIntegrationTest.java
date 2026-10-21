@@ -16,9 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.qelvori.AuthTestSupport;
 import com.qelvori.TestcontainersConfiguration;
-import com.qelvori.auth.repository.RefreshTokenRepository;
 import com.qelvori.note.repository.NoteRepository;
-import com.qelvori.user.repository.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -30,6 +28,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -53,17 +52,14 @@ class NoteControllerIntegrationTest {
     private NoteRepository noteRepository;
 
     @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
-
-    @Autowired
-    private UserRepository userRepository;
+    private JdbcTemplate jdbc;
 
     /** Sends the access token of the user registered in {@link #setUp()} with every request. */
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport.cleanDatabase(noteRepository, refreshTokenRepository, userRepository);
+        AuthTestSupport.cleanDatabase(jdbc);
         AuthTestSupport.Tokens tokens = AuthTestSupport.register(anonymous, "owner@example.com");
         mockMvc = authenticatedAs(tokens);
     }

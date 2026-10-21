@@ -5,6 +5,7 @@ import com.qelvori.note.dto.FavoriteRequest;
 import com.qelvori.note.dto.NoteRequest;
 import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.note.dto.PageResponse;
+import com.qelvori.note.service.NoteFilter;
 import com.qelvori.note.service.NoteService;
 import com.qelvori.security.CurrentUserId;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,9 +59,13 @@ public class NoteController {
             @RequestParam(defaultValue = "false") boolean archived,
             @Parameter(description = "true only favorites, false only non-favorites, omit for both")
             @RequestParam(required = false) Boolean favorite,
+            @Parameter(description = "only notes in this folder")
+            @RequestParam(required = false) UUID folderId,
+            @Parameter(description = "only notes with this tag")
+            @RequestParam(required = false) UUID tagId,
             @ParameterObject @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return noteService.list(userId, archived, favorite, pageable);
+        return noteService.list(userId, new NoteFilter(archived, favorite, folderId, tagId), pageable);
     }
 
     @GetMapping("/{id}")

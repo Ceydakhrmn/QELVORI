@@ -4,10 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.qelvori.auth.repository.RefreshTokenRepository;
-import com.qelvori.note.repository.NoteRepository;
-import com.qelvori.user.repository.UserRepository;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 public final class AuthTestSupport {
@@ -41,10 +39,8 @@ public final class AuthTestSupport {
                 JsonPath.read(authResponseBody, "$.user.id"));
     }
 
-    public static void cleanDatabase(
-            NoteRepository notes, RefreshTokenRepository refreshTokens, UserRepository users) {
-        notes.deleteAllInBatch();
-        refreshTokens.deleteAllInBatch();
-        users.deleteAllInBatch();
+    /** Removes all users and, through foreign keys, everything they own. */
+    public static void cleanDatabase(JdbcTemplate jdbc) {
+        jdbc.execute("TRUNCATE TABLE users CASCADE");
     }
 }

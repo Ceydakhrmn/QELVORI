@@ -13,11 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.qelvori.AuthTestSupport;
 import com.qelvori.TestcontainersConfiguration;
-import com.qelvori.auth.repository.RefreshTokenRepository;
 import com.qelvori.note.entity.Note;
 import com.qelvori.note.repository.NoteRepository;
 import com.qelvori.note.service.TrashPurgeService;
-import com.qelvori.user.repository.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -29,6 +27,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -52,10 +51,7 @@ class NoteFavoriteArchiveTrashIntegrationTest {
     private NoteRepository noteRepository;
 
     @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
-
-    @Autowired
-    private UserRepository userRepository;
+    private JdbcTemplate jdbc;
 
     @Autowired
     private TrashPurgeService trashPurgeService;
@@ -64,7 +60,7 @@ class NoteFavoriteArchiveTrashIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        AuthTestSupport.cleanDatabase(noteRepository, refreshTokenRepository, userRepository);
+        AuthTestSupport.cleanDatabase(jdbc);
         mockMvc = authenticatedAs(AuthTestSupport.register(anonymous, "owner@example.com"));
     }
 

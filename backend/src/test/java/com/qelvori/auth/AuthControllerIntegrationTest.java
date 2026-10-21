@@ -17,8 +17,6 @@ import com.nimbusds.jwt.SignedJWT;
 import com.qelvori.AuthTestSupport;
 import com.qelvori.AuthTestSupport.Tokens;
 import com.qelvori.TestcontainersConfiguration;
-import com.qelvori.auth.repository.RefreshTokenRepository;
-import com.qelvori.note.repository.NoteRepository;
 import com.qelvori.user.entity.User;
 import com.qelvori.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +30,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -49,14 +48,11 @@ class AuthControllerIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private RefreshTokenRepository refreshTokenRepository;
-
-    @Autowired
-    private NoteRepository noteRepository;
+    private JdbcTemplate jdbc;
 
     @BeforeEach
     void cleanDatabase() {
-        AuthTestSupport.cleanDatabase(noteRepository, refreshTokenRepository, userRepository);
+        AuthTestSupport.cleanDatabase(jdbc);
     }
 
     @Test

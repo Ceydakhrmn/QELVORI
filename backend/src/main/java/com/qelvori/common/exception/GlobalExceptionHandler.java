@@ -3,7 +3,9 @@ package com.qelvori.common.exception;
 import com.qelvori.auth.exception.EmailAlreadyUsedException;
 import com.qelvori.auth.exception.InvalidCredentialsException;
 import com.qelvori.auth.exception.InvalidRefreshTokenException;
+import com.qelvori.folder.exception.FolderNotFoundException;
 import com.qelvori.note.exception.NoteNotFoundException;
+import com.qelvori.tag.exception.TagNotFoundException;
 import com.qelvori.user.exception.UserNotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,13 +34,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler({NoteNotFoundException.class, UserNotFoundException.class})
+    @ExceptionHandler({NoteNotFoundException.class, UserNotFoundException.class, FolderNotFoundException.class,
+            TagNotFoundException.class})
     public ProblemDetail handleNotFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage());
     }
 
-    @ExceptionHandler(EmailAlreadyUsedException.class)
-    public ProblemDetail handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+    @ExceptionHandler({EmailAlreadyUsedException.class, DuplicateNameException.class})
+    public ProblemDetail handleConflict(RuntimeException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
