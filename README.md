@@ -150,4 +150,6 @@ cd backend
 ./mvnw clean test
 ```
 
+GitHub Actions runs the same tests on every pull request and on every push to `main` (`.github/workflows/backend.yml`).
+
 Tests start a disposable **PostgreSQL 17 container via Testcontainers**, so they never touch your dev/prod database. A running Docker daemon is required.
