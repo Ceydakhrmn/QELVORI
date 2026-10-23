@@ -2,7 +2,7 @@
 
 AI-powered personal knowledge management platform that combines Markdown note-taking, contextual AI assistance, semantic retrieval, RAG and web research.
 
-> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders and tags. Search and AI come in later phases.
+> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders, tags and full-text search. AI features come in later phases.
 
 ## Tech stack (backend)
 
@@ -107,6 +107,20 @@ Deleting a folder keeps its notes (they end up without a folder); deleting a tag
 | POST | `/api/v1/tags` | Create a tag (`name`) | `201 Created` |
 | PUT | `/api/v1/tags/{id}` | Rename a tag | `200 OK` |
 | DELETE | `/api/v1/tags/{id}` | Delete a tag | `204 No Content` |
+
+## Search API
+
+| HTTP | Endpoint | Description | Success |
+|---|---|---|---|
+| GET | `/api/v1/search?q=redis cache` | Search titles and content, best matches first | `200 OK` |
+
+- Every word must match, and words can be typed partially (`red` finds `Redis`).
+- Case and accents are ignored: `sifre` finds `Şifre`, `isik` finds `Işık`.
+- Notes in the trash are not searched; archived notes are (they come back with `archived: true`).
+- Optional filters: `folderId`, `tagId`. Paging: `page`, `size` (max 100).
+- Each result has a `snippet` from the note with the matched words wrapped in `<mark>…</mark>` (plain text, not HTML-escaped).
+
+Uses PostgreSQL full-text search (a generated `tsvector` column with a GIN index and the `unaccent` extension).
 
 Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email, folder or tag name that already exists.
 
