@@ -17,6 +17,7 @@ import com.nimbusds.jwt.SignedJWT;
 import com.qelvori.AuthTestSupport;
 import com.qelvori.AuthTestSupport.Tokens;
 import com.qelvori.TestcontainersConfiguration;
+import com.qelvori.security.JwtProperties;
 import com.qelvori.user.entity.User;
 import com.qelvori.user.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
@@ -46,6 +47,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private JwtProperties jwtProperties;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -158,7 +162,7 @@ class AuthControllerIntegrationTest {
         mockMvc.perform(get(AUTH + "/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + forged))
                 .andExpect(status().isUnauthorized());
 
-        String expired = signedToken("local-dev-secret-change-me-0123456789abcdef", tokens.userId(),
+        String expired = signedToken(jwtProperties.secret(), tokens.userId(),
                 Instant.now().minusSeconds(600));
         mockMvc.perform(get(AUTH + "/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))
                 .andExpect(status().isUnauthorized());

@@ -1,5 +1,8 @@
 package com.qelvori.common.exception;
 
+import com.qelvori.ai.exception.AiLimitExceededException;
+import com.qelvori.ai.exception.AiUnavailableException;
+import com.qelvori.ai.exception.InvalidAiRequestException;
 import com.qelvori.auth.exception.EmailAlreadyUsedException;
 import com.qelvori.auth.exception.InvalidCredentialsException;
 import com.qelvori.auth.exception.InvalidRefreshTokenException;
@@ -54,6 +57,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request parameter",
                 "Unknown sort property: " + ex.getPropertyName());
+    }
+
+    @ExceptionHandler(InvalidAiRequestException.class)
+    public ProblemDetail handleInvalidAiRequest(InvalidAiRequestException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid AI request", ex.getMessage());
+    }
+
+    @ExceptionHandler(AiLimitExceededException.class)
+    public ProblemDetail handleAiLimit(AiLimitExceededException ex) {
+        return problem(HttpStatus.TOO_MANY_REQUESTS, "AI limit reached", ex.getMessage());
+    }
+
+    @ExceptionHandler(AiUnavailableException.class)
+    public ProblemDetail handleAiUnavailable(AiUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "AI unavailable", ex.getMessage());
     }
 
     @ExceptionHandler(InvalidSortPropertyException.class)
