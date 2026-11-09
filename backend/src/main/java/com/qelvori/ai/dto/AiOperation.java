@@ -1,0 +1,29 @@
+package com.qelvori.ai.dto;
+
+public enum AiOperation {
+    SUMMARIZE("Summarize the text, keeping its meaning and the important details."),
+    SHORT_SUMMARY("Summarize the text as briefly as possible, in one or two sentences."),
+    EXTRACT_MAIN_IDEA("State the main idea of the text in one or a few sentences."),
+    BULLET_POINTS("Turn the text into a concise Markdown bullet list of its key points."),
+    REWRITE("Rewrite the text in different words while keeping the meaning."),
+    IMPROVE("Make the text more professional: fix grammar and spelling, improve word choice and flow, "
+            + "keep the meaning."),
+    SIMPLIFY("Rewrite the text so it is easier to understand, using simple words and short sentences."),
+    EXPAND("Expand the text with more detail and explanation, keeping its style."),
+    CONTINUE_WRITING("Continue writing from where the text ends, in the same style, tone and language. "
+            + "Return only the new continuation, not the original text."),
+    EXPLAIN("Explain the text clearly, as if to someone learning the topic. If it is code, explain what "
+            + "it does."),
+    ASK("Answer the question about the text. Base the answer on the text; if the text does not contain "
+            + "the answer, say so briefly and then answer from general knowledge, making clear which is which.");
+
+    private final String instruction;
+
+    AiOperation(String instruction) {
+        this.instruction = instruction;
+    }
+
+    public String instruction() {
+        return instruction;
+    }
+}

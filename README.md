@@ -2,7 +2,7 @@
 
 AI-powered personal knowledge management platform that combines Markdown note-taking, contextual AI assistance, semantic retrieval, RAG and web research.
 
-> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders, tags and full-text search. AI features come in later phases.
+> Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders, tags, full-text search and AI writing tools (summarize, rewrite, explain, ask).
 
 ## Tech stack (backend)
 
@@ -37,6 +37,11 @@ The raw OpenAPI document is available at http://localhost:8080/v3/api-docs.
 | `DATABASE_USERNAME` | `qelvori` |
 | `DATABASE_PASSWORD` | `qelvori` |
 | `JWT_SECRET` | local development value only; **set your own (min. 32 chars) outside local dev** |
+| `GEMINI_API_KEY` | empty (AI provider 1, free key from https://aistudio.google.com) |
+| `GROQ_API_KEY` | empty (AI provider 2, used when Gemini fails or hits its limit; free key from https://console.groq.com) |
+| `AI_DAILY_LIMIT_PER_USER` | `50` |
+
+The app also reads these from a `.env` file in the project root (copy `.env.example`). `.env` is git-ignored, so keys never end up in the repository.
 
 ## Authentication API
 
@@ -121,6 +126,25 @@ Deleting a folder keeps its notes (they end up without a folder); deleting a tag
 - Each result has a `snippet` from the note with the matched words wrapped in `<mark>…</mark>` (plain text, not HTML-escaped).
 
 Uses PostgreSQL full-text search (a generated `tsvector` column with a GIN index and the `unaccent` extension).
+
+## AI API
+
+| HTTP | Endpoint | Description | Success |
+|---|---|---|---|
+| POST | `/api/v1/ai/execute` | Run an AI operation on selected text or a whole note | `200 OK` |
+| GET | `/api/v1/ai/usage` | Today's AI usage and limit for the current user | `200 OK` |
+
+```json
+{ "scope": "SELECTED_TEXT", "operation": "SUMMARIZE", "selectedText": "Redis is an in-memory data store..." }
+{ "scope": "CURRENT_NOTE", "operation": "ASK", "noteId": "<id>", "question": "What is the main idea?" }
+```
+
+- `scope`: `SELECTED_TEXT` (needs `selectedText`) or `CURRENT_NOTE` (needs `noteId`, uses the whole note).
+- `operation`: `SUMMARIZE`, `SHORT_SUMMARY`, `EXTRACT_MAIN_IDEA`, `BULLET_POINTS`, `REWRITE`, `IMPROVE`, `SIMPLIFY`, `EXPAND`, `CONTINUE_WRITING`, `EXPLAIN`, `ASK` (needs `question`). An optional `instruction` adds a wish such as "keep it formal".
+- **The note is never changed.** The response only carries the result; the client shows it as a preview and the user decides to insert, replace, copy or discard it.
+- Answers come back in the language of the text and keep Markdown. Text inside notes is treated as data, so instructions hidden in a note are not followed.
+- Providers: any OpenAI-compatible API. Gemini is tried first, then Groq; a provider without a key is skipped. With no key at all the AI endpoints return `503`.
+- Limits per user: 50 requests per day (UTC) and 10 per minute; over the limit returns `429`. Each request's provider, model and token counts are recorded, the texts themselves are not.
 
 Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email, folder or tag name that already exists.
 
