@@ -20,6 +20,7 @@ public record AiProperties(
         @Min(1) int perMinuteLimitPerUser,
         @Min(100) int maxInputChars,
         @Min(64) int maxOutputTokens,
+        @NotNull Duration connectTimeout,
         @NotNull Duration timeout) {
 
     public AiProperties {

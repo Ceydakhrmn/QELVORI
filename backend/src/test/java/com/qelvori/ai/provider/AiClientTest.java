@@ -72,7 +72,7 @@ class AiClientTest {
         AiProperties properties = new AiProperties(List.of(
                 new AiProperties.Provider("gemini", "https://example.com/v1", "", "m"),
                 new AiProperties.Provider("groq", "https://example.com/v1", null, "m")),
-                50, 10, 20000, 2048, Duration.ofSeconds(5));
+                50, 10, 20000, 2048, Duration.ofSeconds(1), Duration.ofSeconds(5));
 
         AiClient client = AiClient.fromProperties(properties);
 

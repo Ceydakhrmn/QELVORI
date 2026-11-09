@@ -23,7 +23,8 @@ public class AiClient {
     public static AiClient fromProperties(AiProperties properties) {
         List<AiProvider> providers = properties.providers().stream()
                 .filter(AiProperties.Provider::isConfigured)
-                .<AiProvider>map(provider -> new OpenAiCompatibleProvider(provider, properties.timeout()))
+                .<AiProvider>map(provider -> new OpenAiCompatibleProvider(provider, properties.connectTimeout(),
+                        properties.timeout()))
                 .toList();
         if (providers.isEmpty()) {
             log.warn("No AI provider is configured; AI features will be unavailable. Set GEMINI_API_KEY or GROQ_API_KEY.");
