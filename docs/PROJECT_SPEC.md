@@ -811,51 +811,7 @@ Kullanıcı içerikleri ve hassas veriler loglara yazılmayacaktır.
 
 Her aşama tamamlandığında testler çalıştırılmalı ve Git'e anlamlı bir commit atılmalıdır.
 
-# 22. İlk 10 Claude Code Komutu
-
-Komutları Claude Code'a sırayla ver. Her aşamanın çıktısını ve test sonuçlarını kontrol etmeden sonraki aşamaya geçme.
-
-## Prompt 1 — Mevcut projeyi incele
-
-QELVORİ deposunu incele. Önce mevcut dosyaları, Git durumunu, backend ve mobile klasörlerini analiz et. Hiçbir dosyayı değiştirme. Eksik ve mevcut bileşenleri PROJECT_SPEC.md ile karşılaştırıp kısa bir rapor hazırla.
-
-## Prompt 2 — Geliştirme planını doğrula
-
-PROJECT_SPEC.md dosyasını esas alarak aşamalara bölünmüş teknik bir görev listesi oluştur. Mevcut dosyalarla çelişen noktaları belirt. Henüz kod yazma ve kullanıcı kararlarını varsayma.
-
-## Prompt 3 — Backend iskeletini oluştur
-
-backend/ altında Java ve Spring Boot projesini oluştur veya mevcut projeyi düzenle. Spring Web, Validation, Spring Security, Spring Data JPA, PostgreSQL driver, Flyway ve Actuator bağımlılıklarını uyumlu sürümlerle yapılandır. Maven testlerini çalıştır.
-
-## Prompt 4 — Docker ve PostgreSQL
-
-Geliştirme için docker-compose.yml, PostgreSQL servisi, backend Dockerfile ve .env.example oluştur. Gizli bilgileri commit edilebilir dosyalara yazma. Servislerin yerel çalıştırma adımlarını README'ye ekle.
-
-## Prompt 5 — Veritabanı temelini kur
-
-User, Note, Folder, Tag ve NoteTag modellerini PROJECT_SPEC.md ile uyumlu oluştur. Flyway migration kullan. İlişkileri, indeksleri, benzersiz kısıtları ve silme politikalarını açıkça tanımla. Repository ve migration testlerini yaz.
-
-## Prompt 6 — Kimlik doğrulama
-
-E-posta kayıt, giriş, e-posta doğrulama ve parola sıfırlama akışını tasarla. Parolaları güvenli biçimde hash'le. Kimlik doğrulama ve yetkilendirme testleri ekle. Google girişini güvenilir ID token doğrulamasıyla entegre edilecek şekilde hazırla; sırları kaynak koduna yazma.
-
-## Prompt 7 — Not API'leri
-
-Note CRUD endpointlerini, request/response DTO'larını, Bean Validation ve global exception handling'i oluştur. Her sorguda mevcut kullanıcının sahiplik kontrolünü yap. Sayfalama ekle ve entegrasyon testleri yaz.
-
-## Prompt 8 — Flutter iskeleti
-
-mobile/ altında Flutter uygulamasını oluştur veya mevcut yapıyı analiz ederek düzenle. Router, tema, localization, network client, hata yönetimi ve auth feature iskeletini kur. Projeyi çalıştır ve mevcut testleri geçecek hâle getir.
-
-## Prompt 9 — Not ekranları
-
-Flutter'da not listesi, not detay/editörü, Markdown desteği, oluşturma, düzenleme ve silme akışlarını uygula. Loading, empty, error ve success durumlarını ekle. Mobil ve web düzenlerini test et.
-
-## Prompt 10 — AI sağlayıcı katmanı
-
-Backend'de AiProvider arayüzü, OpenAiProvider ve MockAiProvider oluştur. API anahtarını environment variable üzerinden al. Özetleme ve sohbet endpointlerini DTO, timeout, hata yönetimi, kullanım limitleri ve testlerle tamamla. OpenAI bağımlılığını controller ve domain koduna sızdırma.
-
-# 23. Tamamlanma Kriterleri
+# 22. Tamamlanma Kriterleri
 
 Bir özellik tamamlanmış sayılmadan önce:
 
@@ -869,7 +825,7 @@ Bir özellik tamamlanmış sayılmadan önce:
 - README veya ilgili teknik doküman güncellenmeli.
 - Değişiklik Git üzerinde incelenebilir olmalı.
 
-# 24. Açık Teknik Kararlar
+# 23. Açık Teknik Kararlar
 
 Kodlamadan önce veya ilgili aşamaya gelindiğinde şu kararlar kesinleştirilecektir:
 

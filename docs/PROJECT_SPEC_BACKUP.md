@@ -211,7 +211,7 @@ OpenAI
 Provider abstraction sayesinde ileride:
 
 ```text
-Anthropic
+Gemini
 
 ```
 
@@ -246,7 +246,7 @@ AiProvider
 ```text
 AiProvider
     ├── OpenAiProvider
-    └── AnthropicProvider
+    └── GeminiProvider
 
 ```
 
