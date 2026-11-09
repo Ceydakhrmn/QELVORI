@@ -26,7 +26,7 @@ class AiUsageServiceTest {
     private final AiUsageRepository repository = mock(AiUsageRepository.class);
     private final UUID userId = UUID.randomUUID();
     private final AiUsageService service = new AiUsageService(repository,
-            new AiProperties(List.of(), 3, 2, 20000, 2048, Duration.ofSeconds(5)),
+            new AiProperties(List.of(), 3, 2, 20000, 2048, Duration.ofSeconds(1), Duration.ofSeconds(5)),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test

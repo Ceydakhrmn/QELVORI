@@ -24,10 +24,14 @@ public class OpenAiCompatibleProvider implements AiProvider {
     private final String model;
     private final RestClient restClient;
 
-    public OpenAiCompatibleProvider(AiProperties.Provider config, Duration timeout) {
+    /**
+     * {@code connectTimeout} is kept short so an unreachable provider is skipped quickly;
+     * {@code timeout} covers the whole answer.
+     */
+    public OpenAiCompatibleProvider(AiProperties.Provider config, Duration connectTimeout, Duration timeout) {
         this.name = config.name();
         this.model = config.model();
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(timeout).build();
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(timeout);
         RestClient.Builder builder = RestClient.builder()

@@ -49,7 +49,8 @@ class OpenAiCompatibleProviderTest {
     private OpenAiCompatibleProvider provider(String apiKey) {
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
         return new OpenAiCompatibleProvider(
-                new AiProperties.Provider("test", baseUrl, apiKey, "test-model"), Duration.ofSeconds(5));
+                new AiProperties.Provider("test", baseUrl, apiKey, "test-model"), Duration.ofSeconds(1),
+                Duration.ofSeconds(5));
     }
 
     @Test
