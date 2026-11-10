@@ -1,0 +1,73 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qelvori/core/network/api_exception.dart';
+import 'package:qelvori/features/ai/data/ai_repository.dart';
+import 'package:qelvori/features/ai/domain/ai_operation.dart';
+
+import '../../support/fake_http.dart';
+
+void main() {
+  late FakeHttpAdapter adapter;
+  late AiRepository repository;
+
+  void answer(ResponseBody Function(RequestOptions) handler) {
+    adapter = FakeHttpAdapter(handler);
+    repository = AiRepository(Dio(BaseOptions(baseUrl: 'http://api.test'))..httpClientAdapter = adapter);
+  }
+
+  test('sends selected text with its note', () async {
+    answer((_) => jsonBody({'content': '- a\n- b', 'provider': 'groq'}));
+
+    final result = await repository.execute(operation: AiOperation.bulletPoints, noteId: 'n1', selectedText: 'a and b');
+
+    expect(result.content, '- a\n- b');
+    expect(result.provider, 'groq');
+    final request = adapter.requests.single;
+    expect(request.path, '/api/v1/ai/execute');
+    expect(request.data, {
+      'scope': 'SELECTED_TEXT',
+      'operation': 'BULLET_POINTS',
+      'noteId': 'n1',
+      'selectedText': 'a and b',
+    });
+  });
+
+  test('works on the whole note and sends the question', () async {
+    answer((_) => jsonBody({'content': 'Because it is stateless.', 'provider': 'gemini'}));
+
+    await repository.execute(operation: AiOperation.ask, noteId: 'n1', question: 'Why JWT?');
+
+    expect(adapter.requests.single.data, {
+      'scope': 'CURRENT_NOTE',
+      'operation': 'ASK',
+      'noteId': 'n1',
+      'question': 'Why JWT?',
+    });
+  });
+
+  test('turns server errors into readable messages', () async {
+    answer((_) => jsonBody({'detail': 'Daily AI limit of 50 requests reached. Try again tomorrow.'}, status: 429));
+
+    await expectLater(
+      repository.execute(operation: AiOperation.summarize, noteId: 'n1'),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Daily AI limit'))),
+    );
+  });
+
+  test('every operation maps to a backend name', () {
+    expect(AiOperation.values.map((op) => op.apiName), [
+      'SUMMARIZE',
+      'SHORT_SUMMARY',
+      'EXTRACT_MAIN_IDEA',
+      'BULLET_POINTS',
+      'REWRITE',
+      'IMPROVE',
+      'SIMPLIFY',
+      'EXPAND',
+      'CONTINUE_WRITING',
+      'EXPLAIN',
+      'ASK',
+    ]);
+    expect(AiOperation.groups.expand((group) => group).toSet(), AiOperation.values.toSet());
+  });
+}
