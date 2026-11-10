@@ -4,6 +4,14 @@ AI-powered personal knowledge management platform that combines Markdown note-ta
 
 > Status: **Authentication + Note Management.** Users can register, log in and manage their own notes, with favorites, an archive, a trash, folders, tags, full-text search and AI writing tools (summarize, rewrite, explain, ask).
 
+## Mobile app
+
+The Flutter app lives in [`mobile/`](mobile/README.md): sign in, a notes list and a Markdown editor that saves while you type.
+
+```bash
+cd mobile && flutter pub get && flutter run
+```
+
 ## Tech stack (backend)
 
 Java 25 · Spring Boot 4 · Spring Security (JWT) · Spring Data JPA · PostgreSQL 17 · Flyway · Jakarta Validation · Maven · JUnit 5 + Testcontainers
@@ -40,6 +48,7 @@ The raw OpenAPI document is available at http://localhost:8080/v3/api-docs.
 | `GEMINI_API_KEY` | empty (AI provider 1, free key from https://aistudio.google.com) |
 | `GROQ_API_KEY` | empty (AI provider 2, used when Gemini fails or hits its limit; free key from https://console.groq.com) |
 | `AI_DAILY_LIMIT_PER_USER` | `50` |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | `http://localhost:[*],http://127.0.0.1:[*]` (browser origins allowed to call the API) |
 
 The app also reads these from a `.env` file in the project root (copy `.env.example`). `.env` is git-ignored, so keys never end up in the repository.
 

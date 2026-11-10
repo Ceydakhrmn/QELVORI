@@ -1,0 +1,68 @@
+class NoteTag {
+  const NoteTag({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  factory NoteTag.fromJson(Map<String, dynamic> json) =>
+      NoteTag(id: json['id'] as String, name: json['name'] as String);
+}
+
+class Note {
+  const Note({
+    required this.id,
+    required this.title,
+    required this.content,
+    required this.folderId,
+    required this.tags,
+    required this.favorite,
+    required this.archived,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String title;
+
+  /// Markdown, exactly as the user wrote it.
+  final String content;
+  final String? folderId;
+  final List<NoteTag> tags;
+  final bool favorite;
+  final bool archived;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory Note.fromJson(Map<String, dynamic> json) => Note(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    content: (json['content'] as String?) ?? '',
+    folderId: json['folderId'] as String?,
+    tags: ((json['tags'] as List?) ?? const []).map((tag) => NoteTag.fromJson(tag as Map<String, dynamic>)).toList(),
+    favorite: (json['favorite'] as bool?) ?? false,
+    archived: (json['archived'] as bool?) ?? false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+  );
+
+  Note copyWith({bool? favorite}) => Note(
+    id: id,
+    title: title,
+    content: content,
+    folderId: folderId,
+    tags: tags,
+    favorite: favorite ?? this.favorite,
+    archived: archived,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
+
+  /// A short plain-text preview of the content for lists.
+  String get preview {
+    final lines = content
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'^[#>\-*+\s]+|[*_`~]'), '').trim())
+        .where((line) => line.isNotEmpty);
+    return lines.take(2).join(' · ');
+  }
+}
