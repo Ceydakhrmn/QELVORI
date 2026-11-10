@@ -1,4 +1,7 @@
 import 'package:qelvori/core/network/api_exception.dart';
+import 'package:qelvori/features/ai/data/ai_repository.dart';
+import 'package:qelvori/features/ai/domain/ai_operation.dart';
+import 'package:qelvori/features/ai/domain/ai_result.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
@@ -130,4 +133,25 @@ class FakeNotesRepository implements NotesRepository {
 
   @override
   Future<Note> restore(String id) async => throw UnimplementedError();
+}
+
+class FakeAiRepository implements AiRepository {
+  final List<Map<String, Object?>> calls = [];
+  String answer = '- Fast\n- In memory';
+  int failuresLeft = 0;
+
+  @override
+  Future<AiResult> execute({
+    required AiOperation operation,
+    required String noteId,
+    String? selectedText,
+    String? question,
+  }) async {
+    calls.add({'operation': operation, 'noteId': noteId, 'selectedText': selectedText, 'question': question});
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return AiResult(content: answer, provider: 'groq');
+  }
 }

@@ -3,6 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../ai/data/ai_repository.dart';
+import '../../ai/domain/ai_operation.dart';
+import '../../ai/presentation/ai_menu_sheet.dart';
+import '../../ai/presentation/ai_result_sheet.dart';
+import '../../ai/presentation/ai_text_edit.dart';
 import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import 'note_autosaver.dart';
@@ -57,6 +62,73 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   void _onChanged() => _autosaver?.changed(title: _title.text, content: _content.text);
 
+  void _showMessage(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+  /// Runs an AI action on the selected text, or on the whole note when nothing is selected.
+  /// The result is previewed first; the note only changes when the user inserts or replaces it.
+  Future<void> _openAi() async {
+    final autosaver = _autosaver;
+    if (autosaver == null) {
+      return;
+    }
+    final selection = _preview ? null : _content.selection;
+    final selectedText = selection != null && selection.isValid && !selection.isCollapsed
+        ? selection.textInside(_content.text)
+        : null;
+    final hasSelection = selectedText != null && selectedText.trim().isNotEmpty;
+    if (!hasSelection && _content.text.trim().isEmpty) {
+      _showMessage('Write something first, then ask AI about it.');
+      return;
+    }
+
+    final operation = await showAiMenu(context, hasSelection: hasSelection);
+    if (operation == null || !mounted) {
+      return;
+    }
+    String? question;
+    if (operation == AiOperation.ask) {
+      question = await askQuestion(context);
+      if (question == null) {
+        return;
+      }
+    } else if (!hasSelection && !operation.producesAnswer) {
+      if (!await confirmWholeNote(context, operation)) {
+        return;
+      }
+    }
+
+    // the server reads the note, so it has to be saved first
+    await autosaver.flush();
+    final noteId = autosaver.note?.id;
+    if (!mounted) {
+      return;
+    }
+    if (noteId == null) {
+      _showMessage(autosaver.error ?? 'Save the note first.');
+      return;
+    }
+
+    final repository = ref.read(aiRepositoryProvider);
+    final decision = await showAiResult(
+      context,
+      operation: operation,
+      request: () => repository.execute(
+        operation: operation,
+        noteId: noteId,
+        selectedText: hasSelection ? selectedText : null,
+        question: question,
+      ),
+    );
+    if (decision == null || !mounted) {
+      return;
+    }
+    // the sheet is modal, so the text cannot have changed while it was open
+    _content.value = applyAiResult(_content.value, hasSelection ? selection : null, decision);
+    if (_preview) {
+      setState(() {});
+    }
+  }
+
   Future<void> _close() async {
     await _autosaver?.flush();
     if (mounted) {
@@ -89,6 +161,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               ? null
               : ListenableBuilder(listenable: autosaver, builder: (context, _) => _SaveStatusLabel(autosaver)),
           actions: [
+            if (autosaver != null) IconButton(tooltip: 'AI', icon: const Icon(Icons.auto_awesome), onPressed: _openAi),
             if (autosaver != null)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
