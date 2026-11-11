@@ -29,7 +29,7 @@ void main() {
       search: search,
     );
 
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(find.text('Search notes...'));
     await tester.pumpAndSettle();
     expect(find.text('Type to search the titles and text of your notes.'), findsOneWidget);
 
@@ -53,7 +53,7 @@ void main() {
   testWidgets('says when nothing matches', (tester) async {
     await pumpSignedInApp(tester, notes: FakeNotesRepository(), search: FakeSearchRepository());
 
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(find.text('Search notes...'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'kafka');
     await tester.pump(const Duration(milliseconds: 400));

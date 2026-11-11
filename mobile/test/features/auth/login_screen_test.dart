@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.lastLoginEmail, 'ceyda@example.com');
-    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Recent notes'), findsOneWidget);
     expect(find.text('Spring Security'), findsOneWidget);
   });
 

@@ -5,11 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/knowledge/presentation/knowledge_screen.dart';
 import '../../features/notes/domain/notes_view.dart';
 import '../../features/notes/presentation/note_editor_screen.dart';
 import '../../features/notes/presentation/notes_list_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/trash/presentation/trash_screen.dart';
+import '../../shared/widgets/app_shell.dart';
 
 const _publicRoutes = {'/login', '/register'};
 
@@ -20,7 +24,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(authChanges.dispose);
 
   return GoRouter(
-    initialLocation: '/notes',
+    initialLocation: '/home',
     refreshListenable: authChanges,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
@@ -33,7 +37,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         return _publicRoutes.contains(location) ? null : '/login';
       }
       if (_publicRoutes.contains(location) || location == '/splash') {
-        return '/notes';
+        return '/home';
       }
       return null;
     },
@@ -41,20 +45,51 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (context, state) => const _SplashScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
-      GoRoute(
-        path: '/notes',
-        builder: (context, state) => const NotesListScreen(),
-        routes: [
-          GoRoute(
-            path: 'new',
-            builder: (context, state) =>
-                NoteEditorScreen(startIn: state.extra is NotesView ? state.extra as NotesView : null),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (context, state) => const HomeScreen())],
           ),
-          GoRoute(
-            path: ':id',
-            builder: (context, state) => NoteEditorScreen(noteId: state.pathParameters['id']),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/knowledge', builder: (context, state) => const KnowledgeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/favorites',
+                builder: (context, state) => const NotesListScreen(view: NotesView.favorites),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen())],
           ),
         ],
+      ),
+      // full-screen pages, opened on top of the tabs
+      GoRoute(
+        path: '/note/new',
+        builder: (context, state) =>
+            NoteEditorScreen(startIn: state.extra is NotesView ? state.extra as NotesView : null),
+      ),
+      GoRoute(
+        path: '/note/:id',
+        builder: (context, state) => NoteEditorScreen(noteId: state.pathParameters['id']),
+      ),
+      GoRoute(
+        path: '/folder/:id',
+        builder: (context, state) =>
+            NotesListScreen(view: NotesView.byId(NotesViewKind.folder, state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/tag/:id',
+        builder: (context, state) =>
+            NotesListScreen(view: NotesView.byId(NotesViewKind.tag, state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/archive',
+        builder: (context, state) => const NotesListScreen(view: NotesView.archive),
       ),
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),

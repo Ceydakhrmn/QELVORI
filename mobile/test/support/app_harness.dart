@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/app.dart';
@@ -17,6 +18,10 @@ Future<void> pumpSignedInApp(
   FakeTagsRepository? tags,
   FakeSearchRepository? search,
 }) async {
+  // a phone-sized screen
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
@@ -33,7 +38,22 @@ Future<void> pumpSignedInApp(
   await tester.pumpAndSettle();
 }
 
-Future<void> openDrawer(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Open navigation menu'));
+/// Switches to a tab of the bottom bar: Home, Knowledge, Favorites or Profile.
+Future<void> goToTab(WidgetTester tester, String label) async {
+  await tester.tap(find.bySemanticsLabel(label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openTrash(WidgetTester tester) async {
+  await goToTab(tester, 'Profile');
+  await tester.tap(find.text('Trash'));
+  await tester.pumpAndSettle();
+}
+
+/// Taps something that may be below the visible part of a list.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
   await tester.pumpAndSettle();
 }

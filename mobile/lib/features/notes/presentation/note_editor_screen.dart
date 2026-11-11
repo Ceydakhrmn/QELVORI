@@ -35,6 +35,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   NoteAutosaver? _autosaver;
   String? _loadError;
   bool _preview = false;
+  bool _favorite = false;
 
   @override
   void initState() {
@@ -61,15 +62,27 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _title.text = note?.title ?? '';
     _content.text = note?.content ?? '';
     final startIn = widget.startIn;
+    final startTag = startIn?.kind == NotesViewKind.tag
+        ? NoteTag(
+            id: startIn!.id!,
+            name:
+                startIn.name ??
+                ref.read(tagsProvider).value?.where((t) => t.id == startIn.id).map((t) => t.name).firstOrNull ??
+                '',
+          )
+        : null;
     final autosaver = NoteAutosaver(
       repository: repository,
       note: note,
       folderId: startIn?.kind == NotesViewKind.folder ? startIn!.id : null,
-      tags: startIn?.kind == NotesViewKind.tag ? [NoteTag(id: startIn!.id!, name: startIn.name!)] : const [],
+      tags: startTag == null ? const [] : [startTag],
     );
     _title.addListener(_onChanged);
     _content.addListener(_onChanged);
-    setState(() => _autosaver = autosaver);
+    setState(() {
+      _autosaver = autosaver;
+      _favorite = note?.favorite ?? false;
+    });
   }
 
   void _onChanged() => _autosaver?.changed(title: _title.text, content: _content.text);
@@ -77,8 +90,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   void _showMessage(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   /// Runs an AI action on the selected text, or on the whole note when nothing is selected.
-  /// The result is previewed first; the note only changes when the user inserts or replaces it.
-  Future<void> _openAi() async {
+  /// [preset] skips the menu, for the quick actions. The result is previewed first; the note only
+  /// changes when the user inserts or replaces it.
+  Future<void> _openAi([AiOperation? preset]) async {
     final autosaver = _autosaver;
     if (autosaver == null) {
       return;
@@ -93,7 +107,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       return;
     }
 
-    final operation = await showAiMenu(context, hasSelection: hasSelection);
+    final operation = preset ?? await showAiMenu(context, hasSelection: hasSelection);
     if (operation == null || !mounted) {
       return;
     }
@@ -150,6 +164,54 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     showOrganizeSheet(context, folderId: autosaver.folderId, tags: autosaver.tags, onChanged: autosaver.organize);
   }
 
+  /// The note has to exist on the server before it can be starred, archived or trashed.
+  Future<String?> _savedNoteId() async {
+    final autosaver = _autosaver!;
+    await autosaver.flush();
+    final id = autosaver.note?.id;
+    if (id == null && mounted) {
+      _showMessage(autosaver.error ?? 'Write something first.');
+    }
+    return id;
+  }
+
+  Future<void> _toggleFavorite() async {
+    final id = await _savedNoteId();
+    if (id == null || !mounted) {
+      return;
+    }
+    final favorite = !_favorite;
+    setState(() => _favorite = favorite);
+    try {
+      await ref.read(notesRepositoryProvider).setFavorite(id, favorite);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _favorite = !favorite);
+        _showMessage(ApiException.from(e).message);
+      }
+    }
+  }
+
+  Future<void> _archiveOrTrash({required bool trash}) async {
+    final id = await _savedNoteId();
+    if (id == null || !mounted) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final title = _autosaver!.note!.title;
+    try {
+      final repository = ref.read(notesRepositoryProvider);
+      trash ? await repository.moveToTrash(id) : await repository.setArchived(id, true);
+    } catch (e) {
+      _showMessage(ApiException.from(e).message);
+      return;
+    }
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+    messenger.showSnackBar(SnackBar(content: Text(trash ? '"$title" moved to trash' : '"$title" archived')));
+  }
+
   Future<void> _close() async {
     await _autosaver?.flush();
     if (mounted) {
@@ -168,6 +230,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final autosaver = _autosaver;
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -182,25 +245,43 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               ? null
               : ListenableBuilder(listenable: autosaver, builder: (context, _) => _SaveStatusLabel(autosaver)),
           actions: [
-            if (autosaver != null) IconButton(tooltip: 'AI', icon: const Icon(Icons.auto_awesome), onPressed: _openAi),
-            if (autosaver != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, icon: Icon(Icons.edit_outlined), tooltip: 'Edit'),
-                    ButtonSegment(value: true, icon: Icon(Icons.visibility_outlined), tooltip: 'Preview'),
-                  ],
-                  selected: {_preview},
-                  onSelectionChanged: (selection) {
-                    FocusScope.of(context).unfocus();
-                    setState(() => _preview = selection.first);
-                  },
+            if (autosaver != null) ...[
+              IconButton(tooltip: 'AI', icon: const Icon(Icons.auto_awesome), onPressed: _openAi),
+              IconButton(
+                tooltip: _favorite ? 'Remove from favorites' : 'Add to favorites',
+                icon: Icon(
+                  _favorite ? Icons.star_rounded : Icons.star_border_rounded,
+                  color: _favorite ? const Color(0xFFF5B301) : null,
                 ),
+                onPressed: _toggleFavorite,
               ),
+              IconButton(
+                tooltip: _preview ? 'Edit' : 'Preview',
+                icon: Icon(_preview ? Icons.edit_outlined : Icons.visibility_outlined),
+                isSelected: _preview,
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  setState(() => _preview = !_preview);
+                },
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'More options',
+                onSelected: (action) => _archiveOrTrash(trash: action == 'trash'),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Archive')),
+                  ),
+                  PopupMenuItem(
+                    value: 'trash',
+                    child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Move to trash')),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
+        backgroundColor: colors.surfaceContainerLowest,
         body: _buildBody(context),
       ),
     );
@@ -216,49 +297,132 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     final theme = Theme.of(context);
+    // the panel would squeeze the text while the keyboard is up; the AI button stays in the top bar
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _title,
-              readOnly: _preview,
-              autofocus: widget.noteId == null,
-              maxLength: 200,
-              style: theme.textTheme.headlineSmall,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(hintText: 'Title', border: InputBorder.none, counterText: ''),
-            ),
-            ListenableBuilder(
-              listenable: _autosaver!,
-              builder: (context, _) => _OrganizeBar(autosaver: _autosaver!, onTap: _organize),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: _preview
-                  ? (_content.text.trim().isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: Text('Nothing to preview yet.', style: theme.textTheme.bodyMedium),
-                          )
-                        : MarkdownWidget(data: _content.text, padding: const EdgeInsets.symmetric(vertical: 16)))
-                  : TextField(
-                      controller: _content,
-                      expands: true,
-                      maxLines: null,
-                      keyboardType: TextInputType.multiline,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-                      decoration: const InputDecoration(
-                        hintText: 'Write in Markdown…\n\n# Heading\n- list item\n**bold** *italic*',
-                        border: InputBorder.none,
-                      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _title,
+                    readOnly: _preview,
+                    autofocus: widget.noteId == null,
+                    maxLength: 200,
+                    style: theme.textTheme.headlineSmall,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      hintText: 'Title',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      counterText: '',
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
                     ),
+                  ),
+                  ListenableBuilder(
+                    listenable: _autosaver!,
+                    builder: (context, _) => _OrganizeBar(autosaver: _autosaver!, onTap: _organize),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: _preview
+                        ? (_content.text.trim().isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: Text('Nothing to preview yet.', style: theme.textTheme.bodyMedium),
+                                )
+                              : MarkdownWidget(data: _content.text, padding: const EdgeInsets.symmetric(vertical: 16)))
+                        : TextField(
+                            controller: _content,
+                            expands: true,
+                            maxLines: null,
+                            keyboardType: TextInputType.multiline,
+                            textAlignVertical: TextAlignVertical.top,
+                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                            decoration: const InputDecoration(
+                              hintText: 'Write in Markdown…\n\n# Heading\n- list item\n**bold** *italic*',
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
+          if (!keyboardOpen) _AiPanel(onAction: _openAi),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quick AI actions under the note, and a button for the full list.
+class _AiPanel extends StatelessWidget {
+  const _AiPanel({required this.onAction});
+
+  final void Function([AiOperation? preset]) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget quick(IconData icon, String label, AiOperation? operation) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => onAction(operation),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: colors.primary),
+              const SizedBox(height: 4),
+              Text(label, style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ),
         ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  quick(Icons.short_text, 'Summarize', AiOperation.summarize),
+                  quick(Icons.autorenew, 'Rewrite', AiOperation.rewrite),
+                  quick(Icons.school_outlined, 'Explain', AiOperation.explain),
+                  quick(Icons.more_horiz, 'More', null),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => onAction(),
+            icon: const Icon(Icons.auto_awesome, size: 20),
+            label: const Text('Edit with AI'),
+          ),
+        ],
       ),
     );
   }

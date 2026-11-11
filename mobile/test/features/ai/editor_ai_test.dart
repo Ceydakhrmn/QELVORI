@@ -37,10 +37,12 @@ Future<TextEditingController> _openNote(WidgetTester tester, FakeNotesRepository
 Future<void> _chooseAi(WidgetTester tester, String label) async {
   await tester.tap(find.byTooltip('AI'));
   await tester.pumpAndSettle();
+  // some actions are also quick buttons under the note; pick the one in the menu
+  final item = find.descendant(of: find.byType(BottomSheet), matching: find.text(label));
   // the menu is longer than the test screen
-  await tester.ensureVisible(find.text(label));
+  await tester.ensureVisible(item);
   await tester.pumpAndSettle();
-  await tester.tap(find.text(label));
+  await tester.tap(item);
   await tester.pumpAndSettle();
 }
 
@@ -158,6 +160,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Write something first, then ask AI about it.'), findsOneWidget);
-    expect(find.text('Summarize'), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('a quick action under the note skips the menu', (tester) async {
+    await _openNote(tester, notes, ai);
+
+    await tester.tap(find.widgetWithText(InkWell, 'Summarize'));
+    await tester.pumpAndSettle();
+    expect(find.text('Apply to entire note?'), findsOneWidget);
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    expect(ai.calls.single['operation'], AiOperation.summarize);
+    expect(find.text('Insert'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('"Edit with AI" opens the full menu', (tester) async {
+    await _openNote(tester, notes, ai);
+
+    await tester.tap(find.text('Edit with AI'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('On the whole note'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('Make more professional')),
+      findsOneWidget,
+    );
   });
 }

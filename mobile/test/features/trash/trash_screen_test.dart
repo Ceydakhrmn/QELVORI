@@ -13,9 +13,7 @@ Future<FakeNotesRepository> _openTrash(WidgetTester tester, List<String> trashed
     ],
   );
   await pumpSignedInApp(tester, notes: notes);
-  await openDrawer(tester);
-  await tester.tap(find.text('Trash'));
-  await tester.pumpAndSettle();
+  await openTrash(tester);
   return notes;
 }
 
@@ -40,6 +38,7 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    await goToTab(tester, 'Home');
     expect(find.text('Old idea'), findsOneWidget);
     expect(find.text('Active note'), findsOneWidget);
   });

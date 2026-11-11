@@ -5,13 +5,17 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/relative_time.dart';
 import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
+import '../../notes/presentation/notes_list_controller.dart';
 import '../../organize/presentation/dialogs.dart';
 
 class TrashController extends AsyncNotifier<List<Note>> {
   @override
   Future<List<Note>> build() => ref.read(notesRepositoryProvider).listTrash();
 
-  Future<void> restore(Note note) => _remove(note, () => ref.read(notesRepositoryProvider).restore(note.id));
+  Future<void> restore(Note note) async {
+    await _remove(note, () => ref.read(notesRepositoryProvider).restore(note.id));
+    ref.read(notesChangedProvider.notifier).changed();
+  }
 
   Future<void> deleteForever(Note note) =>
       _remove(note, () => ref.read(notesRepositoryProvider).deleteForever(note.id));

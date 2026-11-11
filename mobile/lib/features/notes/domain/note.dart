@@ -67,7 +67,14 @@ class Note {
   String get preview {
     final lines = content
         .split('\n')
-        .map((line) => line.replaceAll(RegExp(r'^[#>\-*+\s]+|[*_`~]'), '').trim())
+        .map(
+          (line) => line
+              // list, heading and quote markers at the start of a line
+              .replaceAll(RegExp(r'^[#>\-*+\s]+'), '')
+              // emphasis and code markers, but not the underscores inside words like go_router
+              .replaceAll(RegExp(r'[*`~]|(?<!\w)_+|_+(?!\w)'), '')
+              .trim(),
+        )
         .where((line) => line.isNotEmpty);
     return lines.take(2).join(' · ');
   }

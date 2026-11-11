@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../notes/presentation/notes_list_controller.dart';
 import '../data/search_repository.dart';
 import '../domain/search_hit.dart';
 
@@ -73,7 +74,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Future<void> _open(SearchHit hit) async {
-    await context.push('/notes/${hit.id}');
+    await context.push('/note/${hit.id}');
+    ref.read(notesChangedProvider.notifier).changed();
     // the note may have changed; search again so titles and snippets are current
     if (mounted && _searched.isNotEmpty) {
       final query = _searched;
@@ -90,7 +92,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           controller: _query,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(hintText: 'Search notes', border: InputBorder.none),
+          decoration: const InputDecoration(
+            hintText: 'Search notes',
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            filled: false,
+          ),
           onChanged: _changed,
           onSubmitted: (text) {
             _timer?.cancel();
