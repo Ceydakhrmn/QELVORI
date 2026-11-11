@@ -1,0 +1,13 @@
+.git
+.github
+.env
+**/.DS_Store
+backend/target
+mobile/build
+mobile/.dart_tool
+mobile/android
+mobile/ios
+mobile/macos
+mobile/linux
+mobile/windows
+docs
