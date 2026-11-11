@@ -6,6 +6,12 @@ import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/notes/domain/note.dart';
+import 'package:qelvori/features/notes/domain/notes_view.dart';
+import 'package:qelvori/features/organize/data/folders_repository.dart';
+import 'package:qelvori/features/organize/data/tags_repository.dart';
+import 'package:qelvori/features/organize/domain/folder.dart';
+import 'package:qelvori/features/search/data/search_repository.dart';
+import 'package:qelvori/features/search/domain/search_hit.dart';
 
 const testUser = AppUser(id: 'u1', email: 'ceyda@example.com', name: 'Ceyda');
 
@@ -14,9 +20,11 @@ Note testNote({
   String title = 'Redis',
   String content = 'In-memory data store',
   bool favorite = false,
+  bool archived = false,
   String? folderId,
   List<NoteTag> tags = const [],
   DateTime? updatedAt,
+  DateTime? deletedAt,
 }) {
   final time = updatedAt ?? DateTime.now();
   return Note(
@@ -26,9 +34,10 @@ Note testNote({
     folderId: folderId,
     tags: tags,
     favorite: favorite,
-    archived: false,
+    archived: archived,
     createdAt: time,
     updatedAt: time,
+    deletedAt: deletedAt,
   );
 }
 
@@ -58,14 +67,17 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout() async => signedIn = null;
 }
 
+/// Keeps notes in memory. [notes] holds active and archived notes, [trash] the trashed ones.
 class FakeNotesRepository implements NotesRepository {
-  FakeNotesRepository([List<Note>? notes]) : notes = notes ?? [];
+  FakeNotesRepository([List<Note>? notes, List<Note>? trash]) : notes = notes ?? [], trash = trash ?? [];
 
   final List<Note> notes;
+  final List<Note> trash;
   final List<String> calls = [];
   bool failNext = false;
   Duration delay = Duration.zero;
   Map<String, Object?>? lastUpdate;
+  Map<String, Object?>? lastCreate;
 
   Future<void> _maybeFail() async {
     if (delay > Duration.zero) {
@@ -77,62 +89,217 @@ class FakeNotesRepository implements NotesRepository {
     }
   }
 
+  Note _copy(
+    Note note, {
+    String? title,
+    String? content,
+    String? folderId,
+    List<NoteTag>? tags,
+    bool? favorite,
+    bool? archived,
+  }) => Note(
+    id: note.id,
+    title: title ?? note.title,
+    content: content ?? note.content,
+    folderId: folderId ?? note.folderId,
+    tags: tags ?? note.tags,
+    favorite: favorite ?? note.favorite,
+    archived: archived ?? note.archived,
+    createdAt: note.createdAt,
+    updatedAt: DateTime.now(),
+  );
+
+  int _index(String id) => notes.indexWhere((n) => n.id == id);
+
   @override
-  Future<List<Note>> list({int size = 100}) async {
-    calls.add('list');
-    return List.of(notes);
+  Future<List<Note>> list({NotesView view = NotesView.all, int size = 100}) async {
+    calls.add(
+      view.kind == NotesViewKind.all ? 'list' : 'list:${view.kind.name}${view.id == null ? '' : ':${view.id}'}',
+    );
+    await _maybeFail();
+    return notes.where(view.includes).toList();
+  }
+
+  @override
+  Future<List<Note>> listTrash({int size = 100}) async {
+    calls.add('listTrash');
+    await _maybeFail();
+    return List.of(trash);
   }
 
   @override
   Future<Note> get(String id) async => notes.firstWhere((n) => n.id == id);
 
   @override
-  Future<Note> create({required String title, required String content}) async {
+  Future<Note> create({
+    required String title,
+    required String content,
+    String? folderId,
+    List<String> tagIds = const [],
+  }) async {
     calls.add('create:$title');
     await _maybeFail();
-    final note = testNote(id: 'new-${notes.length + 1}', title: title, content: content);
+    lastCreate = {'title': title, 'content': content, 'folderId': folderId, 'tagIds': tagIds};
+    final note = testNote(
+      id: 'new-${notes.length + 1}',
+      title: title,
+      content: content,
+      folderId: folderId,
+      tags: [for (final id in tagIds) NoteTag(id: id, name: id)],
+    );
     notes.add(note);
     return note;
   }
 
   @override
-  Future<Note> update(Note original, {required String title, required String content}) async {
+  Future<Note> update(
+    String id, {
+    required String title,
+    required String content,
+    required String? folderId,
+    required List<String> tagIds,
+  }) async {
     calls.add('update:$title');
     await _maybeFail();
-    lastUpdate = {
-      'title': title,
-      'content': content,
-      'folderId': original.folderId,
-      'tagIds': original.tags.map((t) => t.id).toList(),
-    };
-    final note = testNote(
-      id: original.id,
+    lastUpdate = {'title': title, 'content': content, 'folderId': folderId, 'tagIds': tagIds};
+    final index = _index(id);
+    final note = notes[index];
+    final known = {for (final tag in note.tags) tag.id: tag};
+    return notes[index] = Note(
+      id: id,
       title: title,
       content: content,
-      folderId: original.folderId,
-      tags: original.tags,
+      folderId: folderId,
+      tags: [for (final tagId in tagIds) known[tagId] ?? NoteTag(id: tagId, name: tagId)],
+      favorite: note.favorite,
+      archived: note.archived,
+      createdAt: note.createdAt,
+      updatedAt: DateTime.now(),
     );
-    notes[notes.indexWhere((n) => n.id == original.id)] = note;
-    return note;
   }
 
   @override
   Future<Note> setFavorite(String id, bool favorite) async {
     calls.add('favorite:$id:$favorite');
     await _maybeFail();
-    final index = notes.indexWhere((n) => n.id == id);
-    return notes[index] = notes[index].copyWith(favorite: favorite);
+    final index = _index(id);
+    return notes[index] = _copy(notes[index], favorite: favorite);
+  }
+
+  @override
+  Future<Note> setArchived(String id, bool archived) async {
+    calls.add('archive:$id:$archived');
+    await _maybeFail();
+    final index = _index(id);
+    return notes[index] = _copy(notes[index], archived: archived);
   }
 
   @override
   Future<void> moveToTrash(String id) async {
     calls.add('trash:$id');
     await _maybeFail();
-    notes.removeWhere((n) => n.id == id);
+    final note = notes.removeAt(_index(id));
+    trash.insert(0, note);
   }
 
   @override
-  Future<Note> restore(String id) async => throw UnimplementedError();
+  Future<Note> restore(String id) async {
+    calls.add('restore:$id');
+    await _maybeFail();
+    final note = trash.firstWhere((n) => n.id == id);
+    trash.remove(note);
+    notes.add(note);
+    return note;
+  }
+
+  @override
+  Future<void> deleteForever(String id) async {
+    calls.add('deleteForever:$id');
+    await _maybeFail();
+    trash.removeWhere((n) => n.id == id);
+  }
+
+  @override
+  Future<void> emptyTrash() async {
+    calls.add('emptyTrash');
+    await _maybeFail();
+    trash.clear();
+  }
+}
+
+class FakeFoldersRepository implements FoldersRepository {
+  FakeFoldersRepository([List<Folder>? folders]) : folders = folders ?? [];
+
+  final List<Folder> folders;
+  final List<String> calls = [];
+
+  @override
+  Future<List<Folder>> list() async => List.of(folders);
+
+  @override
+  Future<Folder> create(String name) async {
+    calls.add('create:$name');
+    final folder = Folder(id: 'f${folders.length + 1}', name: name);
+    folders.add(folder);
+    return folder;
+  }
+
+  @override
+  Future<Folder> rename(Folder folder, String name) async {
+    calls.add('rename:${folder.id}:$name');
+    final renamed = Folder(id: folder.id, name: name, color: folder.color);
+    folders[folders.indexWhere((f) => f.id == folder.id)] = renamed;
+    return renamed;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    calls.add('delete:$id');
+    folders.removeWhere((f) => f.id == id);
+  }
+}
+
+class FakeTagsRepository implements TagsRepository {
+  FakeTagsRepository([List<NoteTag>? tags]) : tags = tags ?? [];
+
+  final List<NoteTag> tags;
+  final List<String> calls = [];
+
+  @override
+  Future<List<NoteTag>> list() async => List.of(tags);
+
+  @override
+  Future<NoteTag> create(String name) async {
+    calls.add('create:$name');
+    final tag = NoteTag(id: 't${tags.length + 1}', name: name);
+    tags.add(tag);
+    return tag;
+  }
+
+  @override
+  Future<NoteTag> rename(String id, String name) async {
+    calls.add('rename:$id:$name');
+    final renamed = NoteTag(id: id, name: name);
+    tags[tags.indexWhere((t) => t.id == id)] = renamed;
+    return renamed;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    calls.add('delete:$id');
+    tags.removeWhere((t) => t.id == id);
+  }
+}
+
+class FakeSearchRepository implements SearchRepository {
+  final List<String> queries = [];
+  List<SearchHit> hits = [];
+
+  @override
+  Future<List<SearchHit>> search(String query, {int size = 50}) async {
+    queries.add(query);
+    return hits;
+  }
 }
 
 class FakeAiRepository implements AiRepository {

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/app.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
+import 'package:qelvori/features/organize/data/folders_repository.dart';
+import 'package:qelvori/features/organize/data/tags_repository.dart';
 
 import '../../support/fakes.dart';
 
@@ -14,6 +16,8 @@ Future<void> _pumpApp(WidgetTester tester, FakeAuthRepository auth, [FakeNotesRe
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         notesRepositoryProvider.overrideWithValue(notes ?? FakeNotesRepository()),
+        foldersRepositoryProvider.overrideWithValue(FakeFoldersRepository()),
+        tagsRepositoryProvider.overrideWithValue(FakeTagsRepository()),
       ],
       child: const QelvoriApp(),
     ),
