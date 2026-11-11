@@ -6,6 +6,8 @@ import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
+import 'package:qelvori/features/organize/data/folders_repository.dart';
+import 'package:qelvori/features/organize/data/tags_repository.dart';
 
 import '../../support/fakes.dart';
 
@@ -19,6 +21,8 @@ Future<TextEditingController> _openNote(WidgetTester tester, FakeNotesRepository
       overrides: [
         authRepositoryProvider.overrideWithValue(FakeAuthRepository(signedIn: testUser)),
         notesRepositoryProvider.overrideWithValue(notes),
+        foldersRepositoryProvider.overrideWithValue(FakeFoldersRepository()),
+        tagsRepositoryProvider.overrideWithValue(FakeTagsRepository()),
         aiRepositoryProvider.overrideWithValue(ai),
       ],
       child: const QelvoriApp(),

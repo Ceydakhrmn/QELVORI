@@ -8,16 +8,22 @@ import '../../ai/domain/ai_operation.dart';
 import '../../ai/presentation/ai_menu_sheet.dart';
 import '../../ai/presentation/ai_result_sheet.dart';
 import '../../ai/presentation/ai_text_edit.dart';
+import '../../organize/presentation/organize_controllers.dart';
+import '../../organize/presentation/organize_sheet.dart';
 import '../data/notes_repository.dart';
 import '../domain/note.dart';
+import '../domain/notes_view.dart';
 import 'note_autosaver.dart';
 
 /// Writes and edits a note in Markdown. Changes are saved automatically.
 class NoteEditorScreen extends ConsumerStatefulWidget {
-  const NoteEditorScreen({super.key, this.noteId});
+  const NoteEditorScreen({super.key, this.noteId, this.startIn});
 
   /// `null` for a new note.
   final String? noteId;
+
+  /// The list the user came from; a new note started in a folder or tag view goes in that folder or gets that tag.
+  final NotesView? startIn;
 
   @override
   ConsumerState<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -54,7 +60,13 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     }
     _title.text = note?.title ?? '';
     _content.text = note?.content ?? '';
-    final autosaver = NoteAutosaver(repository: repository, note: note);
+    final startIn = widget.startIn;
+    final autosaver = NoteAutosaver(
+      repository: repository,
+      note: note,
+      folderId: startIn?.kind == NotesViewKind.folder ? startIn!.id : null,
+      tags: startIn?.kind == NotesViewKind.tag ? [NoteTag(id: startIn!.id!, name: startIn.name!)] : const [],
+    );
     _title.addListener(_onChanged);
     _content.addListener(_onChanged);
     setState(() => _autosaver = autosaver);
@@ -127,6 +139,15 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (_preview) {
       setState(() {});
     }
+  }
+
+  void _organize() {
+    final autosaver = _autosaver;
+    if (autosaver == null) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    showOrganizeSheet(context, folderId: autosaver.folderId, tags: autosaver.tags, onChanged: autosaver.organize);
   }
 
   Future<void> _close() async {
@@ -210,6 +231,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(hintText: 'Title', border: InputBorder.none, counterText: ''),
             ),
+            ListenableBuilder(
+              listenable: _autosaver!,
+              builder: (context, _) => _OrganizeBar(autosaver: _autosaver!, onTap: _organize),
+            ),
             const Divider(height: 1),
             Expanded(
               child: _preview
@@ -234,6 +259,43 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shows the note's folder and tags; tapping opens the picker.
+class _OrganizeBar extends ConsumerWidget {
+  const _OrganizeBar({required this.autosaver, required this.onTap});
+
+  final NoteAutosaver autosaver;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final folderId = autosaver.folderId;
+    final folders = ref.watch(foldersProvider).value ?? const [];
+    final folderName = folderId == null
+        ? 'No folder'
+        : folders.where((f) => f.id == folderId).map((f) => f.name).firstOrNull ?? 'Folder';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          ActionChip(
+            avatar: Icon(folderId == null ? Icons.folder_off_outlined : Icons.folder_outlined, size: 18),
+            label: Text(folderName),
+            onPressed: onTap,
+          ),
+          for (final tag in autosaver.tags) ActionChip(label: Text('#${tag.name}'), onPressed: onTap),
+          ActionChip(
+            avatar: const Icon(Icons.label_outline, size: 18),
+            label: Text(autosaver.tags.isEmpty ? 'Add tags' : 'Edit tags'),
+            onPressed: onTap,
+          ),
+        ],
       ),
     );
   }

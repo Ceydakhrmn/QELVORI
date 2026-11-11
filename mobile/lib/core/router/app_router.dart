@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/notes/domain/notes_view.dart';
 import '../../features/notes/presentation/note_editor_screen.dart';
 import '../../features/notes/presentation/notes_list_screen.dart';
+import '../../features/search/presentation/search_screen.dart';
+import '../../features/trash/presentation/trash_screen.dart';
 
 const _publicRoutes = {'/login', '/register'};
 
@@ -42,13 +45,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/notes',
         builder: (context, state) => const NotesListScreen(),
         routes: [
-          GoRoute(path: 'new', builder: (context, state) => const NoteEditorScreen()),
+          GoRoute(
+            path: 'new',
+            builder: (context, state) =>
+                NoteEditorScreen(startIn: state.extra is NotesView ? state.extra as NotesView : null),
+          ),
           GoRoute(
             path: ':id',
             builder: (context, state) => NoteEditorScreen(noteId: state.pathParameters['id']),
           ),
         ],
       ),
+      GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
+      GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),
     ],
   );
 });

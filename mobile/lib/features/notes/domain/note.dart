@@ -19,6 +19,7 @@ class Note {
     required this.archived,
     required this.createdAt,
     required this.updatedAt,
+    this.deletedAt,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class Note {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// When the note was moved to the trash; `null` for notes that are not in the trash.
+  final DateTime? deletedAt;
+
   factory Note.fromJson(Map<String, dynamic> json) => Note(
     id: json['id'] as String,
     title: json['title'] as String,
@@ -43,18 +47,20 @@ class Note {
     archived: (json['archived'] as bool?) ?? false,
     createdAt: DateTime.parse(json['createdAt'] as String),
     updatedAt: DateTime.parse(json['updatedAt'] as String),
+    deletedAt: json['deletedAt'] == null ? null : DateTime.parse(json['deletedAt'] as String),
   );
 
-  Note copyWith({bool? favorite}) => Note(
+  Note copyWith({bool? favorite, bool? archived}) => Note(
     id: id,
     title: title,
     content: content,
     folderId: folderId,
     tags: tags,
     favorite: favorite ?? this.favorite,
-    archived: archived,
+    archived: archived ?? this.archived,
     createdAt: createdAt,
     updatedAt: updatedAt,
+    deletedAt: deletedAt,
   );
 
   /// A short plain-text preview of the content for lists.
