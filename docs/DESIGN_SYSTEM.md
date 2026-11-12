@@ -643,10 +643,9 @@ Kurallar:
 
 | Alan | Durum |
 |---|---|
-| Renk paleti ve tema | Uygulamada yakın değerler var; tokenlar bu dokümana göre `app_colors.dart`'a taşınacak |
-| Tipografi ölçeği, spacing, radius, gölge tokenları | Taşınacak |
-| Koyu tema | Otomatik üretilen tema var; §1.3 değerleri uygulanacak |
-| Home, My Knowledge, listeler, editör, AI menüsü ve önizleme, Search, Trash, Profile | Var, tokenlara geçirilecek |
+| Renk tokenları (açık ve koyu), tipografi (Inter), spacing, radius, gölge ve boyut tokenları | Uygulandı (`core/theme`) |
+| Koyu tema ve Profile > Appearance (System / Light / Dark) | Uygulandı |
+| Home, My Knowledge, listeler, editör, AI menüsü ve önizleme, Search, Trash, Profile | Var, tokenları kullanıyor |
 | Splash, Onboarding, şifre tekrarı, Statistics, Settings, Markdown araç çubuğu | Yapılacak |
 | AI Assistant sohbet ekranı | "My Knowledge" (RAG) ile birlikte yapılacak |
 | Tablet ve web yerleşimleri | Yapılacak |

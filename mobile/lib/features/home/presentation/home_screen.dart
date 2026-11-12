@@ -9,6 +9,8 @@ import '../../notes/domain/notes_view.dart';
 import '../../notes/presentation/note_actions.dart';
 import '../../notes/presentation/note_navigation.dart';
 import '../../notes/presentation/notes_list_controller.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 
 /// The start screen: a greeting, search, the AI assistant and the latest notes.
 class HomeScreen extends ConsumerWidget {
@@ -146,14 +148,14 @@ class AssistantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF6A4BDB), Color(0xFF4A2FB0)],
+            colors: context.colors.aiGradient,
           ),
         ),
         child: InkWell(

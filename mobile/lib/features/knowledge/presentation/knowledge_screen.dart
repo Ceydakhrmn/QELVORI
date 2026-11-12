@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/search_pill.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/notes_view.dart';
@@ -12,6 +11,8 @@ import '../../notes/presentation/notes_list_controller.dart';
 import '../../organize/domain/folder.dart';
 import '../../organize/presentation/organize_actions.dart';
 import '../../organize/presentation/organize_controllers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 
 enum KnowledgeSection { all, folders, tags }
 
@@ -225,7 +226,7 @@ class _FolderCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = AppTheme.folderColor(folder.id, folder.color);
+    final color = AppColors.folderColor(folder.id, folder.color);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -284,11 +285,11 @@ class _NewFolderCard extends StatelessWidget {
     return Material(
       color: colors.primaryContainer.withValues(alpha: 0.5),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radius),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         side: BorderSide(color: colors.primary.withValues(alpha: 0.3)),
       ),
       child: InkWell(
-        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radius)),
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

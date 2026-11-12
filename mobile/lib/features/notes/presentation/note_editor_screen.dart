@@ -14,6 +14,7 @@ import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
 import 'note_autosaver.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Writes and edits a note in Markdown. Changes are saved automatically.
 class NoteEditorScreen extends ConsumerStatefulWidget {
@@ -251,7 +252,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 tooltip: _favorite ? 'Remove from favorites' : 'Add to favorites',
                 icon: Icon(
                   _favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: _favorite ? const Color(0xFFF5B301) : null,
+                  color: _favorite ? context.colors.favorite : null,
                 ),
                 onPressed: _toggleFavorite,
               ),
