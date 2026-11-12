@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/notes/domain/note.dart';
 import 'relative_time.dart';
+import '../../core/theme/app_colors.dart';
 
 /// A note in a list: icon, title, a line of its text, when it changed and its tags.
 class NoteCard extends StatelessWidget {
@@ -76,7 +77,7 @@ class NoteCard extends StatelessWidget {
                   tooltip: note.favorite ? 'Remove from favorites' : 'Add to favorites',
                   icon: Icon(
                     note.favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                    color: note.favorite ? const Color(0xFFF5B301) : colors.onSurfaceVariant,
+                    color: note.favorite ? context.colors.favorite : colors.onSurfaceVariant,
                   ),
                   onPressed: onToggleFavorite,
                 ),

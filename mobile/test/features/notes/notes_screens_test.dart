@@ -293,4 +293,16 @@ void main() {
 
     expect(find.text('Welcome back'), findsOneWidget);
   });
+
+  testWidgets('the appearance setting switches to the dark theme', (tester) async {
+    await pumpSignedInApp(tester, notes: FakeNotesRepository());
+
+    await goToTab(tester, 'Profile');
+    expect(Theme.of(tester.element(find.text('Appearance'))).brightness, Brightness.light);
+
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(Theme.of(tester.element(find.text('Appearance'))).brightness, Brightness.dark);
+  });
 }

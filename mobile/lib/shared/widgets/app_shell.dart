@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/notes/presentation/note_navigation.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_typography.dart';
 
 /// The main tabs with the bottom bar: Home, Knowledge, a button for a new note, Favorites and Profile.
 class AppShell extends ConsumerWidget {
@@ -35,10 +37,7 @@ class AppShell extends ConsumerWidget {
                   children: [
                     Icon(selected ? selectedIcon : icon, color: color),
                     const SizedBox(height: 2),
-                    Text(
-                      label,
-                      style: TextStyle(fontSize: 11, color: color, fontWeight: selected ? FontWeight.w600 : null),
-                    ),
+                    Text(label, style: AppTypography.navLabel(color, selected: selected)),
                   ],
                 ),
               ),
@@ -58,7 +57,7 @@ class AppShell extends ConsumerWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: AppSizes.bottomBar,
             child: Row(
               children: [
                 tab(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
@@ -67,15 +66,22 @@ class AppShell extends ConsumerWidget {
                   child: Center(
                     child: Tooltip(
                       message: 'New note',
-                      child: Material(
-                        color: colors.primary,
-                        shape: const CircleBorder(),
-                        elevation: 3,
-                        shadowColor: colors.primary.withValues(alpha: 0.4),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => openNote(context, ref),
-                          child: SizedBox.square(dimension: 48, child: Icon(Icons.add, color: colors.onPrimary)),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: Theme.of(context).brightness == Brightness.light ? AppShadows.raised : null,
+                        ),
+                        child: Material(
+                          color: colors.primary,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => openNote(context, ref),
+                            child: SizedBox.square(
+                              dimension: AppSizes.createButton,
+                              child: Icon(Icons.add, color: colors.onPrimary),
+                            ),
+                          ),
                         ),
                       ),
                     ),
