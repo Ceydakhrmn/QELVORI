@@ -4,24 +4,25 @@ import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
 
-/// Which notes the list shows. Changing it reloads the list.
-class NotesViewController extends Notifier<NotesView> {
-  @override
-  NotesView build() => NotesView.all;
-
-  void show(NotesView view) => state = view;
-}
-
-final notesViewProvider = NotifierProvider<NotesViewController, NotesView>(NotesViewController.new);
-
+/// The notes in one view (all, favorites, archive, a folder or a tag). Several can be open at once,
+/// e.g. the favorites tab and a folder.
 class NotesListController extends AsyncNotifier<List<Note>> {
-  NotesView get _view => ref.read(notesViewProvider);
+  NotesListController(this.view);
+
+  final NotesView view;
 
   @override
-  Future<List<Note>> build() => ref.read(notesRepositoryProvider).list(view: ref.watch(notesViewProvider));
+  Future<List<Note>> build() {
+    ref.listen(notesChangedProvider, (_, change) {
+      if (change.source != view) {
+        refresh();
+      }
+    });
+    return ref.read(notesRepositoryProvider).list(view: view);
+  }
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(() => ref.read(notesRepositoryProvider).list(view: _view));
+    state = await AsyncValue.guard(() => ref.read(notesRepositoryProvider).list(view: view));
   }
 
   /// Updates the star right away and reverts it if the server call fails.
@@ -32,6 +33,8 @@ class NotesListController extends AsyncNotifier<List<Note>> {
     } catch (_) {
       _restore(note);
       rethrow;
+    } finally {
+      _notifyOtherViews();
     }
   }
 
@@ -41,12 +44,14 @@ class NotesListController extends AsyncNotifier<List<Note>> {
     try {
       final updated = await ref.read(notesRepositoryProvider).setArchived(note.id, archived);
       final listed = state.value?.any((n) => n.id == note.id) ?? true;
-      if (!listed && _view.includes(updated)) {
+      if (!listed && view.includes(updated)) {
         await refresh();
       }
     } catch (_) {
       _restore(note);
       rethrow;
+    } finally {
+      _notifyOtherViews();
     }
   }
 
@@ -58,13 +63,19 @@ class NotesListController extends AsyncNotifier<List<Note>> {
     } catch (_) {
       state = AsyncData(before);
       rethrow;
+    } finally {
+      _notifyOtherViews();
     }
   }
 
   Future<void> restore(Note note) async {
     await ref.read(notesRepositoryProvider).restore(note.id);
     await refresh();
+    _notifyOtherViews();
   }
+
+  /// Other open lists (e.g. the home screen while a folder is shown) reload in the background.
+  void _notifyOtherViews() => ref.read(notesChangedProvider.notifier).changed(except: view);
 
   /// Puts [note] back where it was, after a failed change.
   void _restore(Note note) {
@@ -80,13 +91,12 @@ class NotesListController extends AsyncNotifier<List<Note>> {
     }
   }
 
-  /// Swaps in the changed note, or drops it when it no longer belongs in the current view.
+  /// Swaps in the changed note, or drops it when it no longer belongs in this view.
   void _replace(Note note) {
     final notes = state.value;
     if (notes == null) {
       return;
     }
-    final view = _view;
     state = AsyncData([
       for (final n in notes)
         if (n.id != note.id) n else if (view.includes(note)) note,
@@ -94,4 +104,16 @@ class NotesListController extends AsyncNotifier<List<Note>> {
   }
 }
 
-final notesListProvider = AsyncNotifierProvider<NotesListController, List<Note>>(NotesListController.new);
+final notesListProvider = AsyncNotifierProvider.family<NotesListController, List<Note>, NotesView>(
+  NotesListController.new,
+);
+
+/// Counts changes to notes, so lists other than the one that made a change can reload.
+class NotesChanged extends Notifier<({int version, NotesView? source})> {
+  @override
+  ({int version, NotesView? source}) build() => (version: 0, source: null);
+
+  void changed({NotesView? except}) => state = (version: state.version + 1, source: except);
+}
+
+final notesChangedProvider = NotifierProvider<NotesChanged, ({int version, NotesView? source})>(NotesChanged.new);

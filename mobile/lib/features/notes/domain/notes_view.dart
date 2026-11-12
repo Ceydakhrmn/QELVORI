@@ -11,6 +11,9 @@ class NotesView {
 
   factory NotesView.tag(NoteTag tag) => NotesView._(NotesViewKind.tag, id: tag.id, name: tag.name);
 
+  /// A folder or tag known only by its id, e.g. from a link; the screen looks up its name.
+  const NotesView.byId(this.kind, String this.id) : name = null;
+
   static const all = NotesView._(NotesViewKind.all);
   static const favorites = NotesView._(NotesViewKind.favorites);
   static const archive = NotesView._(NotesViewKind.archive);
@@ -24,10 +27,11 @@ class NotesView {
   final String? name;
 
   String get title => switch (kind) {
-    NotesViewKind.all => 'Notes',
+    NotesViewKind.all => 'All notes',
     NotesViewKind.favorites => 'Favorites',
     NotesViewKind.archive => 'Archive',
-    NotesViewKind.folder || NotesViewKind.tag => name!,
+    NotesViewKind.folder => name ?? 'Folder',
+    NotesViewKind.tag => name == null ? 'Tag' : '#$name',
   };
 
   /// Query parameters for `GET /api/v1/notes`.
@@ -48,6 +52,10 @@ class NotesView {
     NotesViewKind.tag => note.tags.any((tag) => tag.id == id) && !note.archived,
   };
 
-  /// Whether this is the same view, even if the folder or tag was renamed since.
-  bool sameAs(NotesView other) => kind == other.kind && id == other.id;
+  /// Two views are the same list of notes even if the folder or tag was renamed since.
+  @override
+  bool operator ==(Object other) => other is NotesView && other.kind == kind && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(kind, id);
 }
