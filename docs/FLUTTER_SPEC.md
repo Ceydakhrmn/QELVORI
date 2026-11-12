@@ -89,6 +89,10 @@ bu özelliği eklemeyi kolaylaştırmalıdır.
 
 # 2. Görsel Kimlik ve UI/UX Tasarım Sistemi
 
+> Kesin renk, tipografi, boşluk ve bileşen ölçüleri, ekranların widget
+> yapısı, responsive yerleşim ve koyu tema `docs/DESIGN_SYSTEM.md`
+> dosyasındadır. Bu bölüm özettir; çelişki olursa `DESIGN_SYSTEM.md` geçerlidir.
+
 Referans alınan tasarım dili: açık lila/beyaz zemin, koyu mor ana renk,
 yuvarlatılmış kartlar, yumuşak gölgeler, sade çizgisel ikonlar ve
 kontrollü gradient kullanımı.
@@ -1070,6 +1074,7 @@ Açık konular:
 docs/
 ├── PROJECT_SPEC.md
 ├── FLUTTER_SPEC.md
+├── DESIGN_SYSTEM.md
 ├── API.md
 ├── ARCHITECTURE.md
 ├── DATABASE.md
