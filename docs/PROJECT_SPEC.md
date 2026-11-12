@@ -174,7 +174,7 @@ Yapay zekâ yanıtları kesin gerçek olarak sunulmayacaktır. Gerektiğinde kul
 
 ## 7.2. Sağlayıcıdan bağımsız AI mimarisi
 
-İlk entegrasyon OpenAI API olacaktır. Ancak uygulama kodunun tamamı doğrudan OpenAI SDK'sına bağımlı hâle getirilmeyecektir.
+AI ücretsiz katmanı olan sağlayıcılarla çalışır: önce Gemini, ulaşılamazsa Groq denenir. İkisi de OpenAI uyumlu API sunduğu için uygulama kodu tek bir sağlayıcının SDK'sına bağımlı değildir; aynı biçimdeki başka bir servis (OpenAI, Ollama vb.) yalnızca ayarla eklenebilir.
 
 Önerilen arayüz:
 
@@ -757,7 +757,7 @@ Kullanıcı içerikleri ve hassas veriler loglara yazılmayacaktır.
 ## Aşama 5 — İlk AI özellikleri
 
 - AiProvider arayüzü
-- OpenAI entegrasyonu
+- Gemini ve Groq entegrasyonu (OpenAI uyumlu API)
 - Özetleme ve yeniden yazma
 - AI sohbeti
 - Kullanım ve maliyet takibi
@@ -846,6 +846,6 @@ Bu kararlar alınmadan ücretli hizmetlere veya üretim kaynaklarına gereksiz h
 
 ## Sonuç
 
-QELVORİ; Flutter mobil ve web istemcisi, Spring Boot backend, PostgreSQL veritabanı ve sağlayıcıdan bağımsız AI katmanı üzerine kurulacaktır. OpenAI ilk AI sağlayıcısıdır. Kişisel notlardan soru-cevap, kaynaklı web araştırması ve belge yönetimi aşamalı olarak eklenecektir.
+QELVORİ; Flutter mobil ve web istemcisi, Spring Boot backend, PostgreSQL veritabanı ve sağlayıcıdan bağımsız AI katmanı üzerine kurulacaktır. İlk AI sağlayıcıları ücretsiz katmanlı Gemini ve Groq'tur. Kişisel notlardan soru-cevap, kaynaklı web araştırması ve belge yönetimi aşamalı olarak eklenecektir.
 
 Bu belge yaşayan bir teknik şartnamedir. Gerçek uygulama geliştikçe kararlar, API sözleşmeleri, veri modeli ve test gereksinimleri güncellenecektir.
