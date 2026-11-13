@@ -93,11 +93,12 @@ bu özelliği eklemeyi kolaylaştırmalıdır.
 > yapısı, responsive yerleşim ve koyu tema `docs/DESIGN_SYSTEM.md`
 > dosyasındadır. Bu bölüm özettir; çelişki olursa `DESIGN_SYSTEM.md` geçerlidir.
 
-Referans alınan tasarım dili: açık lila/beyaz zemin, koyu mor ana renk,
+Referans alınan tasarım dili: açık şeftali/beyaz zemin, turuncu ana renk ve tonları,
 yuvarlatılmış kartlar, yumuşak gölgeler, sade çizgisel ikonlar ve
 kontrollü gradient kullanımı.
 
-Tasarım, paylaşılan QELVORİ mobil ekran konseptine dayanır. Görseldeki
+Tasarım, paylaşılan QELVORİ mobil ekran konseptinin yerleşimine dayanır; konseptteki
+mor renkler yerine turuncu ve tonları kullanılır. Görseldeki
 metinler ve örnek veriler gerçek ürün içeriği değil, tasarım örneğidir.
 Konseptteki Türkçe metinler uygulamada İngilizce karşılıklarıyla kullanılır
 (ör. "Bilgilerim" → "My Knowledge", "Son Notların" → "Recent notes").
@@ -109,15 +110,15 @@ geliştirilirken kontrast testleriyle son değerleri doğrulanmalıdır.
 
   Token             Önerilen renk   Kullanım
   ----------------- --------------- ----------------------------------------------
-  `primary`         `#512DA8`       Ana buton, seçili navigasyon, önemli aksiyon
-  `primaryDark`     `#32146F`       Koyu mor alanlar, vurgu
-  `primaryLight`    `#EDE7F6`       Seçili chip, açık mor yüzey
-  `lavender`        `#D8C8F3`       Dekoratif alanlar, grafikler
-  `background`      `#FAF8FF`       Ana sayfa zemini
+  `primary`         `#C2410C`       Ana buton, seçili navigasyon, önemli aksiyon
+  `primaryDark`     `#7C2D12`       Koyu turuncu alanlar, vurgu
+  `primaryLight`    `#FFEDD5`       Seçili chip, açık turuncu yüzey
+  `accentSoft`      `#FED7AA`       Dekoratif alanlar, grafikler
+  `background`      `#FFF9F5`       Ana sayfa zemini
   `surface`         `#FFFFFF`       Kartlar, dialog ve paneller
-  `textPrimary`     `#21163B`       Ana metin
-  `textSecondary`   `#756B88`       Yardımcı metin
-  `border`          `#E8E1F1`       Kart ve input sınırları
+  `textPrimary`     `#2A1A12`       Ana metin
+  `textSecondary`   `#7A6558`       Yardımcı metin
+  `border`          `#F5E1D3`       Kart ve input sınırları
   `success`         `#23865B`       Başarılı durum
   `warning`         `#B7791F`       Uyarı
   `error`           `#C43D55`       Hata
@@ -253,7 +254,7 @@ veri, hata, çevrimdışı/bağlantı sorunu ve gerektiğinde yetkisiz oturum.
 **Amaç:** Uygulamanın marka kimliğini göstermek ve başlangıç
 yönlendirmesini yapmak.
 
-Öğeler: - QELVORİ logosu. - Koyu mor/lila dalga veya yumuşak gradient. -
+Öğeler: - QELVORİ logosu. - Turuncu/şeftali dalga veya yumuşak gradient. -
 Kısa slogan: "Your knowledge, always with you." - Kısa yükleme
 göstergesi.
 

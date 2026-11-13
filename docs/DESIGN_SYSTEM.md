@@ -4,8 +4,8 @@
 **Kapsam:** Flutter istemcisinin görsel dili, bileşenleri ve ekranları (Android, iOS, Web)
 **Arayüz dili:** İngilizce. Doküman Türkçe; token, widget ve ekran adları İngilizce.
 
-Bu doküman, QELVORİ'nin mor-beyaz tasarım konseptini Flutter'da birebir uygulanabilecek bir sisteme dönüştürür.
-Tasarım dili değişmez: koyu mor ve lavanta palet, beyaz ve açık lila zemin, yuvarlatılmış kartlar ve butonlar,
+Bu doküman, QELVORİ'nin tasarım konseptini Flutter'da birebir uygulanabilecek bir sisteme dönüştürür.
+Tasarım dili: turuncu ve tonlarından oluşan sıcak palet, beyaz ve açık şeftali zemin, yuvarlatılmış kartlar ve butonlar,
 minimal çizgisel ikonlar, yumuşak gölgeler.
 
 Bütün ölçüler **dp** (mantıksal piksel), yazı boyutları **sp** cinsindendir.
@@ -26,39 +26,41 @@ Kodda değerler doğrudan widget'lara yazılmaz; aşağıdaki tokenlar `core/the
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `primary` | `#512DA8` | Ana buton, seçili sekme, bağlantı, odak çizgisi |
-| `primaryHover` | `#5E35B1` | Ana buton üzerine gelindiğinde (web/masaüstü) |
-| `primaryPressed` | `#4527A0` | Ana buton basılıyken |
-| `primaryDark` | `#32146F` | Gradient bitişi, koyu vurgu, istatistik değerleri |
+| `primary` | `#C2410C` | Ana buton, seçili sekme, bağlantı, odak çizgisi |
+| `primaryHover` | `#B23C0B` | Ana buton üzerine gelindiğinde (web/masaüstü) |
+| `primaryPressed` | `#9A3412` | Ana buton basılıyken |
+| `primaryDark` | `#7C2D12` | Gradient bitişi, koyu vurgu, istatistik değerleri |
 | `onPrimary` | `#FFFFFF` | `primary` üzerindeki metin ve ikon |
-| `primaryLight` | `#EDE7F6` | Seçili chip zemini, ikon kutuları, etiket chip'i |
-| `onPrimaryLight` | `#32146F` | `primaryLight` üzerindeki metin |
-| `secondary` | `#9575CD` | İkincil vurgu, grafik, dekoratif ikon |
-| `lavender` | `#D8C8F3` | Dekoratif yüzey, illüstrasyon, onboarding dalgası |
-| `background` | `#FAF8FF` | Ekran zemini |
+| `primaryLight` | `#FFEDD5` | Seçili chip zemini, ikon kutuları, etiket chip'i |
+| `onPrimaryLight` | `#7C2D12` | `primaryLight` üzerindeki metin |
+| `secondary` | `#FB923C` | İkincil vurgu, grafik, dekoratif ikon |
+| `accentSoft` | `#FED7AA` | Dekoratif yüzey, illüstrasyon, onboarding dalgası |
+| `background` | `#FFF9F5` | Ekran zemini |
 | `surface` | `#FFFFFF` | Kart, sheet, dialog, input zemini |
-| `surfaceMuted` | `#F3EFFA` | AI paneli, kod bloğu, ikincil yüzey |
-| `border` | `#E8E1F1` | Kart ve input kenarlığı |
-| `divider` | `#EFEAF6` | Liste ayırıcıları |
-| `textPrimary` | `#21163B` | Başlık ve ana metin |
-| `textSecondary` | `#756B88` | Açıklama, önizleme, zaman bilgisi |
-| `textDisabled` | `#B3ABC2` | Pasif metin ve ikon |
-| `disabledSurface` | `#ECE8F2` | Pasif buton zemini |
+| `surfaceMuted` | `#FFF3EA` | AI paneli, kod bloğu, ikincil yüzey |
+| `border` | `#F5E1D3` | Kart ve input kenarlığı |
+| `divider` | `#FAEBDD` | Liste ayırıcıları |
+| `textPrimary` | `#2A1A12` | Başlık ve ana metin |
+| `textSecondary` | `#7A6558` | Açıklama, önizleme, zaman bilgisi |
+| `textDisabled` | `#C4B3A8` | Pasif metin ve ikon |
+| `disabledSurface` | `#F3E9E2` | Pasif buton zemini |
 | `success` | `#23865B` | Başarılı durum |
 | `warning` | `#B7791F` | Uyarı |
 | `error` | `#C43D55` | Hata metni, hata kenarlığı, yıkıcı aksiyon |
 | `errorLight` | `#FBE9EC` | Hata kutusu zemini, kaydırarak silme arka planı |
 | `favorite` | `#F5B301` | Dolu favori yıldızı |
-| `scrim` | `#21163B` %40 | Modal arka planı |
-| `snackbar` | `#21163B` | Snackbar zemini (metin `#FFFFFF`, aksiyon `#D8C8F3`) |
+| `scrim` | `#2A1A12` %40 | Modal arka planı |
+| `snackbar` | `#2A1A12` | Snackbar zemini (metin `#FFFFFF`, aksiyon `#FED7AA`) |
 
 **Klasör renkleri** (klasörün kendi rengi yoksa kimliğinden sırayla seçilir):
-`#512DA8`, `#3B82F6`, `#EC6A8C`, `#9575CD`, `#14B8A6`, `#F59E0B`
+`#C2410C`, `#3B82F6`, `#EC6A8C`, `#F59E0B`, `#14B8A6`, `#A16207`
 
-**AI gradient'i:** 135°, `#6A45C8` → `#32146F`
+**AI gradient'i:** 135°, `#C2410C` → `#7C2D12`
 
 **Kontrast** (WCAG AA en az 4.5:1 normal metin):
-`primary`/`surface` 8.6:1 · `textPrimary`/`background` 16:1 · `textSecondary`/`background` 5.0:1 · beyaz/AI gradient 7:1 üzeri.
+beyaz/`primary` 5.2:1 · beyaz/`primaryHover` 5.9:1 · `textPrimary`/`background` 16:1 · `textSecondary`/`background` 5.3:1 · `onPrimaryLight`/`primaryLight` 8.2:1 · beyaz/AI gradient 5.2:1 ve üzeri.
+Koyu tema: `primary`/`background` 11.1:1 · `onPrimary`/`primary` 9.9:1 · `textSecondary`/`background` 9.3:1.
+Açık turuncular (`#F97316` gibi) beyaz metinle 4.5:1'in altında kaldığı için ana renk olarak kullanılmaz; yalnızca dekoratif yüzeylerde kullanılır.
 Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
 
 ### 1.2 Etkileşim durumları
@@ -77,34 +79,36 @@ Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
 
 | Token | Değer |
 |---|---|
-| `primary` | `#B39DDB` |
-| `primaryHover` | `#C5B3E6` |
-| `primaryPressed` | `#9F86D0` |
-| `primaryDark` | `#EDE7F6` (koyu zeminde vurgu açık renge döner) |
-| `onPrimary` | `#21163B` |
-| `primaryLight` | `#3B2A6B` |
-| `onPrimaryLight` | `#EDE7F6` |
-| `secondary` | `#9575CD` |
-| `background` | `#14101F` |
-| `surface` | `#1E1830` |
-| `surfaceMuted` | `#272040` |
-| `border` | `#3A3152` |
-| `divider` | `#2E2645` |
-| `textPrimary` | `#F1ECFA` |
-| `textSecondary` | `#B5ABC8` |
-| `textDisabled` | `#6E6585` |
-| `disabledSurface` | `#2A2340` |
+| `primary` | `#FDBA74` |
+| `primaryHover` | `#FED7AA` |
+| `primaryPressed` | `#FB923C` |
+| `primaryDark` | `#FFEDD5` (koyu zeminde vurgu açık renge döner) |
+| `onPrimary` | `#2A1A12` |
+| `primaryLight` | `#5A2A10` |
+| `onPrimaryLight` | `#FFEDD5` |
+| `secondary` | `#FB923C` |
+| `background` | `#17110D` |
+| `surface` | `#221913` |
+| `surfaceMuted` | `#2D2119` |
+| `border` | `#46352A` |
+| `divider` | `#33271F` |
+| `textPrimary` | `#FBF1EA` |
+| `textSecondary` | `#C9B3A5` |
+| `textDisabled` | `#7A685C` |
+| `disabledSurface` | `#30241C` |
 | `success` | `#5CC497` |
 | `warning` | `#E5B05C` |
 | `error` | `#F08A9C` |
 | `errorLight` | `#4A1E2A` |
 | `favorite` | `#F5B301` |
-| AI gradient | `#4527A0` → `#1F0B4A` |
+| `accentSoft` | `#6B3A1E` |
+| `snackbar` | `#30241C` |
+| AI gradient | `#9A3412` → `#431407` |
 
 Koyu tema bileşen kuralları:
 
 - Kartlar gölge kullanmaz; ayrım `border` kenarlığıyla yapılır.
-- Ana buton `primary` (`#B39DDB`) zemin, `onPrimary` (`#21163B`) metin kullanır.
+- Ana buton `primary` (`#FDBA74`) zemin, `onPrimary` (`#2A1A12`) metin kullanır.
 - Klasör renkleri aynı kalır; zemin koyulaştığı için ikonlar yeterli kontrastı korur.
 - Markdown kod blokları `surfaceMuted` zemin, `textPrimary` metin kullanır.
 - Tema seçimi: `System` (varsayılan), `Light`, `Dark`. Seçim Profile > Settings'te tutulur.
@@ -174,9 +178,9 @@ Liste sonu boşluğu: alt menü veya FAB varsa **96**.
 | Token | Değer | Kullanım |
 |---|---|---|
 | `none` | — | Kartlar varsayılan olarak gölgesiz, 1 dp `border` kenarlıklı |
-| `soft` | 0 2 8, `#512DA8` %6 | Hover'daki kart, sabit başlık |
-| `raised` | 0 4 12, `#512DA8` %30 | Ortadaki oluştur butonu, FAB |
-| `sheet` | 0 −4 24, `#21163B` %8 | Bottom sheet, alt menü |
+| `soft` | 0 2 8, `#C2410C` %6 | Hover'daki kart, sabit başlık |
+| `raised` | 0 4 12, `#C2410C` %30 | Ortadaki oluştur butonu, FAB |
+| `sheet` | 0 −4 24, `#2A1A12` %8 | Bottom sheet, alt menü |
 
 ### 3.4 Boyutlar (`AppSizes`)
 
@@ -351,7 +355,7 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 **Amaç:** Marka ve oturum kontrolü (en fazla ~1 sn; uzun ağ isteği bekletilmez).
 
 ```
-Scaffold (zemin: dikey gradient #FAF8FF → #EDE7F6, altta lavender dalga)
+Scaffold (zemin: dikey gradient #FFF9F5 → #FFEDD5, altta accentSoft dalga)
 └─ Center → Column (mainAxisSize: min)
    ├─ Logo 96×96 (Q + yıldız, primary)
    ├─ SizedBox(16)
@@ -372,7 +376,7 @@ Scaffold (zemin background)
    ├─ Align(right) → TextButton("Skip")
    ├─ Expanded → PageView (3 sayfa)
    │  └─ Padding(h 24) → Column (center)
-   │     ├─ İllüstrasyon 220×220 (lavender + primary)
+   │     ├─ İllüstrasyon 220×220 (accentSoft + primary)
    │     ├─ SizedBox(32)
    │     ├─ Text(title)  headlineMedium, ortalı
    │     ├─ SizedBox(12)
