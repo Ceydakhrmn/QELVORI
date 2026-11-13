@@ -110,15 +110,15 @@ geliştirilirken kontrast testleriyle son değerleri doğrulanmalıdır.
 
   Token             Önerilen renk   Kullanım
   ----------------- --------------- ----------------------------------------------
-  `primary`         `#C2410C`       Ana buton, seçili navigasyon, önemli aksiyon
-  `primaryDark`     `#7C2D12`       Koyu turuncu alanlar, vurgu
-  `primaryLight`    `#FFEDD5`       Seçili chip, açık turuncu yüzey
-  `accentSoft`      `#FED7AA`       Dekoratif alanlar, grafikler
-  `background`      `#FFF9F5`       Ana sayfa zemini
+  `primary`         `#EF6C00`       Ana buton, seçili navigasyon, önemli aksiyon
+  `primaryDark`     `#8A3B00`       Koyu turuncu alanlar, vurgu
+  `primaryLight`    `#FFF0E0`       Seçili chip, açık turuncu yüzey
+  `accentSoft`      `#FFD8B0`       Dekoratif alanlar, grafikler
+  `background`      `#FFFAF5`       Ana sayfa zemini
   `surface`         `#FFFFFF`       Kartlar, dialog ve paneller
   `textPrimary`     `#2A1A12`       Ana metin
   `textSecondary`   `#7A6558`       Yardımcı metin
-  `border`          `#F5E1D3`       Kart ve input sınırları
+  `border`          `#F6E3D2`       Kart ve input sınırları
   `success`         `#23865B`       Başarılı durum
   `warning`         `#B7791F`       Uyarı
   `error`           `#C43D55`       Hata

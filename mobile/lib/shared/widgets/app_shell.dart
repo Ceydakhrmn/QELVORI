@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/notes/presentation/note_navigation.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_colors.dart';
 
 /// The main tabs with the bottom bar: Home, Knowledge, a button for a new note, Favorites and Profile.
 class AppShell extends ConsumerWidget {
@@ -18,7 +19,7 @@ class AppShell extends ConsumerWidget {
 
     Widget tab(int index, IconData icon, IconData selectedIcon, String label) {
       final selected = shell.currentIndex == index;
-      final color = selected ? colors.primary : colors.onSurfaceVariant;
+      final color = selected ? context.colors.primaryText : colors.onSurfaceVariant;
       return Expanded(
         child: Semantics(
           selected: selected,

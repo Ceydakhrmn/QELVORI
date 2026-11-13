@@ -26,20 +26,21 @@ Kodda değerler doğrudan widget'lara yazılmaz; aşağıdaki tokenlar `core/the
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `primary` | `#C2410C` | Ana buton, seçili sekme, bağlantı, odak çizgisi |
-| `primaryHover` | `#B23C0B` | Ana buton üzerine gelindiğinde (web/masaüstü) |
-| `primaryPressed` | `#9A3412` | Ana buton basılıyken |
-| `primaryDark` | `#7C2D12` | Gradient bitişi, koyu vurgu, istatistik değerleri |
+| `primary` | `#EF6C00` | Ana buton, seçili sekme, bağlantı, odak çizgisi |
+| `primaryHover` | `#E86400` | Ana buton üzerine gelindiğinde (web/masaüstü) |
+| `primaryPressed` | `#E65F00` | Ana buton basılıyken |
+| `primaryText` | `#A84E00` | Açık zeminde turuncu metin ve küçük ikon: bağlantı, metin buton, seçili sekme yazısı, avatar zemini |
+| `primaryDark` | `#8A3B00` | Gradient bitişi, koyu vurgu, istatistik değerleri |
 | `onPrimary` | `#FFFFFF` | `primary` üzerindeki metin ve ikon |
-| `primaryLight` | `#FFEDD5` | Seçili chip zemini, ikon kutuları, etiket chip'i |
-| `onPrimaryLight` | `#7C2D12` | `primaryLight` üzerindeki metin |
-| `secondary` | `#FB923C` | İkincil vurgu, grafik, dekoratif ikon |
-| `accentSoft` | `#FED7AA` | Dekoratif yüzey, illüstrasyon, onboarding dalgası |
-| `background` | `#FFF9F5` | Ekran zemini |
+| `primaryLight` | `#FFF0E0` | Seçili chip zemini, ikon kutuları, etiket chip'i |
+| `onPrimaryLight` | `#8A3B00` | `primaryLight` üzerindeki metin |
+| `secondary` | `#FFA040` | İkincil vurgu, grafik, dekoratif ikon |
+| `accentSoft` | `#FFD8B0` | Dekoratif yüzey, illüstrasyon, onboarding dalgası |
+| `background` | `#FFFAF5` | Ekran zemini |
 | `surface` | `#FFFFFF` | Kart, sheet, dialog, input zemini |
-| `surfaceMuted` | `#FFF3EA` | AI paneli, kod bloğu, ikincil yüzey |
-| `border` | `#F5E1D3` | Kart ve input kenarlığı |
-| `divider` | `#FAEBDD` | Liste ayırıcıları |
+| `surfaceMuted` | `#FFF4EA` | AI paneli, kod bloğu, ikincil yüzey |
+| `border` | `#F6E3D2` | Kart ve input kenarlığı |
+| `divider` | `#FBEDE0` | Liste ayırıcıları |
 | `textPrimary` | `#2A1A12` | Başlık ve ana metin |
 | `textSecondary` | `#7A6558` | Açıklama, önizleme, zaman bilgisi |
 | `textDisabled` | `#C4B3A8` | Pasif metin ve ikon |
@@ -50,17 +51,18 @@ Kodda değerler doğrudan widget'lara yazılmaz; aşağıdaki tokenlar `core/the
 | `errorLight` | `#FBE9EC` | Hata kutusu zemini, kaydırarak silme arka planı |
 | `favorite` | `#F5B301` | Dolu favori yıldızı |
 | `scrim` | `#2A1A12` %40 | Modal arka planı |
-| `snackbar` | `#2A1A12` | Snackbar zemini (metin `#FFFFFF`, aksiyon `#FED7AA`) |
+| `snackbar` | `#2A1A12` | Snackbar zemini (metin `#FFFFFF`, aksiyon `#FFD8B0`) |
 
 **Klasör renkleri** (klasörün kendi rengi yoksa kimliğinden sırayla seçilir):
-`#C2410C`, `#3B82F6`, `#EC6A8C`, `#F59E0B`, `#14B8A6`, `#A16207`
+`#EF6C00`, `#3B82F6`, `#EC6A8C`, `#F59E0B`, `#14B8A6`, `#A16207`
 
-**AI gradient'i:** 135°, `#C2410C` → `#7C2D12`
+**AI gradient'i:** 135°, `#EF6C00` → `#B34A00`
 
-**Kontrast** (WCAG AA en az 4.5:1 normal metin):
-beyaz/`primary` 5.2:1 · beyaz/`primaryHover` 5.9:1 · `textPrimary`/`background` 16:1 · `textSecondary`/`background` 5.3:1 · `onPrimaryLight`/`primaryLight` 8.2:1 · beyaz/AI gradient 5.2:1 ve üzeri.
-Koyu tema: `primary`/`background` 11.1:1 · `onPrimary`/`primary` 9.9:1 · `textSecondary`/`background` 9.3:1.
-Açık turuncular (`#F97316` gibi) beyaz metinle 4.5:1'in altında kaldığı için ana renk olarak kullanılmaz; yalnızca dekoratif yüzeylerde kullanılır.
+**Kontrast** (WCAG AA: normal metin 4.5:1, büyük/kalın metin ve arayüz öğeleri 3:1):
+`primaryText`/`background` 5.4:1 · `onPrimaryLight`/`primaryLight` 6.9:1 · `textPrimary`/`background` 16:1 · `textSecondary`/`background` 5.3:1.
+Beyaz/`primary` 3.1:1 ve beyaz/`primaryPressed` 3.5:1: orta tonda turuncu seçildiği için ana buton metni 4.5:1'e ulaşmaz;
+bu yüzden buton metni 16 sp kalın (700) kullanılır ve turuncu, açık zeminde küçük metin rengi olarak kullanılmaz (onun yerine `primaryText`).
+Koyu tema: `primary`/`background` 10.5:1 · `onPrimary`/`primary` 9.4:1 · `textSecondary`/`background` 9.3:1.
 Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
 
 ### 1.2 Etkileşim durumları
@@ -79,14 +81,15 @@ Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
 
 | Token | Değer |
 |---|---|
-| `primary` | `#FDBA74` |
-| `primaryHover` | `#FED7AA` |
-| `primaryPressed` | `#FB923C` |
-| `primaryDark` | `#FFEDD5` (koyu zeminde vurgu açık renge döner) |
+| `primary` | `#FFB25C` |
+| `primaryHover` | `#FFC27F` |
+| `primaryPressed` | `#F59A3A` |
+| `primaryText` | `#FFB25C` |
+| `primaryDark` | `#FFE6CC` (koyu zeminde vurgu açık renge döner) |
 | `onPrimary` | `#2A1A12` |
-| `primaryLight` | `#5A2A10` |
-| `onPrimaryLight` | `#FFEDD5` |
-| `secondary` | `#FB923C` |
+| `primaryLight` | `#5A300A` |
+| `onPrimaryLight` | `#FFE6CC` |
+| `secondary` | `#FFA040` |
 | `background` | `#17110D` |
 | `surface` | `#221913` |
 | `surfaceMuted` | `#2D2119` |
@@ -101,14 +104,14 @@ Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
 | `error` | `#F08A9C` |
 | `errorLight` | `#4A1E2A` |
 | `favorite` | `#F5B301` |
-| `accentSoft` | `#6B3A1E` |
+| `accentSoft` | `#6B3E14` |
 | `snackbar` | `#30241C` |
-| AI gradient | `#9A3412` → `#431407` |
+| AI gradient | `#C25E00` → `#5A2600` |
 
 Koyu tema bileşen kuralları:
 
 - Kartlar gölge kullanmaz; ayrım `border` kenarlığıyla yapılır.
-- Ana buton `primary` (`#FDBA74`) zemin, `onPrimary` (`#2A1A12`) metin kullanır.
+- Ana buton `primary` (`#FFB25C`) zemin, `onPrimary` (`#2A1A12`) metin kullanır.
 - Klasör renkleri aynı kalır; zemin koyulaştığı için ikonlar yeterli kontrastı korur.
 - Markdown kod blokları `surfaceMuted` zemin, `textPrimary` metin kullanır.
 - Tema seçimi: `System` (varsayılan), `Light`, `Dark`. Seçim Profile > Settings'te tutulur.
@@ -131,7 +134,7 @@ Inter yüklenemezse platform sans-serif fontu (Roboto / SF Pro) kullanılır. Ö
 | `bodyLarge` | 16 / 26 | 400 | Not içeriği (editör ve önizleme), sohbet mesajları |
 | `bodyMedium` | 14 / 20 | 400 | Açıklamalar, input metni, dialog içeriği |
 | `bodySmall` | 13 / 18 | 400 | Not önizlemesi, klasördeki not sayısı, yardımcı metin |
-| `labelLarge` | 15 / 20 | 600 | Buton metinleri |
+| `labelLarge` | 16 / 20 | 700 | Buton metinleri (turuncu zeminde beyaz metin okunaklı kalsın diye kalın) |
 | `labelMedium` | 13 / 16 | 600 | Chip ve sekme filtreleri |
 | `labelSmall` | 12 / 16 | 500 | Zaman bilgisi, etiketler (#tag), kaynak etiketi |
 | `navLabel` | 11 / 14 | 500, seçiliyken 600 | Alt menü yazıları |
@@ -178,8 +181,8 @@ Liste sonu boşluğu: alt menü veya FAB varsa **96**.
 | Token | Değer | Kullanım |
 |---|---|---|
 | `none` | — | Kartlar varsayılan olarak gölgesiz, 1 dp `border` kenarlıklı |
-| `soft` | 0 2 8, `#C2410C` %6 | Hover'daki kart, sabit başlık |
-| `raised` | 0 4 12, `#C2410C` %30 | Ortadaki oluştur butonu, FAB |
+| `soft` | 0 2 8, `#EF6C00` %6 | Hover'daki kart, sabit başlık |
+| `raised` | 0 4 12, `#EF6C00` %30 | Ortadaki oluştur butonu, FAB |
 | `sheet` | 0 −4 24, `#2A1A12` %8 | Bottom sheet, alt menü |
 
 ### 3.4 Boyutlar (`AppSizes`)
@@ -355,7 +358,7 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 **Amaç:** Marka ve oturum kontrolü (en fazla ~1 sn; uzun ağ isteği bekletilmez).
 
 ```
-Scaffold (zemin: dikey gradient #FFF9F5 → #FFEDD5, altta accentSoft dalga)
+Scaffold (zemin: dikey gradient #FFFAF5 → #FFF0E0, altta accentSoft dalga)
 └─ Center → Column (mainAxisSize: min)
    ├─ Logo 96×96 (Q + yıldız, primary)
    ├─ SizedBox(16)

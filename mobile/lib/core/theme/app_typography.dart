@@ -23,7 +23,7 @@ abstract final class AppTypography {
     bodyLarge: _style(16, 26, FontWeight.w400, primary),
     bodyMedium: _style(14, 20, FontWeight.w400, primary),
     bodySmall: _style(13, 18, FontWeight.w400, secondary),
-    labelLarge: _style(15, 20, FontWeight.w600, primary),
+    labelLarge: _style(16, 20, FontWeight.w700, primary),
     labelMedium: _style(13, 16, FontWeight.w600, primary),
     labelSmall: _style(12, 16, FontWeight.w500, secondary),
   );

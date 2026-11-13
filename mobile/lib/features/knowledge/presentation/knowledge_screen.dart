@@ -294,11 +294,11 @@ class _NewFolderCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.create_new_folder_outlined, color: colors.primary, size: 30),
+            Icon(Icons.create_new_folder_outlined, color: context.colors.primaryText, size: 30),
             const SizedBox(height: 6),
             Text(
               'New folder',
-              style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.colors.primaryText, fontWeight: FontWeight.w600),
             ),
           ],
         ),
