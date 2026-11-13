@@ -7,8 +7,8 @@ void main() {
   test('the light theme uses the design tokens', () {
     final theme = AppTheme.light();
 
-    expect(theme.colorScheme.primary, const Color(0xFF512DA8));
-    expect(theme.scaffoldBackgroundColor, const Color(0xFFFAF8FF));
+    expect(theme.colorScheme.primary, const Color(0xFFC2410C));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFFFFF9F5));
     expect(theme.extension<AppColors>(), AppColors.light);
     expect(theme.textTheme.headlineSmall!.fontSize, 24);
     expect(theme.textTheme.headlineSmall!.fontWeight, FontWeight.w700);
@@ -19,8 +19,8 @@ void main() {
     final theme = AppTheme.dark();
 
     expect(theme.brightness, Brightness.dark);
-    expect(theme.colorScheme.primary, const Color(0xFFB39DDB));
-    expect(theme.scaffoldBackgroundColor, const Color(0xFF14101F));
+    expect(theme.colorScheme.primary, const Color(0xFFFDBA74));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF17110D));
     expect(theme.extension<AppColors>(), AppColors.dark);
   });
 

@@ -4,7 +4,7 @@ class Folder {
   final String id;
   final String name;
 
-  /// A hex value like `#4F46E5`, or `null` for the default color.
+  /// A hex value like `#C2410C`, or `null` for the default color.
   final String? color;
 
   factory Folder.fromJson(Map<String, dynamic> json) =>
