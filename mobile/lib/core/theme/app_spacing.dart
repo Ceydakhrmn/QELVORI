@@ -47,6 +47,6 @@ abstract final class AppSizes {
 
 /// Shadows, light theme only (§3.3).
 abstract final class AppShadows {
-  static const soft = [BoxShadow(color: Color(0x0FC2410C), blurRadius: 8, offset: Offset(0, 2))];
-  static const raised = [BoxShadow(color: Color(0x4DC2410C), blurRadius: 12, offset: Offset(0, 4))];
+  static const soft = [BoxShadow(color: Color(0x0FEF6C00), blurRadius: 8, offset: Offset(0, 2))];
+  static const raised = [BoxShadow(color: Color(0x4DEF6C00), blurRadius: 12, offset: Offset(0, 4))];
 }

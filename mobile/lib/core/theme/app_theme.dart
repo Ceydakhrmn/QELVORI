@@ -112,7 +112,7 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: c.primary,
+          foregroundColor: c.primaryText,
           minimumSize: const Size(64, AppSizes.secondaryButton),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
           shape: pill,
@@ -121,7 +121,7 @@ abstract final class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: c.primary, textStyle: text.labelLarge),
+        style: TextButton.styleFrom(foregroundColor: c.primaryText, textStyle: text.labelLarge),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(minimumSize: const Size.square(AppSizes.touchTarget)),
@@ -183,7 +183,7 @@ abstract final class AppTheme {
         iconColor: c.textSecondary,
         titleTextStyle: text.bodyLarge,
         subtitleTextStyle: text.bodySmall,
-        selectedColor: c.primary,
+        selectedColor: c.primaryText,
         selectedTileColor: c.primaryLight,
       ),
       snackBarTheme: SnackBarThemeData(
@@ -197,7 +197,7 @@ abstract final class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           selectedBackgroundColor: c.primaryLight,
-          selectedForegroundColor: c.primary,
+          selectedForegroundColor: c.primaryText,
           side: BorderSide(color: c.border),
         ),
       ),

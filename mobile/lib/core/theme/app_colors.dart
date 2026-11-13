@@ -8,6 +8,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.primary,
     required this.primaryHover,
     required this.primaryPressed,
+    required this.primaryText,
     required this.primaryDark,
     required this.onPrimary,
     required this.primaryLight,
@@ -33,20 +34,21 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const light = AppColors(
-    primary: Color(0xFFC2410C),
-    primaryHover: Color(0xFFB23C0B),
-    primaryPressed: Color(0xFF9A3412),
-    primaryDark: Color(0xFF7C2D12),
+    primary: Color(0xFFEF6C00),
+    primaryHover: Color(0xFFE86400),
+    primaryPressed: Color(0xFFE65F00),
+    primaryText: Color(0xFFA84E00),
+    primaryDark: Color(0xFF8A3B00),
     onPrimary: Color(0xFFFFFFFF),
-    primaryLight: Color(0xFFFFEDD5),
-    onPrimaryLight: Color(0xFF7C2D12),
-    secondary: Color(0xFFFB923C),
-    accentSoft: Color(0xFFFED7AA),
-    background: Color(0xFFFFF9F5),
+    primaryLight: Color(0xFFFFF0E0),
+    onPrimaryLight: Color(0xFF8A3B00),
+    secondary: Color(0xFFFFA040),
+    accentSoft: Color(0xFFFFD8B0),
+    background: Color(0xFFFFFAF5),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFFFF3EA),
-    border: Color(0xFFF5E1D3),
-    divider: Color(0xFFFAEBDD),
+    surfaceMuted: Color(0xFFFFF4EA),
+    border: Color(0xFFF6E3D2),
+    divider: Color(0xFFFBEDE0),
     textPrimary: Color(0xFF2A1A12),
     textSecondary: Color(0xFF7A6558),
     textDisabled: Color(0xFFC4B3A8),
@@ -57,19 +59,20 @@ class AppColors extends ThemeExtension<AppColors> {
     errorLight: Color(0xFFFBE9EC),
     favorite: Color(0xFFF5B301),
     snackbar: Color(0xFF2A1A12),
-    aiGradient: [Color(0xFFC2410C), Color(0xFF7C2D12)],
+    aiGradient: [Color(0xFFEF6C00), Color(0xFFB34A00)],
   );
 
   static const dark = AppColors(
-    primary: Color(0xFFFDBA74),
-    primaryHover: Color(0xFFFED7AA),
-    primaryPressed: Color(0xFFFB923C),
-    primaryDark: Color(0xFFFFEDD5),
+    primary: Color(0xFFFFB25C),
+    primaryHover: Color(0xFFFFC27F),
+    primaryPressed: Color(0xFFF59A3A),
+    primaryText: Color(0xFFFFB25C),
+    primaryDark: Color(0xFFFFE6CC),
     onPrimary: Color(0xFF2A1A12),
-    primaryLight: Color(0xFF5A2A10),
-    onPrimaryLight: Color(0xFFFFEDD5),
-    secondary: Color(0xFFFB923C),
-    accentSoft: Color(0xFF6B3A1E),
+    primaryLight: Color(0xFF5A300A),
+    onPrimaryLight: Color(0xFFFFE6CC),
+    secondary: Color(0xFFFFA040),
+    accentSoft: Color(0xFF6B3E14),
     background: Color(0xFF17110D),
     surface: Color(0xFF221913),
     surfaceMuted: Color(0xFF2D2119),
@@ -85,12 +88,12 @@ class AppColors extends ThemeExtension<AppColors> {
     errorLight: Color(0xFF4A1E2A),
     favorite: Color(0xFFF5B301),
     snackbar: Color(0xFF30241C),
-    aiGradient: [Color(0xFF9A3412), Color(0xFF431407)],
+    aiGradient: [Color(0xFFC25E00), Color(0xFF5A2600)],
   );
 
   /// Used for a folder that has no color of its own.
   static const folderColors = [
-    Color(0xFFC2410C),
+    Color(0xFFEF6C00),
     Color(0xFF3B82F6),
     Color(0xFFEC6A8C),
     Color(0xFFF59E0B),
@@ -101,6 +104,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color primary;
   final Color primaryHover;
   final Color primaryPressed;
+
+  /// Orange for text and small icons on light backgrounds, where [primary] would be too light to read.
+  final Color primaryText;
   final Color primaryDark;
   final Color onPrimary;
   final Color primaryLight;

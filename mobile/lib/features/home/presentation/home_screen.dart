@@ -129,7 +129,7 @@ class _Avatar extends StatelessWidget {
         onTap: onTap,
         child: CircleAvatar(
           radius: 18,
-          backgroundColor: colors.primary,
+          backgroundColor: context.colors.primaryText,
           child: Text(
             initial,
             style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w600),

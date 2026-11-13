@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_controller.dart';
 import '../../settings/theme_mode_controller.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -21,7 +22,7 @@ class ProfileScreen extends ConsumerWidget {
           Center(
             child: CircleAvatar(
               radius: 40,
-              backgroundColor: theme.colorScheme.primary,
+              backgroundColor: context.colors.primaryText,
               child: Text(
                 name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
                 style: theme.textTheme.headlineMedium?.copyWith(color: theme.colorScheme.onPrimary),

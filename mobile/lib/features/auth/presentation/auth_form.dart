@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 /// Shared layout of the login and register screens.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({super.key, required this.title, required this.subtitle, required this.child});
@@ -23,7 +25,7 @@ class AuthScaffold extends StatelessWidget {
                 children: [
                   Text(
                     'QELVORI',
-                    style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary, letterSpacing: 4),
+                    style: theme.textTheme.labelLarge?.copyWith(color: context.colors.primaryText, letterSpacing: 4),
                   ),
                   const SizedBox(height: 8),
                   Text(title, style: theme.textTheme.headlineMedium),
