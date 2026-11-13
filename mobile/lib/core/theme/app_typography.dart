@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Type scale (docs/DESIGN_SYSTEM.md §2), in the Inter font.
+/// Type scale (docs/DESIGN_SYSTEM.md §2), in Plus Jakarta Sans.
 abstract final class AppTypography {
-  static const fontFamily = 'Inter';
+  static const fontFamily = 'PlusJakartaSans';
 
   static TextStyle _style(double size, double height, FontWeight weight, Color color) => TextStyle(
     fontFamily: fontFamily,
@@ -14,9 +14,9 @@ abstract final class AppTypography {
   );
 
   static TextTheme textTheme({required Color primary, required Color secondary}) => TextTheme(
-    displaySmall: _style(32, 40, FontWeight.w700, primary),
-    headlineMedium: _style(28, 36, FontWeight.w700, primary),
-    headlineSmall: _style(24, 32, FontWeight.w700, primary),
+    displaySmall: _style(32, 40, FontWeight.w800, primary),
+    headlineMedium: _style(28, 36, FontWeight.w800, primary),
+    headlineSmall: _style(24, 32, FontWeight.w800, primary),
     titleLarge: _style(20, 28, FontWeight.w700, primary),
     titleMedium: _style(16, 24, FontWeight.w600, primary),
     titleSmall: _style(15, 22, FontWeight.w600, primary),

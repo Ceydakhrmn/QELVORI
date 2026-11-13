@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../settings/theme_mode_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -15,26 +16,59 @@ class ProfileScreen extends ConsumerWidget {
     final user = ref.watch(authControllerProvider).value;
     final name = user?.name ?? '';
     return Scaffold(
-      appBar: AppBar(title: Text('Profile', style: theme.textTheme.headlineSmall), toolbarHeight: 64),
+      appBar: AppBar(
+        title: Text('Profile', style: theme.textTheme.headlineSmall),
+        toolbarHeight: AppSizes.tabAppBar,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screen,
+          AppSpacing.xxs,
+          AppSpacing.screen,
+          AppSpacing.navClearance,
+        ),
         children: [
-          Center(
-            child: CircleAvatar(
-              radius: 40,
-              backgroundColor: context.colors.primaryText,
-              child: Text(
-                name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
-                style: theme.textTheme.headlineMedium?.copyWith(color: theme.colorScheme.onPrimary),
-              ),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: context.colors.inverseSurface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-          Text(
-            user?.email ?? '',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 30,
+                  backgroundColor: context.colors.primary,
+                  child: Text(
+                    name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
+                    style: theme.textTheme.headlineSmall?.copyWith(color: context.colors.onPrimary),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(color: context.colors.onInverseSurface),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.email ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: context.colors.onInverseSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 28),
           Card(
@@ -50,7 +84,26 @@ class ProfileScreen extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.delete_outline),
                   title: const Text('Trash'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.colors.primaryLight,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          child: Text(
+                            '30 days',
+                            style: theme.textTheme.labelSmall?.copyWith(color: context.colors.onPrimaryLight),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
                   onTap: () => context.push('/trash'),
                 ),
               ],

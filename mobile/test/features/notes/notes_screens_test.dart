@@ -19,12 +19,13 @@ void main() {
       );
 
       expect(find.textContaining(', Ceyda 👋'), findsOneWidget);
+      expect(find.text('What are we exploring today?'), findsOneWidget);
       expect(find.text('Ask your AI assistant'), findsOneWidget);
+      await scrollTo(tester, find.textContaining('Cache · In-memory store'));
       expect(find.text('Recent notes'), findsOneWidget);
-      expect(find.textContaining('Cache · In-memory store'), findsOneWidget);
       // only the latest few
-      await tester.scrollUntilVisible(find.text('Note 5'), 300, scrollable: find.byType(Scrollable).first);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await scrollTo(tester, find.text('Note 5'));
+      await tester.drag(mainScrollable, const Offset(0, -2000));
       await tester.pumpAndSettle();
       expect(find.text('Note 6'), findsNothing);
     });
@@ -39,8 +40,8 @@ void main() {
     testWidgets('shows a starting point when there are no notes', (tester) async {
       await pumpSignedInApp(tester, notes: FakeNotesRepository());
 
-      expect(find.text('No notes yet'), findsOneWidget);
-      expect(find.text('Write a note'), findsOneWidget);
+      await scrollTo(tester, find.text('No notes yet'));
+      expect(find.text('Write a note'), findsNWidgets(2));
     });
 
     testWidgets('the assistant card says what is coming', (tester) async {
@@ -67,13 +68,14 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Spring Boot'), findsOneWidget);
+      await scrollTo(tester, find.text('Spring Boot'));
     });
 
     testWidgets('toggles a favorite and swipes a note into the trash', (tester) async {
       final notes = FakeNotesRepository([testNote(id: 'a', title: 'Old idea'), testNote(id: 'b', title: 'Keep')]);
       await pumpSignedInApp(tester, notes: notes);
 
+      await scrollTo(tester, find.text('Keep'));
       await tester.tap(find.byTooltip('Add to favorites').last);
       await tester.pumpAndSettle();
       expect(notes.calls, contains('favorite:b:true'));
@@ -94,6 +96,7 @@ void main() {
       final notes = FakeNotesRepository([testNote(id: 'a', title: 'Old idea'), testNote(id: 'b', title: 'Keep')]);
       await pumpSignedInApp(tester, notes: notes);
 
+      await scrollTo(tester, find.text('Keep'));
       await tester.tap(find.byTooltip('More options').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Archive'));
@@ -126,12 +129,8 @@ void main() {
       expect(find.text('My Knowledge'), findsOneWidget);
       expect(find.text('2 notes'), findsOneWidget);
       expect(find.text('0 notes'), findsOneWidget);
-      expect(find.text('All notes (3)'), findsOneWidget);
-
-      await tester.tap(find.text('Folders'));
-      await tester.pumpAndSettle();
-      expect(find.text('All notes (3)'), findsNothing);
       expect(find.text('Work'), findsOneWidget);
+      await scrollTo(tester, find.text('All notes (3)'));
     });
 
     testWidgets('a folder shows its notes, and new notes go in it', (tester) async {
@@ -172,8 +171,7 @@ void main() {
       await pumpSignedInApp(tester, notes: notes, tags: FakeTagsRepository([tag]));
 
       await goToTab(tester, 'Knowledge');
-      await tester.tap(find.text('Tags'));
-      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('#redis  ·  1'));
       await tester.tap(find.text('#redis  ·  1'));
       await tester.pumpAndSettle();
 
@@ -226,8 +224,7 @@ void main() {
       final tags = FakeTagsRepository();
       await pumpSignedInApp(tester, notes: FakeNotesRepository(), tags: tags);
       await goToTab(tester, 'Knowledge');
-      await tester.tap(find.text('Tags'));
-      await tester.pumpAndSettle();
+      await scrollTo(tester, find.text('New tag'));
 
       await tester.tap(find.text('New tag'));
       await tester.pumpAndSettle();

@@ -1,6 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/pill.dart';
 import '../domain/ai_operation.dart';
+import 'ai_usage_badge.dart';
+
+/// The menu's sections: horizontally scrolling pills under a short title.
+const aiMenuSections = [
+  ('Summary', [AiOperation.summarize, AiOperation.shortSummary, AiOperation.extractMainIdea, AiOperation.bulletPoints]),
+  ('Edit', [AiOperation.rewrite, AiOperation.improve, AiOperation.simplify]),
+  ('Generate', [AiOperation.expand, AiOperation.continueWriting, AiOperation.explain, AiOperation.ask]),
+];
 
 /// Lets the user pick an AI action. Returns `null` when dismissed.
 Future<AiOperation?> showAiMenu(BuildContext context, {required bool hasSelection}) {
@@ -10,36 +21,54 @@ Future<AiOperation?> showAiMenu(BuildContext context, {required bool hasSelectio
     isScrollControlled: true,
     builder: (context) {
       final theme = Theme.of(context);
+      final colors = context.colors;
       return SafeArea(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xxs),
                 child: Row(
                   children: [
-                    Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
-                    const SizedBox(width: 8),
-                    Text('AI', style: theme.textTheme.titleMedium),
+                    Icon(Icons.auto_awesome, color: colors.primary),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text('AI', style: theme.textTheme.titleLarge),
                     const Spacer(),
-                    Text(
-                      hasSelection ? 'On the selected text' : 'On the whole note',
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                    ),
+                    const AiUsageBadge(),
                   ],
                 ),
               ),
-              for (final (index, group) in AiOperation.groups.indexed) ...[
-                if (index > 0) const Divider(height: 8),
-                for (final operation in group)
-                  ListTile(
-                    leading: Icon(operation.icon),
-                    title: Text(operation.label),
-                    onTap: () => Navigator.of(context).pop(operation),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                child: Text(
+                  hasSelection ? 'On the selected text' : 'On the whole note',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              for (final (title, operations) in aiMenuSections) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+                  child: Text(title, style: theme.textTheme.labelMedium?.copyWith(color: colors.textSecondary)),
+                ),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  child: Row(
+                    children: [
+                      for (final operation in operations) ...[
+                        QelvoriPill(
+                          label: operation.label,
+                          icon: operation.icon,
+                          onTap: () => Navigator.of(context).pop(operation),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                      ],
+                    ],
                   ),
+                ),
               ],
-              const SizedBox(height: 8),
             ],
           ),
         ),

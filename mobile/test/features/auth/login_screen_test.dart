@@ -7,6 +7,7 @@ import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 
 Future<void> _pumpApp(WidgetTester tester, FakeAuthRepository auth, [FakeNotesRepository? notes]) async {
@@ -68,8 +69,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.lastLoginEmail, 'ceyda@example.com');
-    expect(find.text('Recent notes'), findsOneWidget);
-    expect(find.text('Spring Security'), findsOneWidget);
+    expect(find.text('What are we exploring today?'), findsOneWidget);
+    await scrollTo(tester, find.text('Spring Security'));
   });
 
   testWidgets('register screen checks the password length', (tester) async {

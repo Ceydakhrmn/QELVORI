@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:markdown_widget/markdown_widget.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../shared/widgets/striped.dart';
+import '../data/ai_repository.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
+import 'ai_usage_badge.dart';
 
 enum AiApply { insert, replace }
 
@@ -31,17 +37,17 @@ Future<AiDecision?> showAiResult(
   );
 }
 
-class _AiResultSheet extends StatefulWidget {
+class _AiResultSheet extends ConsumerStatefulWidget {
   const _AiResultSheet({required this.operation, required this.request});
 
   final AiOperation operation;
   final Future<AiResult> Function() request;
 
   @override
-  State<_AiResultSheet> createState() => _AiResultSheetState();
+  ConsumerState<_AiResultSheet> createState() => _AiResultSheetState();
 }
 
-class _AiResultSheetState extends State<_AiResultSheet> {
+class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
   AiResult? _result;
   String? _error;
   bool _loading = true;
@@ -69,6 +75,8 @@ class _AiResultSheetState extends State<_AiResultSheet> {
     } finally {
       if (mounted) {
         setState(() => _loading = false);
+        // the request counted towards today's limit
+        ref.invalidate(aiUsageProvider);
       }
     }
   }
@@ -84,64 +92,96 @@ class _AiResultSheetState extends State<_AiResultSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     final operation = widget.operation;
+    final result = _result;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(Icons.auto_awesome, color: theme.colorScheme.primary, size: 20),
-                  const SizedBox(width: 8),
-                  Text(operation.label, style: theme.textTheme.titleMedium),
+                  Icon(Icons.auto_awesome, color: colors.primary, size: 22),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: Text(operation.label, style: theme.textTheme.titleLarge)),
+                  const AiUsageBadge(),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
               if (_loading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+                  child: Column(
+                    children: [
+                      StripedProgressBar(color: colors.primary, track: colors.primaryLight),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text('Thinking…', style: theme.textTheme.bodySmall),
+                    ],
+                  ),
                 )
               else if (_error != null)
                 _ErrorBox(message: _error!, onRetry: _run)
-              else ...[
+              else if (result != null) ...[
                 Flexible(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
+                      color: colors.primaryLight,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                     child: MarkdownWidget(
-                      data: _result!.content,
+                      data: result.content,
                       shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.end,
+                const SizedBox(height: AppSpacing.md),
+                Row(
                   children: [
-                    TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-                    TextButton.icon(onPressed: _run, icon: const Icon(Icons.refresh), label: const Text('Regenerate')),
-                    TextButton.icon(onPressed: _copy, icon: const Icon(Icons.copy), label: const Text('Copy')),
-                    if (operation.canReplace)
-                      OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(AiDecision(AiApply.replace, _result!.content)),
-                        child: const Text('Replace'),
+                    if (operation.canReplace) ...[
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colors.inverseSurface,
+                            foregroundColor: colors.onInverseSurface,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(AiDecision(AiApply.replace, result.content)),
+                          child: const Text('Replace'),
+                        ),
                       ),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(AiDecision(AiApply.insert, _result!.content)),
-                      child: const Text('Insert'),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).pop(AiDecision(AiApply.insert, result.content)),
+                        child: const Text('Insert'),
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _copy,
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Copy'),
+                    ),
+                    TextButton.icon(
+                      onPressed: _run,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Regenerate'),
+                    ),
+                    TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
                   ],
                 ),
               ],

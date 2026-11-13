@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../data/search_repository.dart';
 import '../domain/search_hit.dart';
@@ -146,10 +147,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (hits.isEmpty) {
       return message('No notes match "$_searched".');
     }
+    // the darker orange tone: plain orange on peach would be hard to read
     final highlight = TextStyle(
-      fontWeight: FontWeight.bold,
-      backgroundColor: theme.colorScheme.primaryContainer,
-      color: theme.colorScheme.onPrimaryContainer,
+      fontWeight: FontWeight.w800,
+      backgroundColor: context.colors.primaryLight,
+      color: context.colors.primaryText,
     );
     return ListView.separated(
       itemCount: hits.length,

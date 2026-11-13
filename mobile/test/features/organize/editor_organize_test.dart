@@ -17,8 +17,7 @@ void main() {
       tags: tags,
     );
 
-    await tester.tap(find.text('Redis'));
-    await tester.pumpAndSettle();
+    await openNoteCard(tester, 'Redis');
     expect(find.widgetWithText(ActionChip, 'No folder'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ActionChip, 'Add tags'));
@@ -62,8 +61,7 @@ void main() {
       folders: FakeFoldersRepository([const Folder(id: 'f1', name: 'Work')]),
     );
 
-    await tester.tap(find.text('Redis'));
-    await tester.pumpAndSettle();
+    await openNoteCard(tester, 'Redis');
     await tester.tap(find.widgetWithText(ActionChip, 'Work'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'No folder'));

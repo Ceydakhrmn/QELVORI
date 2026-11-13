@@ -13,6 +13,8 @@ import '../../organize/presentation/organize_sheet.dart';
 import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
+import '../../../core/theme/app_spacing.dart';
+import 'markdown_format.dart';
 import 'note_autosaver.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -33,6 +35,7 @@ class NoteEditorScreen extends ConsumerStatefulWidget {
 class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   final _title = TextEditingController();
   final _content = TextEditingController();
+  final _contentFocus = FocusNode();
   NoteAutosaver? _autosaver;
   String? _loadError;
   bool _preview = false;
@@ -225,13 +228,18 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _autosaver?.dispose();
     _title.dispose();
     _content.dispose();
+    _contentFocus.dispose();
     super.dispose();
+  }
+
+  void _format(TextEditingValue Function(TextEditingValue) change) {
+    _content.value = change(_content.value);
   }
 
   @override
   Widget build(BuildContext context) {
     final autosaver = _autosaver;
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colors;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -242,27 +250,31 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: _close),
+          titleSpacing: 0,
           title: autosaver == null
               ? null
               : ListenableBuilder(listenable: autosaver, builder: (context, _) => _SaveStatusLabel(autosaver)),
           actions: [
             if (autosaver != null) ...[
-              IconButton(tooltip: 'AI', icon: const Icon(Icons.auto_awesome), onPressed: _openAi),
               IconButton(
                 tooltip: _favorite ? 'Remove from favorites' : 'Add to favorites',
                 icon: Icon(
                   _favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: _favorite ? context.colors.favorite : null,
+                  color: _favorite ? colors.favorite : null,
                 ),
                 onPressed: _toggleFavorite,
               ),
-              IconButton(
-                tooltip: _preview ? 'Edit' : 'Preview',
-                icon: Icon(_preview ? Icons.edit_outlined : Icons.visibility_outlined),
-                isSelected: _preview,
-                onPressed: () {
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: false, icon: Icon(Icons.edit_outlined, size: 18), tooltip: 'Edit'),
+                  ButtonSegment(value: true, icon: Icon(Icons.visibility_outlined, size: 18), tooltip: 'Preview'),
+                ],
+                selected: {_preview},
+                onSelectionChanged: (selection) {
                   FocusScope.of(context).unfocus();
-                  setState(() => _preview = !_preview);
+                  setState(() => _preview = selection.first);
                 },
               ),
               PopupMenuButton<String>(
@@ -282,7 +294,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             ],
           ],
         ),
-        backgroundColor: colors.surfaceContainerLowest,
+        backgroundColor: colors.surface,
         body: _buildBody(context),
       ),
     );
@@ -298,15 +310,15 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     final theme = Theme.of(context);
-    // the panel would squeeze the text while the keyboard is up; the AI button stays in the top bar
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // a failed save gets a full-width strip, so the retry button is never squeezed by the top bar actions
+          _SaveErrorStrip(_autosaver!),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -342,11 +354,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                               : MarkdownWidget(data: _content.text, padding: const EdgeInsets.symmetric(vertical: 16)))
                         : TextField(
                             controller: _content,
+                            focusNode: _contentFocus,
                             expands: true,
                             maxLines: null,
                             keyboardType: TextInputType.multiline,
                             textAlignVertical: TextAlignVertical.top,
-                            style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                            style: theme.textTheme.bodyLarge,
                             decoration: const InputDecoration(
                               hintText: 'Write in Markdown…\n\n# Heading\n- list item\n**bold** *italic*',
                               border: InputBorder.none,
@@ -361,8 +374,102 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               ),
             ),
           ),
-          if (!keyboardOpen) _AiPanel(onAction: _openAi),
+          // while writing: formatting tools above the keyboard; otherwise the AI panel
+          ListenableBuilder(
+            listenable: _contentFocus,
+            builder: (context, _) => _contentFocus.hasFocus && !_preview
+                ? _MarkdownToolbar(onFormat: _format, onAi: _openAi)
+                : _AiPanel(onAction: _openAi),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A floating pill above the keyboard with formatting buttons and the AI button.
+class _MarkdownToolbar extends StatelessWidget {
+  const _MarkdownToolbar({required this.onFormat, required this.onAi});
+
+  final void Function(TextEditingValue Function(TextEditingValue)) onFormat;
+  final VoidCallback onAi;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    Widget tool(String tooltip, Widget icon, TextEditingValue Function(TextEditingValue) change) =>
+        IconButton(tooltip: tooltip, icon: icon, color: colors.textPrimary, onPressed: () => onFormat(change));
+    Widget letter(String text, {FontWeight weight = FontWeight.w800, FontStyle? style}) => Text(
+      text,
+      style: TextStyle(fontSize: 18, fontWeight: weight, fontStyle: style, color: colors.textPrimary),
+    );
+    // taps here count as taps inside the text field, so it keeps its focus and selection
+    return TextFieldTapRegion(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.xxs, AppSpacing.sm, AppSpacing.xs),
+        child: Container(
+          height: 52,
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(color: colors.border),
+            boxShadow: Theme.of(context).brightness == Brightness.light ? AppShadows.soft : null,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(left: AppSpacing.xxs),
+                  child: Row(
+                    children: [
+                      tool('Heading', letter('#'), (v) => toggleLinePrefix(v, '# ')),
+                      tool('Bold', letter('B'), (v) => wrapSelection(v, '**')),
+                      tool(
+                        'Italic',
+                        letter('I', weight: FontWeight.w500, style: FontStyle.italic),
+                        (v) => wrapSelection(v, '*'),
+                      ),
+                      tool(
+                        'Bulleted list',
+                        const Icon(Icons.format_list_bulleted_rounded),
+                        (v) => toggleLinePrefix(v, '- '),
+                      ),
+                      tool('Code', const Icon(Icons.code_rounded), toggleCode),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(5),
+                child: Tooltip(
+                  message: 'AI',
+                  child: Material(
+                    color: colors.primary,
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: onAi,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Icon(Icons.auto_awesome, size: 18, color: colors.onPrimary),
+                            const SizedBox(width: 6),
+                            Text(
+                              'AI',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(color: colors.onPrimary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -376,48 +483,47 @@ class _AiPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colors;
     Widget quick(IconData icon, String label, AiOperation? operation) => Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
         onTap: () => onAction(operation),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: colors.primary),
+              Icon(icon, color: colors.primaryText),
               const SizedBox(height: 4),
-              Text(label, style: Theme.of(context).textTheme.labelSmall),
+              Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.textPrimary)),
             ],
           ),
         ),
       ),
     );
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
       decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
+        color: colors.background,
+        border: Border(top: BorderSide(color: colors.border)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  quick(Icons.short_text, 'Summarize', AiOperation.summarize),
-                  quick(Icons.autorenew, 'Rewrite', AiOperation.rewrite),
-                  quick(Icons.school_outlined, 'Explain', AiOperation.explain),
-                  quick(Icons.more_horiz, 'More', null),
-                ],
-              ),
+          Container(
+            decoration: BoxDecoration(color: colors.primaryLight, borderRadius: BorderRadius.circular(AppRadius.md)),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                quick(Icons.short_text, 'Summarize', AiOperation.summarize),
+                quick(Icons.autorenew, 'Rewrite', AiOperation.rewrite),
+                quick(Icons.school_outlined, 'Explain', AiOperation.explain),
+                quick(Icons.more_horiz, 'More', null),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.sm),
           FilledButton.icon(
             onPressed: () => onAction(),
             icon: const Icon(Icons.auto_awesome, size: 20),
@@ -474,16 +580,75 @@ class _SaveStatusLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final colors = context.colors;
+    final style = theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary);
     return switch (autosaver.status) {
       SaveStatus.idle => const SizedBox.shrink(),
-      SaveStatus.pending || SaveStatus.saving => Text('Saving…', style: style),
-      SaveStatus.saved => Text('Saved', style: style),
-      SaveStatus.failed => TextButton.icon(
-        onPressed: autosaver.flush,
-        icon: Icon(Icons.error_outline, color: theme.colorScheme.error, size: 18),
-        label: Text("Couldn't save · Retry", style: TextStyle(color: theme.colorScheme.error)),
+      SaveStatus.pending || SaveStatus.saving => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 12,
+            child: CircularProgressIndicator(strokeWidth: 1.5, color: colors.textSecondary),
+          ),
+          const SizedBox(width: 6),
+          Text('Saving…', style: style),
+        ],
       ),
+      SaveStatus.saved => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle_outline_rounded, size: 16, color: colors.textDisabled),
+          const SizedBox(width: 4),
+          Text('Saved', style: style),
+        ],
+      ),
+      SaveStatus.failed => const SizedBox.shrink(),
     };
+  }
+}
+
+/// Shown under the top bar while the last save failed; tapping it saves again.
+class _SaveErrorStrip extends StatelessWidget {
+  const _SaveErrorStrip(this.autosaver);
+
+  final NoteAutosaver autosaver;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: autosaver,
+      builder: (context, _) {
+        if (autosaver.status != SaveStatus.failed) {
+          return const SizedBox.shrink();
+        }
+        final colors = context.colors;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.xs),
+          child: Material(
+            color: colors.primaryLight,
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: autosaver.flush,
+              child: SizedBox(
+                height: 36,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.cloud_off_rounded, size: 16, color: colors.primaryText),
+                    const SizedBox(width: 6),
+                    Text(
+                      "Couldn't save · Retry",
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: colors.primaryText),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }

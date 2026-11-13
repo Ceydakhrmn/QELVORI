@@ -40,7 +40,7 @@ class NoteCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.description_outlined, size: 20, color: colors.primary),
+                child: Icon(Icons.description_outlined, size: 20, color: context.colors.primaryText),
               ),
               const SizedBox(width: 12),
               Expanded(

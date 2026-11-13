@@ -5,6 +5,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
+import '../domain/ai_usage.dart';
 
 class AiRepository {
   AiRepository(this._dio);
@@ -36,6 +37,18 @@ class AiRepository {
       throw ApiException.from(e);
     }
   }
+
+  Future<AiUsage> usage() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/api/v1/ai/usage');
+      return AiUsage.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
 }
 
 final aiRepositoryProvider = Provider<AiRepository>((ref) => AiRepository(ref.watch(dioProvider)));
+
+/// Today's AI usage; reloaded after every AI request.
+final aiUsageProvider = FutureProvider.autoDispose<AiUsage>((ref) => ref.watch(aiRepositoryProvider).usage());
