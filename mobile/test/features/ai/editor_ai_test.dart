@@ -9,6 +9,7 @@ import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 
 const _content = 'Redis is an in-memory data store.\n\nIt is used for caching.';
@@ -29,13 +30,12 @@ Future<TextEditingController> _openNote(WidgetTester tester, FakeNotesRepository
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Redis'));
-  await tester.pumpAndSettle();
+  await openNoteCard(tester, 'Redis');
   return tester.widget<TextField>(find.byType(TextField).at(1)).controller!;
 }
 
 Future<void> _chooseAi(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip('AI'));
+  await tester.tap(find.text('Edit with AI'));
   await tester.pumpAndSettle();
   // some actions are also quick buttons under the note; pick the one in the menu
   final item = find.descendant(of: find.byType(BottomSheet), matching: find.text(label));
@@ -156,7 +156,7 @@ void main() {
     notes = FakeNotesRepository([testNote(id: 'n1', title: 'Redis', content: '')]);
     await _openNote(tester, notes, ai);
 
-    await tester.tap(find.byTooltip('AI'));
+    await tester.tap(find.text('Edit with AI'));
     await tester.pumpAndSettle();
 
     expect(find.text('Write something first, then ask AI about it.'), findsOneWidget);

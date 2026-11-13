@@ -39,8 +39,8 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     await goToTab(tester, 'Home');
-    expect(find.text('Old idea'), findsOneWidget);
-    expect(find.text('Active note'), findsOneWidget);
+    await scrollTo(tester, find.text('Old idea'));
+    await scrollTo(tester, find.text('Active note'));
   });
 
   testWidgets('deleting for good asks first', (tester) async {

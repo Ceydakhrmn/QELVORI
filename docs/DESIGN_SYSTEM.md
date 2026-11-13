@@ -1,20 +1,19 @@
 # QELVORİ — Tasarım Sistemi ve Ekran Spesifikasyonu
 
-**Sürüm:** 1.0
+**Sürüm:** 2.0
 **Kapsam:** Flutter istemcisinin görsel dili, bileşenleri ve ekranları (Android, iOS, Web)
 **Arayüz dili:** İngilizce. Doküman Türkçe; token, widget ve ekran adları İngilizce.
 
-Bu doküman, QELVORİ'nin tasarım konseptini Flutter'da birebir uygulanabilecek bir sisteme dönüştürür.
-Tasarım dili: turuncu ve tonlarından oluşan sıcak palet, beyaz ve açık şeftali zemin, yuvarlatılmış kartlar ve butonlar,
-minimal çizgisel ikonlar, yumuşak gölgeler.
+QELVORİ'nin görsel dili: sıcak **mercan-turuncu** vurgular, **antrasit** yüksek kontrast kartlar,
+kırık beyaz zemin, geniş köşe yuvarlatmaları (16–24 dp, haplarda tam yuvarlak), yüzen alt menü,
+editoryal çizimler ve sade, nefes alan yerleşim. Açık ve koyu tema `Profile → Appearance` ile seçilir.
 
-Bütün ölçüler **dp** (mantıksal piksel), yazı boyutları **sp** cinsindendir.
-Kodda değerler doğrudan widget'lara yazılmaz; aşağıdaki tokenlar `core/theme` altında tanımlanır:
+Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widget'lara yazılmaz; `core/theme` altındaki tokenlardan gelir:
 
 | Dosya | İçerik |
 |---|---|
-| `app_colors.dart` | `AppColors.light` / `AppColors.dark` renk tokenları |
-| `app_typography.dart` | `TextTheme` ölçeği |
+| `app_colors.dart` | `AppColors.light` / `AppColors.dark` renk tokenları (`context.colors`) |
+| `app_typography.dart` | `TextTheme` ölçeği (Plus Jakarta Sans) |
 | `app_spacing.dart` | `AppSpacing`, `AppRadius`, `AppShadows`, `AppSizes` |
 | `app_theme.dart` | Tokenlardan `ThemeData.light()` ve `ThemeData.dark()` üretir |
 
@@ -26,328 +25,225 @@ Kodda değerler doğrudan widget'lara yazılmaz; aşağıdaki tokenlar `core/the
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `primary` | `#EF6C00` | Ana buton, seçili sekme, bağlantı, odak çizgisi |
-| `primaryHover` | `#E86400` | Ana buton üzerine gelindiğinde (web/masaüstü) |
-| `primaryPressed` | `#E65F00` | Ana buton basılıyken |
-| `primaryText` | `#A84E00` | Açık zeminde turuncu metin ve küçük ikon: bağlantı, metin buton, seçili sekme yazısı, avatar zemini |
-| `primaryDark` | `#8A3B00` | Gradient bitişi, koyu vurgu, istatistik değerleri |
+| `background` | `#F7F7F7` | Ekran zemini (sıcak kırık beyaz) |
+| `surface` | `#FFFFFF` | Kart, sheet, dialog, input, alt menü |
+| `primaryLight` | `#FCE6DB` | Yumuşak vurgu yüzeyi: seçili olmayan haplar, ikon kutuları, AI önizleme kutusu, not sayısı hapı |
+| `primary` | `#F26430` | Mercan-turuncu: ana buton, + düğmesi, seçili hap, AI kartı, aktif öğeler |
+| `primaryHover` | `#E85A26` | Ana buton hover |
+| `primaryPressed` | `#D9501E` | Ana buton basılıyken |
+| `primaryText` | `#B8431A` | Açık zeminde turuncu metin ve küçük ikon (bağlantı, metin buton, seçili sekme, arama vurgusu) |
+| `primaryDark` | `#8F3412` | Koyu turuncu vurgu |
 | `onPrimary` | `#FFFFFF` | `primary` üzerindeki metin ve ikon |
-| `primaryLight` | `#FFF0E0` | Seçili chip zemini, ikon kutuları, etiket chip'i |
-| `onPrimaryLight` | `#8A3B00` | `primaryLight` üzerindeki metin |
-| `secondary` | `#FFA040` | İkincil vurgu, grafik, dekoratif ikon |
-| `accentSoft` | `#FFD8B0` | Dekoratif yüzey, illüstrasyon, onboarding dalgası |
-| `background` | `#FFFAF5` | Ekran zemini |
-| `surface` | `#FFFFFF` | Kart, sheet, dialog, input zemini |
-| `surfaceMuted` | `#FFF4EA` | AI paneli, kod bloğu, ikincil yüzey |
-| `border` | `#F6E3D2` | Kart ve input kenarlığı |
-| `divider` | `#FBEDE0` | Liste ayırıcıları |
-| `textPrimary` | `#2A1A12` | Başlık ve ana metin |
-| `textSecondary` | `#7A6558` | Açıklama, önizleme, zaman bilgisi |
-| `textDisabled` | `#C4B3A8` | Pasif metin ve ikon |
-| `disabledSurface` | `#F3E9E2` | Pasif buton zemini |
-| `success` | `#23865B` | Başarılı durum |
-| `warning` | `#B7791F` | Uyarı |
-| `error` | `#C43D55` | Hata metni, hata kenarlığı, yıkıcı aksiyon |
-| `errorLight` | `#FBE9EC` | Hata kutusu zemini, kaydırarak silme arka planı |
+| `onPrimaryLight` | `#8F3412` | `primaryLight` üzerindeki metin |
+| `secondary` | `#F79C6E` | İkincil vurgu, snackbar aksiyonu, grafik |
+| `inverseSurface` | `#1C1C1E` | Antrasit yüksek kontrast kart ve buton ("Ask your AI assistant", "New folder", Replace, profil kartı) |
+| `onInverseSurface` | `#FFFFFF` | Antrasit üzerindeki metin |
+| `surfaceMuted` | `#F1F1F2` | Kod bloğu, ikincil yüzey |
+| `border` | `#E7E7EA` | İnce kart ve input kenarlığı |
+| `divider` | `#EFEFF1` | Liste ayırıcıları |
+| `textPrimary` | `#18181B` | Başlık ve ana metin |
+| `textSecondary` | `#71717A` | Açıklama, önizleme, zaman bilgisi |
+| `textDisabled` | `#A1A1AA` | Pasif metin, "Saved" onay ikonu |
+| `disabledSurface` | `#EDEDEF` | Pasif buton zemini |
+| `success` / `warning` / `error` | `#23865B` / `#B7791F` / `#C43D55` | Durumlar |
+| `errorLight` | `#FBE9EC` | Hata kutusu, kaydırarak silme arka planı, azalan AI hakkı rozeti |
 | `favorite` | `#F5B301` | Dolu favori yıldızı |
-| `scrim` | `#2A1A12` %40 | Modal arka planı |
-| `snackbar` | `#2A1A12` | Snackbar zemini (metin `#FFFFFF`, aksiyon `#FFD8B0`) |
+| `snackbar` | `#1C1C1E` | Snackbar zemini |
 
-**Klasör renkleri** (klasörün kendi rengi yoksa kimliğinden sırayla seçilir):
-`#EF6C00`, `#3B82F6`, `#EC6A8C`, `#F59E0B`, `#14B8A6`, `#A16207`
+**AI gradient'i:** 135°, `#F26430` → `#D9501E` (Home'daki turuncu AI kartı).
 
-**AI gradient'i:** 135°, `#EF6C00` → `#B34A00`
+**Klasör renkleri** (klasörün kendi rengi yoksa kimliğinden sırayla): `#F26430`, `#3B82F6`, `#EC6A8C`, `#F59E0B`, `#14B8A6`, `#A16207`.
 
-**Kontrast** (WCAG AA: normal metin 4.5:1, büyük/kalın metin ve arayüz öğeleri 3:1):
-`primaryText`/`background` 5.4:1 · `onPrimaryLight`/`primaryLight` 6.9:1 · `textPrimary`/`background` 16:1 · `textSecondary`/`background` 5.3:1.
-Beyaz/`primary` 3.1:1 ve beyaz/`primaryPressed` 3.5:1: orta tonda turuncu seçildiği için ana buton metni 4.5:1'e ulaşmaz;
-bu yüzden buton metni 16 sp kalın (700) kullanılır ve turuncu, açık zeminde küçük metin rengi olarak kullanılmaz (onun yerine `primaryText`).
-Koyu tema: `primary`/`background` 10.5:1 · `onPrimary`/`primary` 9.4:1 · `textSecondary`/`background` 9.3:1.
-Renk tek başına durum anlatmaz: hata durumunda ikon ve metin de gösterilir.
-
-### 1.2 Etkileşim durumları
-
-| Durum | Ana buton | Kart / liste öğesi / ikon buton |
-|---|---|---|
-| Normal | `primary` | `surface` |
-| Hover (web) | `primaryHover` | `primary` %6 katman |
-| Pressed | `primaryPressed` | `primary` %10 katman (ripple) |
-| Focus (klavye) | 2 dp `primary` dış çizgi, 2 dp boşluk | aynı |
-| Disabled | zemin `disabledSurface`, metin `textDisabled` | opaklık %38 |
-| Seçili | — | zemin `primaryLight`, metin/ikon `primary` |
-| Hata | — | kenarlık 1.5 dp `error`, yardımcı metin `error` |
-
-### 1.3 Koyu tema
+### 1.2 Koyu tema
 
 | Token | Değer |
 |---|---|
-| `primary` | `#FFB25C` |
-| `primaryHover` | `#FFC27F` |
-| `primaryPressed` | `#F59A3A` |
-| `primaryText` | `#FFB25C` |
-| `primaryDark` | `#FFE6CC` (koyu zeminde vurgu açık renge döner) |
-| `onPrimary` | `#2A1A12` |
-| `primaryLight` | `#5A300A` |
-| `onPrimaryLight` | `#FFE6CC` |
-| `secondary` | `#FFA040` |
-| `background` | `#17110D` |
-| `surface` | `#221913` |
-| `surfaceMuted` | `#2D2119` |
-| `border` | `#46352A` |
-| `divider` | `#33271F` |
-| `textPrimary` | `#FBF1EA` |
-| `textSecondary` | `#C9B3A5` |
-| `textDisabled` | `#7A685C` |
-| `disabledSurface` | `#30241C` |
-| `success` | `#5CC497` |
-| `warning` | `#E5B05C` |
-| `error` | `#F08A9C` |
-| `errorLight` | `#4A1E2A` |
+| `background` | `#121214` (derin kömür) |
+| `surface` | `#1E1E22` |
+| `primaryLight` | `#2E1D17` (koyu bakır) |
+| `primary` | `#FF703D` |
+| `primaryHover` / `primaryPressed` | `#FF8457` / `#F05F2C` |
+| `primaryText` | `#FF703D` |
+| `primaryDark` | `#FFD3C2` |
+| `onPrimary` | `#121214` (koyu zeminde turuncu üzerine koyu metin) |
+| `onPrimaryLight` | `#FFD3C2` |
+| `secondary` | `#FF9A73` |
+| `inverseSurface` / `onInverseSurface` | `#F7F7F7` / `#18181B` (ters kontrast kart) |
+| `surfaceMuted` | `#26262B` |
+| `border` / `divider` | `#2F2F35` / `#26262B` |
+| `textPrimary` / `textSecondary` / `textDisabled` | `#F4F4F5` / `#A1A1AA` / `#5E5E66` |
+| `disabledSurface` | `#27272A` |
+| `success` / `warning` / `error` / `errorLight` | `#5CC497` / `#E5B05C` / `#F08A9C` / `#4A1E2A` |
 | `favorite` | `#F5B301` |
-| `accentSoft` | `#6B3E14` |
-| `snackbar` | `#30241C` |
-| AI gradient | `#C25E00` → `#5A2600` |
+| `snackbar` | `#27272A` |
+| AI gradient | `#FF703D` → `#F05F2C` |
 
-Koyu tema bileşen kuralları:
+Koyu temada kartlar gölge yerine `border` kenarlığı kullanır; yüzen alt menü de kenarlıklıdır.
 
-- Kartlar gölge kullanmaz; ayrım `border` kenarlığıyla yapılır.
-- Ana buton `primary` (`#FFB25C`) zemin, `onPrimary` (`#2A1A12`) metin kullanır.
-- Klasör renkleri aynı kalır; zemin koyulaştığı için ikonlar yeterli kontrastı korur.
-- Markdown kod blokları `surfaceMuted` zemin, `textPrimary` metin kullanır.
-- Tema seçimi: `System` (varsayılan), `Light`, `Dark`. Seçim Profile > Settings'te tutulur.
+### 1.3 Kontrast (WCAG AA: normal metin 4.5:1, büyük/kalın metin ve arayüz öğeleri 3:1)
+
+| Çift | Oran | Karar |
+|---|---|---|
+| `textPrimary` / `background` | 17:1 | ✓ |
+| `textSecondary` / `background` | 4.5:1 | ✓ |
+| beyaz / `inverseSurface` | 17:1 | ✓ |
+| `primaryText` / beyaz | 5.5:1 | ✓ turuncu metin bu tonda yazılır |
+| `primaryText` / `primaryLight` | 4.5:1 | ✓ arama vurgusu |
+| beyaz / `primary` | 3.2:1 | Butonlar: 16 sp kalın (700) metin ve ikonlarla kullanılır |
+| `primary` / beyaz (metin olarak) | 3.2:1 | ✗ küçük metinde kullanılmaz → `primaryText` |
+| Koyu: `primary` / `background` | 6.8:1 | ✓ |
+| Koyu: `onPrimary` / `primary` | 6.8:1 | ✓ (beyaz 2.75:1 olurdu, bu yüzden koyu metin) |
+| Koyu: `textSecondary` / `background` | 7.3:1 | ✓ |
+
+Renk tek başına durum anlatmaz: hatada ikon ve metin de gösterilir.
+
+### 1.4 Etkileşim durumları
+
+| Durum | Ana buton | Kart / hap / ikon buton |
+|---|---|---|
+| Normal | `primary` | `surface` / `primaryLight` |
+| Hover (web) | `primaryHover` | `primary` %6 katman |
+| Pressed | `primaryPressed` | ripple |
+| Focus (klavye) | 2 dp `primary` çizgi | aynı |
+| Disabled | `disabledSurface` zemin, `textDisabled` metin | opaklık %38 |
+| Seçili | — | hap: `primary` zemin, `onPrimary` metin |
 
 ---
 
 ## 2. Tipografi
 
-**Font:** Inter (Regular 400, Medium 500, SemiBold 600, Bold 700), uygulamaya asset olarak eklenir.
-Inter yüklenemezse platform sans-serif fontu (Roboto / SF Pro) kullanılır. Ölçek aynı kalır.
+**Font:** Plus Jakarta Sans (400, 500, 600, 700, 800), asset olarak gömülü, Türkçe karakterleri destekler. Lisans: `assets/fonts/OFL.txt`.
 
 | Stil | Boyut / satır | Ağırlık | Kullanım |
 |---|---|---|---|
-| `displaySmall` | 32 / 40 | 700 | Splash'te QELVORİ yazısı |
-| `headlineMedium` | 28 / 36 | 700 | Onboarding ve Login/Register başlığı |
-| `headlineSmall` | 24 / 32 | 700 | Sekme başlıkları (My Knowledge, Favorites, Profile), selamlama, editörde not başlığı |
-| `titleLarge` | 20 / 28 | 700 | Açılan ekranların üst bar başlığı, dialog başlığı, logo |
-| `titleMedium` | 16 / 24 | 600 | Bölüm başlıkları (Recent notes), AI kartı başlığı, boş durum başlığı |
-| `titleSmall` | 15 / 22 | 600 | Not kartı başlığı, klasör adı, liste öğesi başlığı |
-| `bodyLarge` | 16 / 26 | 400 | Not içeriği (editör ve önizleme), sohbet mesajları |
-| `bodyMedium` | 14 / 20 | 400 | Açıklamalar, input metni, dialog içeriği |
-| `bodySmall` | 13 / 18 | 400 | Not önizlemesi, klasördeki not sayısı, yardımcı metin |
-| `labelLarge` | 16 / 20 | 700 | Buton metinleri (turuncu zeminde beyaz metin okunaklı kalsın diye kalın) |
-| `labelMedium` | 13 / 16 | 600 | Chip ve sekme filtreleri |
-| `labelSmall` | 12 / 16 | 500 | Zaman bilgisi, etiketler (#tag), kaynak etiketi |
-| `navLabel` | 11 / 14 | 500, seçiliyken 600 | Alt menü yazıları |
+| `displaySmall` | 32 / 40 | 800 | Splash |
+| `headlineMedium` | 28 / 36 | 800 | Home başlığı ("What are we exploring today?"), Login/Register |
+| `headlineSmall` | 24 / 32 | 800 | Sekme başlıkları, editörde not başlığı |
+| `titleLarge` | 20 / 28 | 700 | Açılan ekran başlıkları, AI kartı başlığı, dialog, sheet başlığı |
+| `titleMedium` | 16 / 24 | 600 | Bölüm başlıkları, selamlama satırı, koyu kart başlığı |
+| `titleSmall` | 15 / 22 | 600 | Not kartı başlığı, klasör adı |
+| `bodyLarge` | 16 / 26 | 400 | Not içeriği, sohbet mesajları |
+| `bodyMedium` | 14 / 20 | 400 | Açıklama, input |
+| `bodySmall` | 13 / 18 | 400 | Önizleme, yardımcı metin |
+| `labelLarge` | 16 / 20 | 700 | Butonlar |
+| `labelMedium` | 13 / 16 | 600 | Haplar, tarih satırı |
+| `labelSmall` | 12 / 16 | 500 | Zaman, etiket, rozetler |
+| `navLabel` | 11 / 14 | 500 (seçili 600) | Alt menü |
 
-Kurallar:
-
-- Başlıklar en fazla 2 satır, kart başlıkları 1 satır, önizlemeler 2 satır; taşan metin `…` ile kesilir.
-- Markdown başlıkları: `# H1` → 24/32 700, `## H2` → 20/28 700, `### H3` → 17/24 600; kod blokları 14/22 monospace.
-- Sistem yazı boyutu büyütmesi desteklenir. Sabit yükseklikli alanlar (alt menü gibi) yazıyı küçültür, taşırmaz.
+Markdown: `#` 24/32 800, `##` 20/28 700, `###` 17/24 600; kod 14/22 monospace, zemin `surfaceMuted`.
 
 ---
 
 ## 3. Boşluk, köşe, gölge ve boyutlar
 
-### 3.1 Boşluk ölçeği (`AppSpacing`)
+### 3.1 Boşluk (`AppSpacing`)
 
-| Token | dp | Kullanım |
-|---|---|---|
-| `xxs` | 4 | İkon ile küçük metin arası, başlık ile alt satır arası |
-| `xs` | 8 | Chip'ler arası, ikon ile metin arası |
-| `sm` | 12 | Kartlar arası, kart içi öğeler arası |
-| `md` | 16 | Kart iç boşluğu, form alanları arası |
-| `lg` | 20 | Telefon ekran kenar boşluğu, AI kartı iç boşluğu |
-| `xl` | 24 | Bölümler arası, dialog ve sheet iç boşluğu |
-| `xxl` | 32 | Büyük bölüm ayrımı, tablet/web kenar boşluğu |
-| `xxxl` | 48 | Onboarding ve boş durum üst boşluğu |
-
-Ekran kenar boşluğu: telefon **20**, tablet **24**, web **32**.
-Liste sonu boşluğu: alt menü veya FAB varsa **96**.
+`xxs` 4 · `xs` 8 · `sm` 12 · `md` 16 · `lg` 20 · `xl` 24 · `xxl` 32 · `xxxl` 48.
+Ekran kenarı: telefon 20, tablet 24, web 32. Kartlar arası 12. Bölümler arası 24.
+Sekme listelerinin sonunda **120** boşluk (`navClearance`): içerik yüzen menünün arkasından kayar ama son kart menünün altında kalmaz.
 
 ### 3.2 Köşe yarıçapları (`AppRadius`)
 
 | Token | dp | Kullanım |
 |---|---|---|
-| `sm` | 12 | İkon kutuları, kod blokları, küçük kutular |
-| `md` | 16 | Input'lar, popup menüler, hata kutuları, snackbar (14) |
-| `lg` | 20 | Not, klasör ve istatistik kartları |
-| `xl` | 24 | AI kartı, dialog'lar |
+| `sm` | 12 | İkon kutuları, kod blokları |
+| `md` | 16 | Küçük kartlar (not, klasör, "New folder"), butonlar, input'lar, haftalık şerit |
+| `lg` | 24 | Büyük kartlar (AI kartı, koyu asistan kartı, profil kartı), AI önizleme kutusu, dialog |
 | `sheet` | 28 | Bottom sheet üst köşeleri |
-| `pill` | 999 | Butonlar, chip'ler, arama kutusu |
+| `nav` | 32 | Yüzen alt menü |
+| `pill` | 999 | Haplar, etiketler, arama çubuğu, araç çubuğu, rozetler |
 
 ### 3.3 Gölgeler (`AppShadows`, yalnızca açık tema)
 
 | Token | Değer | Kullanım |
 |---|---|---|
-| `none` | — | Kartlar varsayılan olarak gölgesiz, 1 dp `border` kenarlıklı |
-| `soft` | 0 2 8, `#EF6C00` %6 | Hover'daki kart, sabit başlık |
-| `raised` | 0 4 12, `#EF6C00` %30 | Ortadaki oluştur butonu, FAB |
-| `sheet` | 0 −4 24, `#2A1A12` %8 | Bottom sheet, alt menü |
+| `soft` | 0 4 12, `#18181B` %6 | Arama çubuğu, araç çubuğu |
+| `floating` | 0 8 24, `#18181B` %12 | Yüzen alt menü |
+| `raised` | 0 6 14, `#F26430` %35 | Turuncu + düğmesi |
+
+Kartlar gölgesiz, 1 dp `border` kenarlıklıdır.
 
 ### 3.4 Boyutlar (`AppSizes`)
 
-| Öğe | Değer |
-|---|---|
-| En küçük dokunma alanı | 48 × 48 |
-| İkon | 20 (satır içi), 24 (varsayılan), 36 (klasör) |
-| Ana buton yüksekliği | 52 |
-| İkincil buton yüksekliği | 48 |
-| Input ve arama kutusu yüksekliği | 52 |
-| Filtre chip'i yüksekliği | 36 |
-| Etiket chip'i yüksekliği | 32 |
-| Üst bar yüksekliği | 56 (açılan ekranlar), 64 (sekme ekranları) |
-| Alt menü yüksekliği | 64 + cihazın alt güvenli alanı |
-| Ortadaki oluştur butonu | 48 × 48 daire |
-| Avatar | 36 (üst bar), 80 (profil) |
-| Not kartı ikon kutusu | 40 × 40 |
-| Boş durum dairesi | 88 × 88, ikon 40 |
+Dokunma alanı ≥ 48 · ana buton 52 · ikincil buton 48 · input ve arama 52 · hap ≥ 36 · üst bar 56 (sekmelerde 64) · yüzen menü 68 · + düğmesi 52 · not ikon kutusu 40 · klasör çizim dairesi 64 · araç çubuğu 52.
 
-### 3.5 İkonlar ve hareket
+### 3.5 Desenler ve çizimler
 
-- Material Icons "outlined" seti, 24 dp; seçili sekmede "filled" veya "rounded" karşılığı.
-- İkon rengi: varsayılan `textSecondary`, aktif `primary`, beyaz zeminde dekoratif `secondary`.
-- Geçişler: ekranlar arası platform varsayılanı; sheet 250 ms; chip, kart ve seçim değişimi 150 ms `easeOut`.
-- "Reduce motion" açıkken dekoratif animasyonlar kapatılır.
+- **Taralı desen** (`StripedPainter`): 45° çizgiler, kalınlık 6, aralık 6. AI çalışırken hareket eden ilerleme çubuğunda (`StripedProgressBar`, `primary` çizgi, `primaryLight` zemin) ve Statistics grafiklerinde kullanılır. "Reduce motion" açıkken çubuk durur.
+- **Kesikli kenarlık** (`DashedBorderPainter`): 1.5 dp, 6 çizgi / 5 boşluk; "New folder" kartında.
+- **Editoryal çizimler:** Home'daki AI kartında üst üste notlar ve kıvılcım; klasör kartlarında daire içinde klasör adına uygun ikon (kod, okul, ampul, bilim, iş, kitap, seyahat, kalp). Gerçek illüstrasyon dosyaları geldiğinde bu yerlere konur.
 
 ---
 
 ## 4. Bileşenler
 
-Her bileşen `shared/widgets` altında tek dosyadır ve semantic label taşır.
-
 ### 4.1 Butonlar
 
 | Bileşen | Görünüm |
 |---|---|
-| `QelvoriPrimaryButton` | `FilledButton`, yükseklik 52, kapsül, yatay boşluk 24, `labelLarge`; ikonlu sürümde ikon 20, ikon–metin arası 8; durumlar §1.2 |
-| `QelvoriOutlinedButton` | `OutlinedButton`, yükseklik 48, kapsül, 1 dp `border` kenarlık, metin `primary` |
-| `QelvoriTextButton` | `TextButton`, metin `primary`, `labelLarge` |
-| Yıkıcı buton | `FilledButton`, zemin `error`, metin beyaz; yalnızca onay dialog'larında |
-| İkon buton | 48 × 48 dokunma alanı, ikon 24, tooltip zorunlu |
+| Ana buton (`FilledButton`) | Yükseklik 52, köşe 16, `primary`, metin `labelLarge` |
+| Antrasit buton | Ana butonla aynı ölçü, zemin `inverseSurface`, metin `onInverseSurface` (AI'da Replace) |
+| İkincil (`OutlinedButton`) | Yükseklik 48, köşe 16, 1 dp `border`, metin `primaryText` |
+| Metin buton | `primaryText`, `labelLarge` |
+| İkon buton | 48 × 48, tooltip zorunlu |
 
-### 4.2 Giriş alanları
+### 4.2 Hap (`QelvoriPill`)
 
-- `QelvoriTextField`: yükseklik 52, zemin `surface`, 1 dp `border` kenarlık, köşe 16, iç boşluk 16 × 14.
-  Odakta 1.5 dp `primary`, hatada 1.5 dp `error` ve altında `bodySmall` `error` metin. Etiket `bodyMedium` `textSecondary`.
-- Şifre alanı: sağda göster/gizle ikon butonu (tooltip "Show password" / "Hide password").
-- `QelvoriSearchField` (arama kutusu): yükseklik 52, kapsül, zemin `surface`, 1 dp `border`, solda 20 dp arama ikonu (`textSecondary`), ipucu `bodyMedium` `textSecondary`.
-  Ana sayfada dokununca Search ekranını açar; Search ekranında gerçek input'tur.
+Tam yuvarlak, en az 36 yükseklik, yatay 16 iç boşluk, `labelMedium`, isteğe bağlı 18 dp ikon.
+Seçili: `primary` zemin, `onPrimary` metin. Seçili değil: `primaryLight` zemin, `onPrimaryLight` metin.
+Kullanım: Home filtreleri, AI işlemleri, etiketler, "New tag".
 
-### 4.3 Chip'ler
+### 4.3 Arama çubuğu
 
-- **Filtre chip'i** (All / Folders / Tags): yükseklik 36, kapsül, yatay boşluk 16, `labelMedium`.
-  Seçili: zemin `primary`, metin beyaz, onay işareti yok. Seçili değil: zemin `surface`, 1 dp `border`, metin `textPrimary`.
-- **Etiket chip'i**: yükseklik 32, kapsül, zemin `primaryLight`, metin `onPrimaryLight` `labelMedium`, biçim `#etiket`.
-- **Klasör chip'i** (editörde): yükseklik 32, kapsül, zemin `surface`, 1 dp `border`, solda 18 dp klasör ikonu.
+Yükseklik ~52, tam yuvarlak, `surface` zemin, açık temada `soft` gölge (koyu temada kenarlık), solda 22 dp arama ikonu.
+Dokununca Search ekranı açılır. Sonuçlarda eşleşen kelimeler `primaryLight` zemin + `primaryText` 800 ağırlıkla vurgulanır.
 
 ### 4.4 Kartlar
 
-Ortak: zemin `surface`, köşe 20, 1 dp `border`, gölge yok (hover'da `soft`), basınca ripple.
+**Not kartı:** köşe 16, 1 dp kenarlık, iç boşluk 14/12; solda 40 dp `primaryLight` kutu içinde `primaryText` belge ikonu; başlık `titleSmall`, önizleme 2 satır, zaman ve etiketler; sağda yıldız ve ⋮ (Archive / Move to trash). Sola kaydırınca çöp kutusu + "Undo".
 
-**Not kartı — `QelvoriNoteCard`**
+**Klasör kartı:** köşe 16, grid'de en-boy oranı 0.95. Ortada 64 dp daire (klasör rengi %14) içinde 30 dp ikon, altında ad (`titleSmall`, ortalı) ve `primaryLight` not sayısı hapı ("3 notes"). Sağ üstte ⋯ (Rename / Delete).
 
-```
-Card (radius 20, border 1)
-└─ InkWell
-   └─ Padding (left 14, top 12, right 4, bottom 12)
-      └─ Row (crossAxis: start)
-         ├─ IconTile 40×40, radius 12, zemin primaryLight, ikon description_outlined 20 primary
-         ├─ SizedBox(width: 12)
-         ├─ Expanded → Column
-         │  ├─ Text(title)    titleSmall, 1 satır
-         │  ├─ SizedBox(4)
-         │  ├─ Text(preview)  bodySmall textSecondary, 2 satır (boşsa gizli)
-         │  ├─ SizedBox(4)
-         │  └─ Text(meta)     labelSmall textSecondary: "2 h ago  #java  #security"
-         ├─ IconButton(star)  48×48; dolu: favorite rengi, boş: textSecondary
-         └─ PopupMenuButton(more_vert) → Archive / Unarchive, Move to trash
-```
+**"New folder" kartı:** grid'in ilk kartı; `inverseSurface` zemin, %60 opak `onInverseSurface` kesikli kenarlık, ortada 52 dp turuncu daire içinde +, altında "New folder".
 
-En az yükseklik 76. Kartlar arası 12. Sola kaydırma: zemin `errorLight`, sağda çöp ikonu; çöp kutusuna taşır ve "Undo" sunar.
+**AI kartı (Home):** köşe 24, AI gradient'i, iç boşluk 20; başlık "Your knowledge is growing" (`titleLarge` 800), açıklama, antrasit "Open latest note" hapı; sağda 96 dp not çizimi. Dokununca son not açılır.
 
-**Klasör kartı — `QelvoriFolderCard`**
+**Asistan kartı (Home):** köşe 24, `inverseSurface`, 44 dp turuncu daire ikon, "Ask your AI assistant", örnek soru, "Soon" rozeti. "My Knowledge" asistanı hazır olunca açılır.
+
+**İstatistik kartı:** köşe 16, `surface`, 36 dp `primaryLight` ikon kutusu, değer `headlineSmall` 800, etiket `bodySmall`.
+
+### 4.5 Yüzen alt menü
 
 ```
-Card (radius 20, border 1), grid'de en-boy oranı 1.45
-└─ InkWell → Padding (14, 12, 4, 12) → Column
-   ├─ Row
-   │  ├─ Icon folder_rounded 36, klasör rengi
-   │  ├─ Spacer
-   │  └─ PopupMenuButton(more_horiz) → Rename, Delete
-   ├─ Spacer
-   ├─ Text(name)       titleSmall, 1 satır
-   └─ Text("4 notes")  bodySmall textSecondary
+Scaffold(extendBody: true)
+└─ bottomNavigationBar: SafeArea(minimum: 16, 0, 16, 12)
+   └─ Container(height 68, radius 32, zemin surface, gölge floating / koyuda kenarlık)
+      └─ Row
+         ├─ Home       home_outlined / home_rounded
+         ├─ Knowledge  folder_open_outlined / folder_rounded
+         ├─ + düğmesi  daire 52, primary, add_rounded 28, gölge raised, tooltip "New note"
+         ├─ Favorites  star_outline_rounded / star_rounded
+         └─ Profile    person_outline_rounded / person_rounded
 ```
 
-"New folder" kartı: zemin `primaryLight` %50, 1 dp `primary` %30 kenarlık, ortada `create_new_folder_outlined` 30 dp ve "New folder" (`labelLarge` `primary`).
+Seçili sekme: dolu ikon ve `primaryText` renkli 600 yazı; diğerleri `textSecondary`. Büyük sistem yazısında içerik küçülür, taşmaz.
 
-**AI kartı — `QelvoriAiCard`**
+### 4.6 Üst bar
 
-```
-Material (radius 24, AI gradient 135°)
-└─ InkWell → Padding(20) → Row
-   ├─ Expanded → Column
-   │  ├─ Row: Icon auto_awesome 22 beyaz, 8, Text("Ask your AI assistant") titleMedium beyaz
-   │  ├─ SizedBox(10)
-   │  ├─ Text('"What do I know about Spring Boot?"')  bodySmall beyaz %85
-   │  └─ Text("Answers come from your own notes.")    bodySmall beyaz %70
-   ├─ SizedBox(12)
-   └─ Circle 40, beyaz %20, Icon arrow_forward beyaz
-```
+Zemin `background`, gölgesiz, başlık sola hizalı. Sekmelerde yükseklik 64 ve `headlineSmall`; açılan ekranlarda 56 ve `titleLarge`.
 
-Özellik hazır değilse kart görünür kalır; dokununca "Coming next" bilgisi verir.
+### 4.7 Sheet, dialog, snackbar, rozet
 
-**İstatistik kartı — `QelvoriStatCard`**
-
-```
-Card (radius 20, border 1) → Padding(16) → Column (crossAxis: start)
-├─ IconTile 36×36, radius 12, zemin primaryLight, ikon 20 primary
-├─ SizedBox(12)
-├─ Text(value)  headlineSmall 700 primaryDark (ör. "67")
-└─ Text(label)  bodySmall textSecondary (ör. "Notes")
-```
-
-Grid'de 2 kolon (telefon), 4 kolon (tablet/web), aralık 12. Yalnızca backend'in gerçekten sağladığı sayılar gösterilir; uydurma grafik yoktur.
-
-### 4.5 Alt menü — `QelvoriBottomNavigation`
-
-```
-DecoratedBox (zemin surface, üst kenarlık 1 dp border)
-└─ SafeArea(top: false) → SizedBox(height: 64) → Row
-   ├─ NavItem Home       home_outlined / home_rounded
-   ├─ NavItem Knowledge  library_books_outlined / library_books
-   ├─ CreateButton       daire 48, zemin primary, ikon add 24 beyaz, gölge raised, tooltip "New note"
-   ├─ NavItem Favorites  star_outline_rounded / star_rounded
-   └─ NavItem Profile    person_outline / person
-```
-
-NavItem: her biri `Expanded`, ikon 24 + 2 + yazı 11 sp. Seçili: ikon dolu, `primary`, yazı 600. Seçili değil: `textSecondary`.
-Semantics: `button: true`, `selected` durumu, etiket sekme adı. Seçili sekmeye tekrar dokunmak o sekmenin başına döner.
-
-### 4.6 Üst bar — `QelvoriAppBar`
-
-- Zemin `background`, gölge ve renk geçişi yok, başlık sola hizalı.
-- **Sekme ekranları:** yükseklik 64, başlık `headlineSmall`.
-- **Açılan ekranlar:** yükseklik 56, solda geri butonu, başlık `titleLarge`, sağda en fazla 3 ikon buton ve bir "more" menüsü.
-
-### 4.7 Sheet, dialog ve snackbar
-
-- **Bottom sheet:** zemin `surface`, üst köşeler 28, tutamaç 32 × 4 (`border` rengi, üstten 12), iç boşluk 24 (üst 0), en fazla ekranın %80'i.
-- **Dialog:** zemin `surface`, köşe 24, iç boşluk 24, başlık `titleLarge`, içerik `bodyMedium`, butonlar sağda (İptal metin buton, onay dolu buton).
-- **Snackbar:** floating, köşe 14, zemin `snackbar`, kenar boşluğu 16; "Undo" aksiyonu varsa 4 sn sonra kendiliğinden kapanır.
+- **Bottom sheet:** `surface`, üst köşe 28, tutamaç 32 × 4.
+- **Dialog:** köşe 24.
+- **Snackbar:** floating, köşe 14, `snackbar` zemin; "Undo" varsa 4 sn sonra kapanır.
+- **AI hakkı rozeti** (`AiUsageBadge`): kapsül, `inverseSurface` zemin, ⚡ ikon, "47 / 50 left"; 5 ve altında `errorLight` zemin + `error` metin. Değer `GET /api/v1/ai/usage`'dan gelir, her AI isteğinden sonra yenilenir.
 
 ### 4.8 Durum ekranları
 
-| Bileşen | Yapı |
-|---|---|
-| `QelvoriLoadingView` | Ortada 32 dp `CircularProgressIndicator` (`primary`). Liste içi yüklemede 3 adet iskelet kart (`surfaceMuted`, köşe 20, yükseklik 76) |
-| `QelvoriEmptyState` | Üstte 100 dp boşluk, 88 dp `primaryLight` daire içinde 40 dp `primary` ikon, 20, başlık `titleMedium`, 4, açıklama `bodyMedium` `textSecondary`, isteğe bağlı 16 + ana buton. Kaydırılabilir (çekerek yenileme çalışsın) |
-| `QelvoriErrorState` | Ortada mesaj `bodyMedium`, 16, "Try again" ikincil butonu |
-| Satır içi hata | `errorLight` zeminli kutu, köşe 16, iç boşluk 12, metin `error` |
+Yükleme: 32 dp `primary` spinner. Boş durum: 88 dp `primaryLight` daire, 40 dp ikon, başlık, açıklama, isteğe bağlı buton. Hata: mesaj + "Try again".
 
 ---
-
 ## 5. Ekranlar
 
 Her ekran için yükleme, veri, boş durum, hata ve bağlantı yok durumları tasarlanır.
@@ -355,45 +251,14 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 
 ### 5.1 Splash
 
-**Amaç:** Marka ve oturum kontrolü (en fazla ~1 sn; uzun ağ isteği bekletilmez).
-
-```
-Scaffold (zemin: dikey gradient #FFFAF5 → #FFF0E0, altta accentSoft dalga)
-└─ Center → Column (mainAxisSize: min)
-   ├─ Logo 96×96 (Q + yıldız, primary)
-   ├─ SizedBox(16)
-   ├─ Text("QELVORI")  displaySmall primary, harf aralığı 2
-   ├─ SizedBox(8)
-   ├─ Text("Your knowledge, always with you.")  bodyMedium textSecondary
-   ├─ SizedBox(32)
-   └─ CircularProgressIndicator 24, strokeWidth 2
-```
-
-Yönlendirme: oturum varsa Home, onboarding görülmediyse Onboarding, değilse Login.
+Kırık beyaz (koyuda kömür) zemin; ortada QELVORİ logosu (turuncu), `displaySmall` "QELVORI", altında "Your knowledge, always with you." ve 24 dp spinner.
+Oturum varsa Home, onboarding görülmediyse Onboarding, değilse Login.
 
 ### 5.2 Onboarding
 
-```
-Scaffold (zemin background)
-└─ SafeArea → Column
-   ├─ Align(right) → TextButton("Skip")
-   ├─ Expanded → PageView (3 sayfa)
-   │  └─ Padding(h 24) → Column (center)
-   │     ├─ İllüstrasyon 220×220 (accentSoft + primary)
-   │     ├─ SizedBox(32)
-   │     ├─ Text(title)  headlineMedium, ortalı
-   │     ├─ SizedBox(12)
-   │     └─ Text(body)   bodyMedium textSecondary, ortalı, en fazla 3 satır
-   ├─ PageIndicator: 3 nokta 8 dp, seçili 24×8 kapsül primary, diğerleri border; aralık 8
-   ├─ SizedBox(32)
-   ├─ Padding(h 24) → QelvoriPrimaryButton("Get started" → Register), tam genişlik
-   ├─ SizedBox(8)
-   └─ TextButton("Sign in" → Login), sonra 24 boşluk
-```
-
-Sayfalar: 1) "Collect your knowledge" — notes, ideas and research in one place.
-2) "Organize and discover" — Markdown, folders, tags and search. 3) "Grow it with AI" — summarize, explain and rewrite your notes.
-Görüldü bilgisi `shared_preferences`'ta tutulur.
+Üç kaydırmalı sayfa, her birinde 220 dp editoryal çizim, `headlineMedium` başlık ve kısa açıklama; "Write → Archive → Grow with AI" döngüsü:
+1) "Write it down" — notes, ideas and research in one place. 2) "Keep it organized" — folders, tags and search. 3) "Grow it with AI" — summarize, explain and rewrite.
+Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Get started" ve metin buton "Sign in".
 
 ### 5.3 Login / Register
 
@@ -429,43 +294,33 @@ Google ve "Forgot password" backend hazır olana kadar gösterilmez.
 ### 5.4 Home
 
 ```
-Scaffold (zemin background) + QelvoriBottomNavigation
-└─ SafeArea → RefreshIndicator → ListView(padding 20, 12, 20, 32)
-   ├─ Row: Text("QELVORI") titleLarge 800 primary harf aralığı 1.5 · Spacer · Avatar 36 (Profile'a gider)
-   ├─ SizedBox(24)
-   ├─ Text("Good morning, Ceyda 👋")  headlineSmall
-   ├─ SizedBox(4)
-   ├─ Text("Ready to explore today's knowledge?")  bodyMedium textSecondary
-   ├─ SizedBox(20)
-   ├─ QelvoriSearchField("Search notes...")
-   ├─ SizedBox(20)
-   ├─ QelvoriAiCard
-   ├─ SizedBox(28)
-   ├─ Row: Text("Recent notes") titleMedium · Spacer · TextButton("See all →")
-   ├─ SizedBox(8)
-   └─ En fazla 5 × QelvoriNoteCard, aralık 12
+Scaffold → SafeArea(bottom: false) → RefreshIndicator → ListView(padding 20, 12, 20, 120)
+├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · avatar 40 (antrasit, Profile'a gider)
+├─ 12 · "Good afternoon, Ceyda 👋" (titleMedium textSecondary)
+├─ 4  · "What are we exploring today?" (headlineMedium 800)
+├─ 20 · Arama çubuğu
+├─ 20 · Haftalık şerit: son 7 gün; not yazılan günler dolu turuncu daire (34 dp), bugün turuncu halka
+├─ 20 · AI kartı (turuncu)
+├─ 12 · Asistan kartı (antrasit)
+├─ 24 · "Recent notes" + "See all →"
+├─ 8  · Yatay haplar: All · Recently edited (son 7 gün) · Favorites
+└─ 12 · En fazla 5 not kartı, aralık 12
 ```
 
-Selamlama: 05–11 "Good morning", 12–17 "Good afternoon", diğer saatler "Good evening".
-Boş durum: "Recent notes" altında kart: ikon 40, "No notes yet", açıklama, "Write a note" butonu.
-İleride (gerçek veri hazır olunca): favori klasörler yatay listesi (kart 140×100).
+"AI processed" filtresi, sunucu bu bilgiyi kaydetmeye başladığında eklenecek.
 
 ### 5.5 My Knowledge
 
 ```
-Scaffold + QelvoriBottomNavigation
-├─ AppBar(sekme): "My Knowledge" · IconButton(tune, "Archive and trash") → Archive, Trash
+Scaffold
+├─ AppBar(64): "My Knowledge" · tune ikonu → Archive, Trash
 └─ RefreshIndicator → CustomScrollView
-   ├─ Padding(16): QelvoriSearchField("Search...") · 16 · Wrap(filtre chip'leri: All, Folders, Tags; aralık 8) · 16
-   ├─ All / Folders: SliverGrid(maxCrossAxisExtent 220, aralık 12, oran 1.45)
-   │  └─ QelvoriFolderCard × n + "New folder" kartı
-   ├─ Tags: Wrap(aralık 8) → etiket chip'leri "#redis · 3" (dokun: aç, more: Rename/Delete) + ActionChip("New tag")
-   ├─ All: Text("All notes (67)") titleMedium, üst 24 alt 10
-   └─ All: SliverList → QelvoriNoteCard, aralık 12, alt boşluk 32
+   ├─ Arama çubuğu (padding 20)
+   ├─ 2 sütunlu bento grid (maxCrossAxisExtent 240, aralık 12, oran 0.95):
+   │  "New folder" kartı (ilk) · klasör kartları
+   ├─ "Tags" başlığı · yatay kaydırılan etiket hapları "#redis · 3" (dokun: aç, ⋯: Rename/Delete) · "New tag" hapı
+   └─ "All notes (67)" · not kartları · alt boşluk 120
 ```
-
-Not sayıları istemcide yüklenen notlardan hesaplanır; sayfalama eklendiğinde backend'den alınır.
-Klasör silme dialog'u: "The notes in this folder are kept; they just will not be in a folder any more."
 
 ### 5.6 Folder, Tag, Favorites, Archive listeleri
 
@@ -483,57 +338,50 @@ Bu ekranlarda yeni not, o klasöre girer veya o etiketi alır.
 ### 5.7 Markdown not editörü
 
 ```
-PopScope (çıkarken kaydeder; kaydedilemediyse "Leave without saving?" sorar)
-└─ Scaffold (zemin surface)
-   ├─ AppBar(56)
-   │  ├─ leading: Geri
-   │  ├─ title: kayıt durumu — "Saving…" / "Saved" (bodySmall textSecondary) / "Couldn't save · Retry" (error)
-   │  └─ actions: AI (auto_awesome) · Favori yıldızı · Preview/Edit · More (Archive, Move to trash)
-   └─ SafeArea → Column
-      ├─ Expanded → Padding(h 20) → Column
-      │  ├─ TextField(title)  headlineSmall, kenarlıksız, ipucu "Title", en fazla 200 karakter
-      │  ├─ Wrap(aralık 8): klasör chip'i · etiket chip'leri · "Add tags" / "Edit tags" chip'i → organize sheet
-      │  ├─ Divider
-      │  ├─ [Markdown araç çubuğu, yükseklik 44: H1 H2 H3 · B I S · • 1. · " · <> · link · —]
-      │  └─ Expanded: TextField(content, bodyLarge 16/26) veya MarkdownWidget(preview)
-      └─ AI paneli (klavye açıkken gizli; AI butonu üst barda kalır)
-         └─ Container(zemin background, üst kenarlık, padding 16, 12)
-            ├─ Card → Row: Summarize · Rewrite · Explain · More (ikon 24 primary + labelSmall, eşit genişlik)
-            ├─ SizedBox(12)
-            └─ QelvoriPrimaryButton("Edit with AI", auto_awesome)
+Scaffold (zemin surface)
+├─ AppBar(56)
+│  ├─ Geri
+│  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Archive, Move to trash)
+└─ SafeArea → Column
+   ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
+   ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
+   ├─ İçerik (bodyLarge 16/26) veya Markdown önizleme
+   └─ Alt alan:
+      ├─ Yazarken: yüzen Markdown araç çubuğu (kapsül, yükseklik 52, kenarlık + soft gölge)
+      │  # · B · I · liste · kod (yatay kaydırılır) · turuncu "AI" hap düğmesi
+      │  (TextFieldTapRegion: dokunmak seçimi ve klavyeyi kapatmaz)
+      └─ Yazmıyorken: AI paneli — primaryLight kutuda Summarize · Rewrite · Explain · More, altında "Edit with AI"
 ```
 
-Organize sheet: "Folder" başlığı + ChoiceChip'ler ("No folder", klasörler, "+ New folder"); "Tags" başlığı + FilterChip'ler, "+ New tag"; sağ altta "Done".
-Seçili metin yoksa ve işlem metni değiştiriyorsa "Apply to entire note?" onayı istenir.
+Biçimlendirme kuralları: kalın/italik seçimi `**`/`*` ile sarar, seçim yoksa "text" yer tutucusunu seçili ekler; başlık ve liste satır başına eklenir, tekrar basınca kaldırılır; kod tek satırda `` ` ``, çok satırda ``` bloğu.
 
-### 5.8 AI işlem menüsü (`QelvoriAiActionSheet`)
+### 5.8 AI işlem menüsü
 
 ```
 BottomSheet
-├─ Row: auto_awesome primary · "AI" titleMedium · Spacer · "On the selected text" / "On the whole note" (bodySmall)
-└─ Gruplar (aralarında Divider):
-   ├─ Summarize · Short summary · Main idea · Bullet points
-   ├─ Rewrite · Make more professional · Simplify
-   ├─ Expand · Continue writing · Explain
-   └─ Ask AI
-   Her öğe: ListTile (ikon 24, titleSmall yerine bodyLarge), yükseklik 56
+├─ Row: ✨ "AI" (titleLarge) · Spacer · AI hakkı rozeti
+├─ "On the selected text" / "On the whole note"
+└─ Üç bölüm, her biri küçük başlık + yatay kaydırılan haplar (ikonlu):
+   ├─ Summary:  Summarize · Short summary · Main idea · Bullet points
+   ├─ Edit:     Rewrite · Make more professional · Simplify
+   └─ Generate: Expand · Continue writing · Explain · Ask AI
 ```
 
-### 5.9 AI sonuç önizleme (`QelvoriAiResultPreview`)
+### 5.9 AI sonuç önizleme
 
 ```
 BottomSheet (en fazla %80)
-├─ Row: auto_awesome 20 primary · işlem adı titleMedium
-├─ SizedBox(16)
-├─ Yükleniyor: 48 dp boşlukla ortada spinner
-├─ Hata: satır içi hata kutusu ("AI couldn't complete this request." + mesaj) · 16 · "Try again"
+├─ Row: ✨ işlem adı (titleLarge) · AI hakkı rozeti
+├─ Yükleniyor: taralı, hareketli ilerleme çubuğu + "Thinking…"
+├─ Hata: hata kutusu + "Try again"
 └─ Sonuç:
-   ├─ Container(zemin surfaceMuted, köşe 12, padding h 16) → MarkdownWidget
-   ├─ SizedBox(16)
-   └─ Wrap(sağa hizalı, aralık 8): Cancel · Regenerate · Copy · Replace (değiştirebiliyorsa) · Insert (dolu buton)
+   ├─ primaryLight zeminli, %35 turuncu kenarlıklı, köşe 24 kutu içinde Markdown
+   ├─ Row: Replace (antrasit, değiştirebiliyorsa) · Insert (turuncu ana buton)
+   └─ Copy · Regenerate · Cancel (metin butonlar)
 ```
 
-Replace yalnızca seçili metnin (seçim yoksa tüm notun) yerine geçer; Insert sonucu seçimin ya da notun sonuna ayrı paragraf olarak ekler.
+AI notu kendisi değiştirmez; kullanıcı Insert ya da Replace'e basana kadar not aynı kalır.
 
 ### 5.10 AI Assistant (sohbet)
 
@@ -551,7 +399,7 @@ Scaffold
 │  │                    köşeler 20 (sağ alt 6), iç boşluk 14 × 10
 │  └─ AI cevabı: solda, zemin surface + border, köşeler 20 (sol alt 6), MarkdownWidget
 │     ├─ "Sources" başlığı labelSmall textSecondary
-│     ├─ Kaynak not kartları: yatay liste, kart 200×64, ikon + not başlığı, dokununca notu açar
+│     ├─ Kaynak hapları (Source pills): yatay liste, belge ikonu + not başlığı, primaryLight zemin, dokununca notu açar
 │     ├─ (V2.5) Web kaynakları ayrı grupta, link ikonu ile
 │     └─ Aksiyonlar: Copy · Save as note · Try again (ikon buton 40)
 └─ Giriş çubuğu: SafeArea → Row(padding 12)
@@ -573,7 +421,7 @@ Scaffold
    ├─ Sonuç yok: 'No notes match "kafka".'
    └─ Sonuçlar: ListView, her sonuç ListTile
       ├─ title: not başlığı titleSmall
-      ├─ subtitle: snippet bodySmall, eşleşen kelimeler 700 + zemin primaryLight
+      ├─ subtitle: snippet bodySmall, eşleşen kelimeler 800 + `primaryText` + zemin `primaryLight`
       └─ trailing: arşivdeyse archive ikonu (tooltip "Archived")
 ```
 
@@ -587,20 +435,15 @@ Her öğe: başlık, "Deleted 2 h ago", Restore ve "Delete for good" ikon butonl
 ### 5.13 Profile ve Settings
 
 ```
-Scaffold + QelvoriBottomNavigation
-├─ AppBar(sekme): "Profile"
-└─ ListView(padding 20)
-   ├─ Avatar 80 (baş harf, zemin primary) · 12 · ad titleLarge · e-posta bodyMedium textSecondary
-   ├─ SizedBox(28)
-   ├─ Card (radius 20) — ListTile'lar (ikon 24, başlık bodyLarge, sağda chevron), aralarında Divider:
-   │  Statistics · Archive · Trash
-   ├─ SizedBox(16)
-   ├─ Card — Settings: Appearance (System / Light / Dark) · AI preferences · Notifications · Security · About
-   ├─ SizedBox(28)
-   └─ QelvoriOutlinedButton("Sign out", logout ikonu)
+Scaffold
+├─ AppBar(64): "Profile"
+└─ ListView(padding 20, 4, 20, 120)
+   ├─ Profil kartı: inverseSurface, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge) · e-posta
+   ├─ 28 · Card: Archive · Trash ("30 days" hapı) 
+   ├─ 16 · Card: Appearance — System / Light / Dark segment
+   ├─ (İleride) Statistics · AI preferences · Notifications · Security · About
+   └─ 28 · "Sign out" ikincil buton
 ```
-
-Henüz çalışmayan ayarlar gösterilmez. API anahtarı gibi teknik ayarlar profilde yer almaz.
 
 ### 5.14 Statistics
 
@@ -608,12 +451,12 @@ Henüz çalışmayan ayarlar gösterilmez. API anahtarı gibi teknik ayarlar pro
 Scaffold
 ├─ AppBar: Geri · "Statistics"
 └─ ListView(padding 20)
-   ├─ GridView(2 kolon, aralık 12, oran 1.3): QelvoriStatCard × 4
-   │  Notes · Folders · Favorites · Created this week
-   └─ (İleride) Klasörlere göre dağılım: halka grafik 160 dp, ortada toplam; açıklama listesi
+   ├─ 2 sütun istatistik kartları: Notes · Folders · Favorites · Created this week
+   ├─ Haftalık bar grafiği: gün başına yazılan not; barlar köşe 12, taralı turuncu desen, bugünkü bar dolu turuncu
+   └─ Isı haritası: ay/yıl takvimi, hücre 14 dp köşe 4; not sayısına göre primaryLight → primary tonları
 ```
 
-Yalnızca backend'den doğrulanabilen sayılar gösterilir.
+Yalnızca gerçek veriden hesaplanan sayılar gösterilir.
 
 ---
 
@@ -650,9 +493,14 @@ Kurallar:
 
 | Alan | Durum |
 |---|---|
-| Renk tokenları (açık ve koyu), tipografi (Inter), spacing, radius, gölge ve boyut tokenları | Uygulandı (`core/theme`) |
-| Koyu tema ve Profile > Appearance (System / Light / Dark) | Uygulandı |
-| Home, My Knowledge, listeler, editör, AI menüsü ve önizleme, Search, Trash, Profile | Var, tokenları kullanıyor |
-| Splash, Onboarding, şifre tekrarı, Statistics, Settings, Markdown araç çubuğu | Yapılacak |
-| AI Assistant sohbet ekranı | "My Knowledge" (RAG) ile birlikte yapılacak |
+| Renk, tipografi (Plus Jakarta Sans), boşluk, köşe, gölge tokenları; açık ve koyu tema | Uygulandı |
+| Yüzen alt menü, haplar, arama çubuğu, taralı ilerleme çubuğu, kesikli kenarlık | Uygulandı |
+| Home (tarih, haftalık şerit, AI kartı, asistan kartı, filtreler) | Uygulandı |
+| My Knowledge (bento grid, "New folder", klasör çizimleri, etiket hapları) | Uygulandı |
+| Editör (kayıt durumu, segment anahtar, Markdown araç çubuğu, AI paneli) | Uygulandı |
+| AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
+| Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
+| Splash, Onboarding, Statistics, şifre tekrarı | Yapılacak |
+| AI Assistant sohbeti ve kaynak hapları | "My Knowledge" (RAG) ile birlikte yapılacak |
 | Tablet ve web yerleşimleri | Yapılacak |
+| Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

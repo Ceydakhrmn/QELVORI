@@ -93,35 +93,28 @@ bu özelliği eklemeyi kolaylaştırmalıdır.
 > yapısı, responsive yerleşim ve koyu tema `docs/DESIGN_SYSTEM.md`
 > dosyasındadır. Bu bölüm özettir; çelişki olursa `DESIGN_SYSTEM.md` geçerlidir.
 
-Referans alınan tasarım dili: açık şeftali/beyaz zemin, turuncu ana renk ve tonları,
-yuvarlatılmış kartlar, yumuşak gölgeler, sade çizgisel ikonlar ve
-kontrollü gradient kullanımı.
+Referans alınan tasarım dili: sıcak mercan-turuncu vurgular, antrasit yüksek
+kontrast kartlar, kırık beyaz zemin, geniş köşe yuvarlatmaları, yüzen alt menü,
+editoryal çizimler ve sade, nefes alan yerleşim.
 
-Tasarım, paylaşılan QELVORİ mobil ekran konseptinin yerleşimine dayanır; konseptteki
-mor renkler yerine turuncu ve tonları kullanılır. Görseldeki
-metinler ve örnek veriler gerçek ürün içeriği değil, tasarım örneğidir.
 Konseptteki Türkçe metinler uygulamada İngilizce karşılıklarıyla kullanılır
 (ör. "Bilgilerim" → "My Knowledge", "Son Notların" → "Recent notes").
 
 ## 2.1 Renk paleti
 
-Başlangıç renk tokenları aşağıdaki gibi tanımlanır. Uygulama
-geliştirilirken kontrast testleriyle son değerleri doğrulanmalıdır.
+Özet; bütün tokenlar, koyu tema ve kontrast oranları `docs/DESIGN_SYSTEM.md` §1'dedir.
 
-  Token             Önerilen renk   Kullanım
-  ----------------- --------------- ----------------------------------------------
-  `primary`         `#EF6C00`       Ana buton, seçili navigasyon, önemli aksiyon
-  `primaryDark`     `#8A3B00`       Koyu turuncu alanlar, vurgu
-  `primaryLight`    `#FFF0E0`       Seçili chip, açık turuncu yüzey
-  `accentSoft`      `#FFD8B0`       Dekoratif alanlar, grafikler
-  `background`      `#FFFAF5`       Ana sayfa zemini
-  `surface`         `#FFFFFF`       Kartlar, dialog ve paneller
-  `textPrimary`     `#2A1A12`       Ana metin
-  `textSecondary`   `#7A6558`       Yardımcı metin
-  `border`          `#F6E3D2`       Kart ve input sınırları
-  `success`         `#23865B`       Başarılı durum
-  `warning`         `#B7791F`       Uyarı
-  `error`           `#C43D55`       Hata
+  Token              Açık tema   Koyu tema   Kullanım
+  ------------------ ----------- ----------- ------------------------------------------
+  `background`       `#F7F7F7`   `#121214`   Ekran zemini
+  `surface`          `#FFFFFF`   `#1E1E22`   Kartlar, sheet, dialog
+  `primaryLight`     `#FCE6DB`   `#2E1D17`   Yumuşak vurgu: haplar, AI önizleme kutusu
+  `primary`          `#F26430`   `#FF703D`   Ana buton, + düğmesi, aktif öğeler
+  `primaryText`      `#B8431A`   `#FF703D`   Açık zeminde turuncu metin
+  `inverseSurface`   `#1C1C1E`   `#F7F7F7`   Antrasit yüksek kontrast kartlar
+  `textPrimary`      `#18181B`   `#F4F4F5`   Ana metin
+  `textSecondary`    `#71717A`   `#A1A1AA`   Yardımcı metin
+  `error`            `#C43D55`   `#F08A9C`   Hata
 
 Renkler doğrudan widget'lara dağınık biçimde yazılmamalıdır. `AppColors`
 veya `ColorScheme` üzerinden yönetilmelidir.
@@ -134,8 +127,7 @@ veya `ColorScheme` üzerinden yönetilmelidir.
 -   Not içeriği: uzun okumaya uygun satır aralığı.
 -   Markdown başlıkları uygulama tipografi hiyerarşisine bağlanmalıdır.
 
-Önerilen font: lisans ve Türkçe karakter desteği kontrol edilerek Inter
-veya benzeri sade bir sans-serif font.
+Font: Plus Jakarta Sans (OFL lisanslı, Türkçe karakter destekli), uygulamaya gömülü.
 
 ## 2.3 Şekil, boşluk ve gölge
 

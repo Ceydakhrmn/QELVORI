@@ -16,17 +16,29 @@ abstract final class AppSpacing {
 
   /// Room at the end of a list so the last card is not hidden behind a button.
   static const double listEnd = 96;
+
+  /// Room at the end of a tab's list so the last card clears the floating bottom bar.
+  static const double navClearance = 120;
 }
 
 /// Corner radii (§3.2).
 abstract final class AppRadius {
+  /// Icon tiles and code blocks.
   static const double sm = 12;
+
+  /// Small cards, folder cards, buttons and inputs.
   static const double md = 16;
-  static const double lg = 20;
-  static const double xl = 24;
+
+  /// Large cards and the AI preview.
+  static const double lg = 24;
   static const double sheet = 28;
 
-  static const card = BorderRadius.all(Radius.circular(lg));
+  /// The floating bottom bar.
+  static const double nav = 32;
+  static const double pill = 999;
+
+  static const card = BorderRadius.all(Radius.circular(md));
+  static const largeCard = BorderRadius.all(Radius.circular(lg));
 }
 
 /// Sizes of controls (§3.4).
@@ -39,7 +51,8 @@ abstract final class AppSizes {
   static const double appBar = 56;
   static const double tabAppBar = 64;
   static const double bottomBar = 64;
-  static const double createButton = 48;
+  static const double createButton = 52;
+  static const double floatingBar = 68;
   static const double noteIconTile = 40;
   static const double folderIcon = 36;
   static const double emptyCircle = 88;
@@ -47,6 +60,12 @@ abstract final class AppSizes {
 
 /// Shadows, light theme only (§3.3).
 abstract final class AppShadows {
-  static const soft = [BoxShadow(color: Color(0x0FEF6C00), blurRadius: 8, offset: Offset(0, 2))];
-  static const raised = [BoxShadow(color: Color(0x4DEF6C00), blurRadius: 12, offset: Offset(0, 4))];
+  /// Cards and the search bar.
+  static const soft = [BoxShadow(color: Color(0x0F18181B), blurRadius: 12, offset: Offset(0, 4))];
+
+  /// The floating bottom bar.
+  static const floating = [BoxShadow(color: Color(0x1F18181B), blurRadius: 24, offset: Offset(0, 8))];
+
+  /// The orange new-note button.
+  static const raised = [BoxShadow(color: Color(0x59F26430), blurRadius: 14, offset: Offset(0, 6))];
 }

@@ -46,6 +46,7 @@ abstract final class AppTheme {
     );
     final text = AppTypography.textTheme(primary: c.textPrimary, secondary: c.textSecondary);
     final pill = const StadiumBorder();
+    final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
     OutlineInputBorder fieldBorder(Color color, [double width = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: color, width: width),
@@ -103,7 +104,7 @@ abstract final class AppTheme {
           overlayColor: const WidgetStatePropertyAll(Colors.transparent),
           minimumSize: const WidgetStatePropertyAll(Size(64, AppSizes.primaryButton)),
           padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppSpacing.xl)),
-          shape: WidgetStatePropertyAll(pill),
+          shape: WidgetStatePropertyAll(rounded),
           side: focusOutline,
           textStyle: WidgetStatePropertyAll(text.labelLarge),
           iconSize: const WidgetStatePropertyAll(20),
@@ -115,7 +116,7 @@ abstract final class AppTheme {
           foregroundColor: c.primaryText,
           minimumSize: const Size(64, AppSizes.secondaryButton),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          shape: pill,
+          shape: rounded,
           side: BorderSide(color: c.border),
           textStyle: text.labelLarge,
         ),
@@ -131,7 +132,7 @@ abstract final class AppTheme {
         foregroundColor: c.onPrimary,
         elevation: 3,
         extendedTextStyle: text.labelLarge,
-        shape: pill,
+        shape: rounded,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -148,8 +149,8 @@ abstract final class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: pill,
-        side: BorderSide(color: c.border),
-        backgroundColor: c.surface,
+        side: BorderSide.none,
+        backgroundColor: c.primaryLight,
         selectedColor: c.primary,
         secondarySelectedColor: c.primary,
         checkmarkColor: c.onPrimary,
@@ -166,7 +167,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyMedium,
       ),
@@ -190,7 +191,7 @@ abstract final class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: c.snackbar,
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
-        actionTextColor: brightness == Brightness.light ? c.accentSoft : c.primary,
+        actionTextColor: c.secondary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary, linearTrackColor: c.primaryLight),

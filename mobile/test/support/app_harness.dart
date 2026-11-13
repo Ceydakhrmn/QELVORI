@@ -57,3 +57,20 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
+
+/// The screen's main vertical list (not the horizontal strips inside it).
+Finder get mainScrollable =>
+    find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+
+/// Scrolls the current screen until [finder] is on screen.
+Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(finder, 200, scrollable: mainScrollable);
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls to a note card and opens it.
+Future<void> openNoteCard(WidgetTester tester, String title) async {
+  await scrollTo(tester, find.text(title));
+  await tester.tap(find.text(title));
+  await tester.pumpAndSettle();
+}

@@ -2,6 +2,7 @@ import 'package:qelvori/core/network/api_exception.dart';
 import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
 import 'package:qelvori/features/ai/domain/ai_result.dart';
+import 'package:qelvori/features/ai/domain/ai_usage.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
@@ -321,4 +322,8 @@ class FakeAiRepository implements AiRepository {
     }
     return AiResult(content: answer, provider: 'groq');
   }
+
+  @override
+  Future<AiUsage> usage() async =>
+      AiUsage(available: true, usedToday: calls.length, dailyLimit: 50, remainingToday: 50 - calls.length);
 }

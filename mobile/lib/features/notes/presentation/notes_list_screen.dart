@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../organize/domain/folder.dart';
 import '../../organize/presentation/organize_actions.dart';
 import '../../organize/presentation/organize_controllers.dart';
@@ -67,7 +68,12 @@ class NotesListScreen extends ConsumerWidget {
           child: items.isEmpty
               ? _EmptyState(view)
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    view.kind == NotesViewKind.favorites ? AppSpacing.navClearance : AppSpacing.listEnd,
+                  ),
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => actions.card(items[index]),

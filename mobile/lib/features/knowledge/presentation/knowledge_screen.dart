@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/search_pill.dart';
+import '../../../shared/widgets/pill.dart';
+import '../../../shared/widgets/dashed_border.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/notes_view.dart';
 import '../../notes/presentation/note_actions.dart';
@@ -14,41 +16,33 @@ import '../../organize/presentation/organize_controllers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 
-enum KnowledgeSection { all, folders, tags }
-
 /// Everything the user has collected: folders, tags and all notes.
-class KnowledgeScreen extends ConsumerStatefulWidget {
+class KnowledgeScreen extends ConsumerWidget {
   const KnowledgeScreen({super.key});
 
   @override
-  ConsumerState<KnowledgeScreen> createState() => _KnowledgeScreenState();
-}
-
-class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
-  KnowledgeSection _section = KnowledgeSection.all;
-
-  Future<void> _refresh() async {
-    ref.invalidate(foldersProvider);
-    ref.invalidate(tagsProvider);
-    await ref.read(notesListProvider(NotesView.all).notifier).refresh();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final notes = ref.watch(notesListProvider(NotesView.all));
     final folders = ref.watch(foldersProvider);
     final tags = ref.watch(tagsProvider);
     final allNotes = notes.value ?? const <Note>[];
+    final actions = NoteActions(context, ref, NotesView.all);
+
+    Future<void> refresh() async {
+      ref.invalidate(foldersProvider);
+      ref.invalidate(tagsProvider);
+      await ref.read(notesListProvider(NotesView.all).notifier).refresh();
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: Text('My Knowledge', style: theme.textTheme.headlineSmall),
-        toolbarHeight: 64,
+        toolbarHeight: AppSizes.tabAppBar,
         actions: [
           PopupMenuButton<String>(
             tooltip: 'Archive and trash',
-            icon: const Icon(Icons.tune),
+            icon: const Icon(Icons.tune_rounded),
             onSelected: (path) => context.push(path),
             itemBuilder: (context) => const [
               PopupMenuItem(
@@ -64,157 +58,140 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _refresh,
+        onRefresh: refresh,
         child: CustomScrollView(
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              sliver: SliverList.list(
-                children: [
-                  const SearchPill(hint: 'Search...'),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final (section, label) in const [
-                        (KnowledgeSection.all, 'All'),
-                        (KnowledgeSection.folders, 'Folders'),
-                        (KnowledgeSection.tags, 'Tags'),
-                      ])
-                        ChoiceChip(
-                          label: Text(label),
-                          showCheckmark: false,
-                          selected: _section == section,
-                          labelStyle: TextStyle(
-                            color: _section == section ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xxs, AppSpacing.screen, AppSpacing.lg),
+              sliver: SliverToBoxAdapter(child: SearchPill(hint: 'Search...')),
+            ),
+            ...folders.when(
+              skipLoadingOnRefresh: true,
+              loading: () => const [SliverToBoxAdapter(child: LinearProgressIndicator())],
+              error: (error, _) => [
+                SliverToBoxAdapter(
+                  child: _InlineError(ApiException.from(error).message, onRetry: () => ref.invalidate(foldersProvider)),
+                ),
+              ],
+              data: (list) => [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 240,
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
+                      childAspectRatio: 0.95,
+                    ),
+                    itemCount: list.length + 1,
+                    itemBuilder: (context, index) => index == 0
+                        ? _NewFolderCard(onTap: () => OrganizeActions(context, ref).createFolder())
+                        : _FolderCard(
+                            folder: list[index - 1],
+                            noteCount: allNotes.where((n) => n.folderId == list[index - 1].id).length,
                           ),
-                          onSelected: (_) => setState(() => _section = section),
-                        ),
+                  ),
+                ),
+              ],
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xl, AppSpacing.screen, AppSpacing.sm),
+              sliver: SliverToBoxAdapter(child: Text('Tags', style: theme.textTheme.titleMedium)),
+            ),
+            SliverToBoxAdapter(
+              child: tags.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const LinearProgressIndicator(),
+                error: (error, _) =>
+                    _InlineError(ApiException.from(error).message, onRetry: () => ref.invalidate(tagsProvider)),
+                data: (list) => SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  child: Row(
+                    children: [
+                      for (final tag in list) ...[
+                        _TagChip(tag: tag, noteCount: allNotes.where((n) => n.tags.any((t) => t.id == tag.id)).length),
+                        const SizedBox(width: AppSpacing.xs),
+                      ],
+                      QelvoriPill(
+                        label: 'New tag',
+                        icon: Icons.add,
+                        onTap: () => OrganizeActions(context, ref).createTag(),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                ],
+                ),
               ),
             ),
-            if (_section != KnowledgeSection.tags) ..._folderGrid(folders, allNotes),
-            if (_section == KnowledgeSection.tags) _tagList(tags, allNotes),
-            if (_section == KnowledgeSection.all) ..._allNotes(notes),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xl, AppSpacing.screen, AppSpacing.sm),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  notes.value == null ? 'All notes' : 'All notes (${allNotes.length})',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ),
+            ...notes.when(
+              skipLoadingOnRefresh: true,
+              loading: () => const [
+                SliverToBoxAdapter(
+                  child: Center(
+                    child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
+                  ),
+                ),
+              ],
+              error: (error, _) => [
+                SliverToBoxAdapter(
+                  child: _InlineError(
+                    ApiException.from(error).message,
+                    onRetry: () => ref.invalidate(notesListProvider(NotesView.all)),
+                  ),
+                ),
+              ],
+              data: (items) => [
+                if (items.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.xl),
+                      child: Text(
+                        'No notes yet. Tap + to write your first one.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: context.colors.textSecondary),
+                      ),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+                  sliver: SliverList.separated(
+                    itemCount: items.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+                    itemBuilder: (context, index) => actions.card(items[index]),
+                  ),
+                ),
+              ],
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.navClearance)),
           ],
         ),
       ),
     );
   }
+}
 
-  List<Widget> _folderGrid(AsyncValue<List<Folder>> folders, List<Note> notes) {
-    return folders.when(
-      skipLoadingOnRefresh: true,
-      loading: () => const [SliverToBoxAdapter(child: LinearProgressIndicator())],
-      error: (error, _) => [
-        SliverToBoxAdapter(
-          child: _InlineError(ApiException.from(error).message, onRetry: () => ref.invalidate(foldersProvider)),
-        ),
-      ],
-      data: (list) => [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.45,
-            ),
-            itemCount: list.length + 1,
-            itemBuilder: (context, index) => index == list.length
-                ? _NewFolderCard(onTap: () => OrganizeActions(context, ref).createFolder())
-                : _FolderCard(folder: list[index], noteCount: notes.where((n) => n.folderId == list[index].id).length),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _tagList(AsyncValue<List<NoteTag>> tags, List<Note> notes) {
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      sliver: SliverToBoxAdapter(
-        child: tags.when(
-          skipLoadingOnRefresh: true,
-          loading: () => const LinearProgressIndicator(),
-          error: (error, _) =>
-              _InlineError(ApiException.from(error).message, onRetry: () => ref.invalidate(tagsProvider)),
-          data: (list) => Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final tag in list)
-                _TagChip(tag: tag, noteCount: notes.where((n) => n.tags.any((t) => t.id == tag.id)).length),
-              ActionChip(
-                avatar: const Icon(Icons.add, size: 18),
-                label: const Text('New tag'),
-                onPressed: () => OrganizeActions(context, ref).createTag(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _allNotes(AsyncValue<List<Note>> notes) {
-    final theme = Theme.of(context);
-    final actions = NoteActions(context, ref, NotesView.all);
-    final count = notes.value?.length;
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-        sliver: SliverToBoxAdapter(
-          child: Text(count == null ? 'All notes' : 'All notes ($count)', style: theme.textTheme.titleMedium),
-        ),
-      ),
-      ...notes.when(
-        skipLoadingOnRefresh: true,
-        loading: () => const [
-          SliverToBoxAdapter(
-            child: Center(
-              child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()),
-            ),
-          ),
-        ],
-        error: (error, _) => [
-          SliverToBoxAdapter(
-            child: _InlineError(
-              ApiException.from(error).message,
-              onRetry: () => ref.invalidate(notesListProvider(NotesView.all)),
-            ),
-          ),
-        ],
-        data: (items) => [
-          if (items.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'No notes yet. Tap + to write your first one.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                ),
-              ),
-            ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) => actions.card(items[index]),
-            ),
-          ),
-        ],
-      ),
-    ];
-  }
+/// An icon that suits the folder's name, standing in for an illustration.
+IconData folderIcon(String name) {
+  final n = name.toLowerCase();
+  bool has(List<String> words) => words.any(n.contains);
+  if (has(['soft', 'code', 'dev', 'program', 'tech'])) return Icons.code_rounded;
+  if (has(['uni', 'school', 'study', 'course', 'class', 'thesis', 'okul', 'ders'])) return Icons.school_outlined;
+  if (has(['idea', 'fikir', 'brain'])) return Icons.lightbulb_outline_rounded;
+  if (has(['research', 'arastir', 'araştır', 'science', 'lab'])) return Icons.science_outlined;
+  if (has(['work', 'job', 'iş', 'meeting', 'toplant'])) return Icons.work_outline_rounded;
+  if (has(['book', 'read', 'kitap'])) return Icons.menu_book_outlined;
+  if (has(['travel', 'trip', 'seyahat'])) return Icons.flight_takeoff_rounded;
+  if (has(['personal', 'life', 'kişisel', 'günlük', 'diary'])) return Icons.favorite_outline_rounded;
+  return Icons.folder_outlined;
 }
 
 class _FolderCard extends ConsumerWidget {
@@ -226,54 +203,75 @@ class _FolderCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     final color = AppColors.folderColor(folder.id, folder.color);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/folder/${folder.id}'),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
                 children: [
-                  Icon(Icons.folder_rounded, size: 36, color: color),
                   const Spacer(),
-                  PopupMenuButton<String>(
-                    tooltip: 'Options for ${folder.name}',
-                    icon: Icon(Icons.more_horiz, color: theme.colorScheme.onSurfaceVariant),
-                    onSelected: (action) {
-                      final organize = OrganizeActions(context, ref);
-                      action == 'rename' ? organize.renameFolder(folder) : organize.deleteFolder(folder);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'rename', child: Text('Rename')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ],
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.14), shape: BoxShape.circle),
+                    child: Icon(folderIcon(folder.name), size: 30, color: color),
                   ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    folder.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primaryLight,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      child: Text(
+                        noteCount == 1 ? '1 note' : '$noteCount notes',
+                        style: theme.textTheme.labelSmall?.copyWith(color: colors.onPrimaryLight),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
                 ],
               ),
-              const Spacer(),
-              Text(
-                folder.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: PopupMenuButton<String>(
+                tooltip: 'Options for ${folder.name}',
+                icon: Icon(Icons.more_horiz, color: colors.textSecondary),
+                onSelected: (action) {
+                  final organize = OrganizeActions(context, ref);
+                  action == 'rename' ? organize.renameFolder(folder) : organize.deleteFolder(folder);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
               ),
-              Text(
-                noteCount == 1 ? '1 note' : '$noteCount notes',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// The first card of the grid: anthracite with a dashed outline.
 class _NewFolderCard extends StatelessWidget {
   const _NewFolderCard({required this.onTap});
 
@@ -281,26 +279,31 @@ class _NewFolderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final colors = context.colors;
+    final fg = colors.onInverseSurface;
     return Material(
-      color: colors.primaryContainer.withValues(alpha: 0.5),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: colors.primary.withValues(alpha: 0.3)),
-      ),
+      color: colors.inverseSurface,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
         onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.create_new_folder_outlined, color: context.colors.primaryText, size: 30),
-            const SizedBox(height: 6),
-            Text(
-              'New folder',
-              style: TextStyle(color: context.colors.primaryText, fontWeight: FontWeight.w600),
+        child: CustomPaint(
+          painter: DashedBorderPainter(color: fg.withValues(alpha: 0.6), radius: AppRadius.md),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                  child: Icon(Icons.add_rounded, color: colors.onPrimary, size: 28),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text('New folder', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: fg)),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -319,8 +322,9 @@ class _TagChip extends ConsumerWidget {
       onLongPress: () => _showOptions(context, ref),
       child: InputChip(
         label: Text('#${tag.name}  ·  $noteCount'),
+        labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(color: context.colors.onPrimaryLight),
         onPressed: () => context.push('/tag/${tag.id}'),
-        deleteIcon: const Icon(Icons.more_horiz, size: 18),
+        deleteIcon: Icon(Icons.more_horiz, size: 18, color: context.colors.onPrimaryLight),
         deleteButtonTooltipMessage: 'Options for ${tag.name}',
         onDeleted: () => _showOptions(context, ref),
       ),
