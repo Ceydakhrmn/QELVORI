@@ -160,19 +160,25 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 }
 
-/// Draws the fox on a 200 × 170 grid, scaled to the canvas.
+/// Draws a red fox on a 200 × 170 grid, scaled to the canvas: shaded fur, black-tipped ears with
+/// fluffy insides, amber eyes, a wet nose, a white chest and dark "stocking" paws.
 class FoxPainter extends CustomPainter {
   FoxPainter({required this.pose, this.blink = 0});
 
   final FoxPose pose;
   final double blink;
 
-  static const fur = Color(0xFFF26430);
-  static const furDark = Color(0xFFD9501E);
-  static const cream = Color(0xFFFFF4EC);
-  static const ink = Color(0xFF1C1C1E);
-  static const scarf = Color(0xFF1C1C1E);
-  static const blush = Color(0xFFFF9C8A);
+  static const furLight = Color(0xFFF59A55);
+  static const fur = Color(0xFFE2692B);
+  static const furDeep = Color(0xFFB4481B);
+  static const cream = Color(0xFFFFF8F1);
+  static const creamShade = Color(0xFFEADBCB);
+  static const black = Color(0xFF231712);
+  static const sock = Color(0xFF2E211B);
+  static const sockLight = Color(0xFF4E3A30);
+  static const amber = Color(0xFFE7A23A);
+  static const amberDeep = Color(0xFF9C5A16);
+  static const tongue = Color(0xFFE77A86);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -183,186 +189,383 @@ class FoxPainter extends CustomPainter {
 
     final happy = pose.mood.clamp(0.0, 1.0);
     final sad = (-pose.mood).clamp(0.0, 1.0);
-    // a little hop when happy
-    canvas.translate(0, -6 * happy);
+    canvas.translate(0, -5 * happy);
 
-    final paint = Paint()..isAntiAlias = true;
-
-    // shoulders and the anthracite scarf, cut off by the form card below
-    paint.color = fur;
-    canvas.drawRRect(RRect.fromLTRBR(42, 128, 158, 200, const Radius.circular(40)), paint);
-    paint.color = scarf;
-    final scarfPath = Path()
-      ..moveTo(48, 140)
-      ..quadraticBezierTo(100, 162, 152, 140)
-      ..lineTo(150, 158)
-      ..quadraticBezierTo(100, 178, 50, 158)
-      ..close();
-    canvas.drawPath(scarfPath, paint);
-    canvas.drawRRect(RRect.fromLTRBR(112, 152, 132, 190, const Radius.circular(6)), paint);
-
-    // ears; they droop when the fox is sad
-    void ear(bool left) {
-      final dir = left ? -1.0 : 1.0;
-      final base = Offset(100 + dir * 34, 52);
-      canvas.save();
-      canvas.translate(base.dx, base.dy);
-      canvas.rotate(dir * (0.18 + 0.55 * sad));
-      final outer = Path()
-        ..moveTo(-dir * 6, 6)
-        ..lineTo(dir * 14, -48)
-        ..lineTo(dir * 34, 10)
-        ..close();
-      paint.color = fur;
-      canvas.drawPath(outer, paint);
-      final inner = Path()
-        ..moveTo(dir * 4, 2)
-        ..lineTo(dir * 14, -34)
-        ..lineTo(dir * 25, 6)
-        ..close();
-      paint.color = ink;
-      canvas.drawPath(inner, paint);
-      canvas.restore();
-    }
-
-    ear(true);
-    ear(false);
-
-    // head: a wide rounded shape with cheek tufts
-    final head = Path()
-      ..moveTo(100, 32)
-      ..cubicTo(140, 32, 168, 58, 170, 88)
-      ..lineTo(184, 104)
-      ..lineTo(164, 108)
-      ..cubicTo(154, 132, 128, 146, 100, 146)
-      ..cubicTo(72, 146, 46, 132, 36, 108)
-      ..lineTo(16, 104)
-      ..lineTo(30, 88)
-      ..cubicTo(32, 58, 60, 32, 100, 32)
-      ..close();
-    paint.color = fur;
-    canvas.drawPath(head, paint);
-
-    // cream muzzle and cheeks
-    final muzzle = Path()
-      ..moveTo(28, 98)
-      ..cubicTo(52, 96, 74, 104, 100, 120)
-      ..cubicTo(126, 104, 148, 96, 172, 98)
-      ..cubicTo(160, 128, 132, 144, 100, 144)
-      ..cubicTo(68, 144, 40, 128, 28, 98)
-      ..close();
-    paint.color = cream;
-    canvas.drawPath(muzzle, paint);
-
-    // forehead stripe
-    paint.color = furDark;
-    canvas.drawPath(
-      Path()
-        ..moveTo(92, 36)
-        ..quadraticBezierTo(100, 58, 108, 36)
-        ..close(),
-      paint,
-    );
-
-    // blush when happy
-    if (happy > 0) {
-      paint.color = blush.withValues(alpha: 0.55 * happy);
-      canvas.drawOval(Rect.fromCenter(center: const Offset(58, 112), width: 18, height: 10), paint);
-      canvas.drawOval(Rect.fromCenter(center: const Offset(142, 112), width: 18, height: 10), paint);
-    }
-
-    // eyes: dark ovals with a moving highlight; closed into arcs when blinking or happy
-    final look = Offset(pose.lookX * 5, pose.lookY * 4);
-    final openness = (1 - blink) * (1 - 0.85 * happy);
-    void eye(double x) {
-      final center = Offset(x, 86) + look;
-      if (openness < 0.2) {
-        final arc = Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.2
-          ..strokeCap = StrokeCap.round;
-        canvas.drawArc(
-          Rect.fromCenter(center: center + const Offset(0, 2), width: 16, height: 12),
-          math.pi,
-          math.pi,
-          false,
-          arc,
-        );
-        return;
-      }
-      paint.color = ink;
-      canvas.drawOval(Rect.fromCenter(center: center, width: 15, height: 18 * openness), paint);
-      paint.color = Colors.white;
-      canvas.drawCircle(center + Offset(-3 + pose.lookX * 1.5, -4 * openness), 3, paint);
-    }
-
-    eye(76);
-    eye(124);
-
-    // eyebrows tilt when sad
-    final brow = Paint()
-      ..color = furDark
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    // the inner ends rise when sad
-    canvas.drawLine(Offset(66, 70 + 3 * sad), Offset(84, 70 - 5 * sad), brow);
-    canvas.drawLine(Offset(116, 70 - 5 * sad), Offset(134, 70 + 3 * sad), brow);
-
-    // nose
-    paint.color = ink;
-    canvas.drawPath(
-      Path()
-        ..moveTo(92, 112)
-        ..quadraticBezierTo(100, 108, 108, 112)
-        ..quadraticBezierTo(104, 120, 100, 121)
-        ..quadraticBezierTo(96, 120, 92, 112)
-        ..close(),
-      paint,
-    );
-
-    // mouth: a smile, a flat line or a frown
-    final mouth = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    final curve = 4 + 8 * happy - 10 * sad;
-    canvas.drawPath(
-      Path()
-        ..moveTo(88, 128)
-        ..quadraticBezierTo(100, 128 + curve, 112, 128),
-      mouth,
-    );
-
-    // paws: rest below the card, rise over the eyes; the right one lowers to peek
-    void paw(double restX, double eyeX, double amount) {
-      final y = 196 - (196 - 90) * amount;
-      final x = restX + (eyeX - restX) * amount;
-      final rect = Rect.fromCenter(center: Offset(x, y), width: 40, height: 46);
-      paint.color = fur;
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(20)), paint);
-      // a darker paw tip with three toe lines
-      paint.color = furDark;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(rect.left, rect.top, rect.width, 18), const Radius.circular(18)),
-        paint,
-      );
-      final toe = Paint()
-        ..color = fur
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round;
-      for (final dx in [-7.0, 7.0]) {
-        canvas.drawLine(Offset(x + dx, rect.top + 3), Offset(x + dx, rect.top + 12), toe);
-      }
-    }
+    _body(canvas);
+    _ear(canvas, left: true, sad: sad);
+    _ear(canvas, left: false, sad: sad);
+    _head(canvas);
+    _eyes(canvas, happy: happy, sad: sad);
+    _nose(canvas);
+    _mouth(canvas, happy: happy, sad: sad);
 
     final cover = pose.cover.clamp(0.0, 1.0);
-    paw(60, 78, cover);
-    paw(140, 122, cover * (1 - 0.55 * pose.peek.clamp(0.0, 1.0)));
+    _paw(canvas, restX: 62, eyeX: 79, amount: cover, flip: false);
+    _paw(canvas, restX: 138, eyeX: 121, amount: cover * (1 - 0.6 * pose.peek.clamp(0.0, 1.0)), flip: true);
 
     canvas.restore();
+  }
+
+  Paint _fill(Color color) => Paint()
+    ..color = color
+    ..isAntiAlias = true;
+
+  Paint _gradient(Gradient gradient, Rect rect) => Paint()
+    ..shader = gradient.createShader(rect)
+    ..isAntiAlias = true;
+
+  /// A tufted edge: a zigzag of small fur points between [from] and [to].
+  void _tufts(Path path, Offset from, Offset to, {int count = 4, double depth = 6}) {
+    final dir = to - from;
+    final normal = Offset(dir.dy, -dir.dx) / dir.distance;
+    for (var i = 1; i <= count; i++) {
+      final mid = from + dir * ((i - 0.5) / count);
+      final end = from + dir * (i / count);
+      path.quadraticBezierTo(mid.dx + normal.dx * depth, mid.dy + normal.dy * depth, end.dx, end.dy);
+    }
+  }
+
+  void _body(Canvas canvas) {
+    // shoulders
+    final shoulders = RRect.fromLTRBR(40, 124, 160, 210, const Radius.circular(46));
+    canvas.drawRRect(
+      shoulders,
+      _gradient(
+        const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fur, furDeep]),
+        shoulders.outerRect,
+      ),
+    );
+    // fluffy white chest
+    final chest = Path()..moveTo(64, 132);
+    _tufts(chest, const Offset(64, 132), const Offset(84, 176), count: 3, depth: -5);
+    chest.lineTo(116, 176);
+    _tufts(chest, const Offset(116, 176), const Offset(136, 132), count: 3, depth: -5);
+    chest.close();
+    canvas.drawPath(
+      chest,
+      _gradient(
+        const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cream, creamShade]),
+        const Rect.fromLTRB(64, 132, 136, 176),
+      ),
+    );
+  }
+
+  void _ear(Canvas canvas, {required bool left, required double sad}) {
+    final dir = left ? -1.0 : 1.0;
+    canvas.save();
+    canvas.translate(100 + dir * 36, 56);
+    canvas.rotate(dir * (0.12 + 0.6 * sad));
+
+    final outer = Path()
+      ..moveTo(-dir * 10, 10)
+      ..quadraticBezierTo(dir * 2, -30, dir * 12, -52)
+      ..quadraticBezierTo(dir * 30, -24, dir * 36, 12)
+      ..close();
+    canvas.drawPath(
+      outer,
+      _gradient(
+        const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [fur, furDeep]),
+        const Rect.fromLTRB(-40, -52, 40, 12),
+      ),
+    );
+    // black tip
+    canvas.save();
+    canvas.clipPath(outer);
+    canvas.drawRect(Rect.fromLTRB(-40, -60, 40, -30), _fill(black));
+    canvas.drawRect(Rect.fromLTRB(-40, -30, 40, -24), _fill(black.withValues(alpha: 0.35)));
+    canvas.restore();
+    // dark inner ear with white fluff
+    final inner = Path()
+      ..moveTo(dir * 0, 8)
+      ..quadraticBezierTo(dir * 6, -22, dir * 12, -38)
+      ..quadraticBezierTo(dir * 24, -18, dir * 27, 8)
+      ..close();
+    canvas.drawPath(inner, _fill(const Color(0xFF3A2620)));
+    // soft white fluff growing from the base of the ear
+    final fluff = Paint()
+      ..color = cream.withValues(alpha: 0.85)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (final (x, len, bend) in [
+      (3.0, 16.0, 3.0),
+      (7.0, 22.0, -2.0),
+      (11.0, 26.0, 2.0),
+      (15.0, 21.0, -3.0),
+      (19.0, 24.0, 2.0),
+      (23.0, 15.0, -2.0),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(dir * x, 9)
+          ..quadraticBezierTo(dir * (x + bend), 9 - len * 0.6, dir * (x + 4), 9 - len),
+        fluff,
+      );
+    }
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(dir * 13, 4), width: 26, height: 12),
+      Paint()
+        ..color = cream.withValues(alpha: 0.75)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
+    canvas.restore();
+  }
+
+  Path get _headShape {
+    final head = Path()..moveTo(100, 34);
+    head.cubicTo(136, 34, 160, 54, 166, 82);
+    // cheek ruff on the right
+    _tufts(head, const Offset(166, 82), const Offset(186, 108), count: 3, depth: 5);
+    head.cubicTo(170, 116, 150, 138, 122, 146);
+    head.quadraticBezierTo(100, 152, 78, 146);
+    head.cubicTo(50, 138, 30, 116, 14, 108);
+    _tufts(head, const Offset(14, 108), const Offset(34, 82), count: 3, depth: 5);
+    head.cubicTo(40, 54, 64, 34, 100, 34);
+    head.close();
+    return head;
+  }
+
+  void _head(Canvas canvas) {
+    final head = _headShape;
+    // soft shadow on the chest
+    canvas.drawPath(
+      head.shift(const Offset(0, 5)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawPath(
+      head,
+      _gradient(
+        const RadialGradient(
+          center: Alignment(0, -0.45),
+          radius: 0.85,
+          colors: [furLight, fur, furDeep],
+          stops: [0, 0.55, 1],
+        ),
+        const Rect.fromLTRB(14, 34, 186, 152),
+      ),
+    );
+
+    // white cheeks and muzzle sides, tufted along the jaw
+    final muzzle = Path()..moveTo(26, 104);
+    muzzle.cubicTo(48, 98, 72, 104, 92, 116);
+    muzzle.lineTo(108, 116);
+    muzzle.cubicTo(128, 104, 152, 98, 174, 104);
+    _tufts(muzzle, const Offset(174, 104), const Offset(122, 146), count: 4, depth: 4);
+    muzzle.quadraticBezierTo(100, 152, 78, 146);
+    _tufts(muzzle, const Offset(78, 146), const Offset(26, 104), count: 4, depth: 4);
+    muzzle.close();
+    canvas.drawPath(
+      muzzle,
+      _gradient(
+        const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cream, creamShade]),
+        const Rect.fromLTRB(26, 98, 174, 152),
+      ),
+    );
+
+    // orange bridge of the snout down to the nose
+    final bridge = Path()
+      ..moveTo(86, 70)
+      ..quadraticBezierTo(100, 66, 114, 70)
+      ..quadraticBezierTo(110, 100, 106, 114)
+      ..lineTo(94, 114)
+      ..quadraticBezierTo(90, 100, 86, 70)
+      ..close();
+    canvas.drawPath(bridge, _fill(furLight.withValues(alpha: 0.55)));
+
+    // fur strokes for texture
+    final strand = Paint()
+      ..color = furDeep.withValues(alpha: 0.35)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i < 9; i++) {
+      final a = math.pi * (1.15 + i * 0.09);
+      final start = Offset(100 + math.cos(a) * 58, 92 + math.sin(a) * 50);
+      final end = Offset(100 + math.cos(a) * 48, 92 + math.sin(a) * 41);
+      canvas.drawLine(start, end, strand);
+    }
+    // a lighter sheen on the forehead
+    canvas.drawOval(
+      const Rect.fromLTRB(78, 44, 122, 62),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.12)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+  }
+
+  void _eyes(Canvas canvas, {required double happy, required double sad}) {
+    final openness = (1 - blink) * (1 - 0.9 * happy);
+    for (final left in [true, false]) {
+      final dir = left ? -1.0 : 1.0;
+      final center = Offset(100 + dir * 22, 90);
+
+      // dark tear line running from the inner corner, typical of foxes
+      canvas.drawPath(
+        Path()
+          ..moveTo(center.dx - dir * 9, center.dy + 5)
+          ..quadraticBezierTo(center.dx - dir * 10, center.dy + 9, center.dx - dir * 12, center.dy + 12),
+        Paint()
+          ..color = const Color(0xFF6A3A22).withValues(alpha: 0.3)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+
+      if (openness < 0.18) {
+        // closed: a curved lash line (a smile when happy)
+        canvas.drawArc(
+          Rect.fromCenter(center: center + const Offset(0, 2), width: 20, height: 12),
+          math.pi * 1.08,
+          math.pi * 0.84,
+          false,
+          Paint()
+            ..color = black
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round
+            ..style = PaintingStyle.stroke,
+        );
+        continue;
+      }
+
+      // almond shape, outer corner slightly higher; the inner end drops when sad
+      final h = 10.0 * openness;
+      final almond = Path()
+        ..moveTo(center.dx - dir * 11, center.dy + 1 - 2 * sad)
+        ..quadraticBezierTo(center.dx, center.dy - h - 3, center.dx + dir * 11, center.dy - 2 + 3 * sad)
+        ..quadraticBezierTo(center.dx, center.dy + h + 2, center.dx - dir * 11, center.dy + 1 - 2 * sad)
+        ..close();
+      canvas.drawPath(almond, _fill(black));
+      canvas.save();
+      canvas.clipPath(almond);
+      final iris = center + Offset(pose.lookX * 4, pose.lookY * 2.5);
+      canvas.drawCircle(
+        iris,
+        7.8,
+        _gradient(
+          const RadialGradient(colors: [amber, amberDeep], stops: [0.3, 1]),
+          Rect.fromCircle(center: iris, radius: 7.8),
+        ),
+      );
+      canvas.drawOval(Rect.fromCenter(center: iris, width: 4.2, height: 9), _fill(black));
+      canvas.drawCircle(iris + const Offset(-2.4, -3), 2.1, _fill(Colors.white.withValues(alpha: 0.92)));
+      canvas.drawCircle(iris + const Offset(2.6, 2.4), 0.9, _fill(Colors.white.withValues(alpha: 0.6)));
+      canvas.restore();
+      // dark rim
+      canvas.drawPath(
+        almond,
+        Paint()
+          ..color = black
+          ..strokeWidth = 1.6
+          ..style = PaintingStyle.stroke,
+      );
+    }
+  }
+
+  void _nose(Canvas canvas) {
+    final nose = Path()
+      ..moveTo(90, 113)
+      ..quadraticBezierTo(100, 107, 110, 113)
+      ..quadraticBezierTo(108, 121, 100, 123)
+      ..quadraticBezierTo(92, 121, 90, 113)
+      ..close();
+    canvas.drawPath(
+      nose,
+      _gradient(
+        const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF4A3830), black],
+        ),
+        const Rect.fromLTRB(90, 107, 110, 123),
+      ),
+    );
+    // wet shine
+    canvas.drawOval(const Rect.fromLTRB(94, 111, 101, 114), _fill(Colors.white.withValues(alpha: 0.55)));
+  }
+
+  void _mouth(Canvas canvas, {required double happy, required double sad}) {
+    final line = Paint()
+      ..color = const Color(0xFF3A2620)
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(const Offset(100, 123), const Offset(100, 128), line);
+    final curve = 3 + 5 * happy - 8 * sad;
+    final mouth = Path()
+      ..moveTo(89, 128 + 2 * sad)
+      ..quadraticBezierTo(94.5, 128 + curve, 100, 128)
+      ..quadraticBezierTo(105.5, 128 + curve, 111, 128 + 2 * sad);
+    canvas.drawPath(mouth, line);
+    if (happy > 0.3) {
+      // a small open mouth with the tongue showing
+      canvas.drawPath(
+        Path()
+          ..moveTo(95, 130)
+          ..quadraticBezierTo(100, 130 + 9 * happy, 105, 130)
+          ..close(),
+        _fill(tongue.withValues(alpha: happy)),
+      );
+    }
+    // whisker dots
+    for (final (x, y) in [(84.0, 121.0), (80.0, 125.0), (116.0, 121.0), (120.0, 125.0)]) {
+      canvas.drawCircle(Offset(x, y), 0.9, _fill(const Color(0xFF8A6A5A)));
+    }
+  }
+
+  /// A dark "stocking" paw: rests below the card and rises over an eye.
+  void _paw(Canvas canvas, {required double restX, required double eyeX, required double amount, required bool flip}) {
+    final y = 200 - (200 - 92) * amount;
+    final x = restX + (eyeX - restX) * amount;
+    final rect = Rect.fromCenter(center: Offset(x, y), width: 36, height: 50);
+    final pawPath = Path()
+      ..addRRect(
+        RRect.fromRectAndCorners(
+          rect,
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: const Radius.circular(14),
+          bottomRight: const Radius.circular(14),
+        ),
+      );
+    canvas.drawPath(
+      pawPath.shift(const Offset(0, 3)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.18)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawPath(
+      pawPath,
+      _gradient(
+        LinearGradient(
+          begin: flip ? Alignment.topRight : Alignment.topLeft,
+          end: Alignment.bottomCenter,
+          colors: const [sockLight, sock],
+        ),
+        rect,
+      ),
+    );
+    // toes
+    final toe = Paint()
+      ..color = Colors.black.withValues(alpha: 0.45)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (final dx in [-6.0, 6.0]) {
+      canvas.drawLine(Offset(x + dx, rect.top + 4), Offset(x + dx, rect.top + 13), toe);
+    }
+    // light fur catching the edge
+    canvas.drawArc(
+      Rect.fromLTWH(rect.left + 3, rect.top + 2, rect.width - 6, 18),
+      math.pi * 1.1,
+      math.pi * 0.8,
+      false,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.12)
+        ..strokeWidth = 2
+        ..style = PaintingStyle.stroke,
+    );
   }
 
   @override
