@@ -1,23 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import 'mascot/fox_mascot.dart';
 
-/// Shared layout of the login and register screens.
+/// Shared layout of the login and register screens: the fox on top, the form in a card below it.
 class AuthScaffold extends StatelessWidget {
-  const AuthScaffold({super.key, required this.title, required this.subtitle, required this.child});
+  const AuthScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.pose,
+    required this.child,
+    this.shakeKey = 0,
+  });
 
   final String title;
   final String subtitle;
+  final FoxPose pose;
+  final int shakeKey;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     return Scaffold(
+      backgroundColor: colors.primaryLight,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: AppSpacing.lg),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -25,17 +38,50 @@ class AuthScaffold extends StatelessWidget {
                 children: [
                   Text(
                     'QELVORI',
-                    style: theme.textTheme.labelLarge?.copyWith(color: context.colors.primaryText, letterSpacing: 4),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.primaryText,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 3,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(title, style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(height: AppSpacing.xs),
+                  Center(
+                    child: FoxMascot(pose: pose, shakeKey: shakeKey, size: 220),
                   ),
-                  const SizedBox(height: 32),
-                  child,
+                  // the card covers the fox's paws while they rest
+                  Transform.translate(
+                    offset: const Offset(0, -26),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
+                      ),
+                      // a Material, so the checkbox and buttons can show their touch ripples
+                      child: Material(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            AppSpacing.xl,
+                            AppSpacing.lg,
+                            AppSpacing.md,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(title, style: theme.textTheme.headlineSmall),
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
+                              const SizedBox(height: AppSpacing.lg),
+                              child,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -43,6 +89,60 @@ class AuthScaffold extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Moves the fox with the form: following the email or name being typed, hiding its eyes for the
+/// password and peeking when the password is shown.
+class FoxFormTracker extends ChangeNotifier {
+  FoxFormTracker({required this.watched, required this.secret}) {
+    for (final field in [...watched, ...secret]) {
+      field.$2.addListener(notifyListeners);
+      field.$1.addListener(notifyListeners);
+    }
+  }
+
+  /// Fields the fox reads along: (controller, focus).
+  final List<(TextEditingController, FocusNode)> watched;
+
+  /// Password fields, during which it covers its eyes.
+  final List<(TextEditingController, FocusNode)> secret;
+
+  bool _showingPassword = false;
+  double _mood = 0;
+
+  set showingPassword(bool value) {
+    _showingPassword = value;
+    notifyListeners();
+  }
+
+  /// -1 after a failed attempt, 1 after a successful one, 0 otherwise.
+  set mood(double value) {
+    _mood = value;
+    notifyListeners();
+  }
+
+  FoxPose get pose {
+    if (secret.any((f) => f.$2.hasFocus)) {
+      return FoxPose(cover: 1, peek: _showingPassword ? 1 : 0, mood: _mood.clamp(-1, 0));
+    }
+    for (final (controller, focus) in watched) {
+      if (focus.hasFocus) {
+        // the eyes move along the line as the text grows
+        final progress = (controller.text.length / 28).clamp(0.0, 1.0);
+        return FoxPose(lookX: progress * 2 - 1, lookY: 0.9, mood: _mood);
+      }
+    }
+    return FoxPose(mood: _mood);
+  }
+
+  @override
+  void dispose() {
+    for (final field in [...watched, ...secret]) {
+      field.$2.removeListener(notifyListeners);
+      field.$1.removeListener(notifyListeners);
+    }
+    super.dispose();
   }
 }
 
@@ -72,6 +172,9 @@ class Validators {
   }
 
   static String? required(String? value, String message) => (value == null || value.trim().isEmpty) ? message : null;
+
+  static String? Function(String?) sameAs(TextEditingController other) =>
+      (value) => value == other.text ? null : "Passwords don't match";
 }
 
 class ErrorBanner extends StatelessWidget {
@@ -84,7 +187,7 @@ class ErrorBanner extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: colors.errorContainer, borderRadius: BorderRadius.circular(AppRadius.sm)),
       child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
     );
   }

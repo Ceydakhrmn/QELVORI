@@ -1,20 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_repository.dart';
+import '../data/remember_me.dart';
 import '../domain/app_user.dart';
 
 /// The signed-in user; `null` means signed out.
 class AuthController extends AsyncNotifier<AppUser?> {
   @override
-  Future<AppUser?> build() => ref.read(authRepositoryProvider).currentUser();
+  Future<AppUser?> build() async {
+    final repository = ref.read(authRepositoryProvider);
+    // without "Remember me" the session ends when the app is closed
+    if (!await RememberMe.read()) {
+      await repository.forgetSession();
+      return null;
+    }
+    return repository.currentUser();
+  }
 
-  Future<void> login(String email, String password) async {
+  Future<void> login(String email, String password, {bool remember = true}) async {
     final user = await ref.read(authRepositoryProvider).login(email, password);
+    await RememberMe.write(remember);
     state = AsyncData(user);
   }
 
   Future<void> register(String name, String email, String password) async {
     final user = await ref.read(authRepositoryProvider).register(name, email, password);
+    await RememberMe.write(true);
     state = AsyncData(user);
   }
 

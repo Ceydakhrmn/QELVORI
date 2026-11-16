@@ -262,34 +262,35 @@ Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nok
 
 ### 5.3 Login / Register
 
+Zemin `primaryLight`. Üstte "QELVORI" (titleLarge 800, `primaryText`, harf aralığı 3), altında **tilki maskot**, onun alt kısmını örten beyaz form kartı (köşe 24, soft gölge, 26 dp yukarı kaydırılmış).
+
 ```
-Scaffold (zemin background)
-└─ SafeArea → Center → SingleChildScrollView(padding 24)
-   └─ ConstrainedBox(maxWidth 420) → Column (stretch)
-      ├─ Text("QELVORI")  titleLarge primary, harf aralığı 2
-      ├─ SizedBox(8)
-      ├─ Text(title)      headlineMedium ("Welcome back" / "Create your account")
-      ├─ SizedBox(4)
-      ├─ Text(subtitle)   bodyMedium textSecondary
-      ├─ SizedBox(32)
-      ├─ [Satır içi hata kutusu + 16]
-      ├─ Register: QelvoriTextField("Name") + 16
-      ├─ QelvoriTextField("Email") + 16
-      ├─ Şifre alanı("Password")
-      ├─ Register: 16 + Şifre alanı("Confirm password")
-      ├─ Login: Align(right) TextButton("Forgot password?")
-      ├─ SizedBox(24)
-      ├─ QelvoriPrimaryButton("Sign in" / "Create account"); işlem sırasında 20 dp spinner
-      ├─ SizedBox(16)
-      ├─ "or" ayracı (Divider + bodySmall textSecondary)
-      ├─ SizedBox(16)
-      ├─ QelvoriOutlinedButton("Continue with Google", Google logosu 20)
-      ├─ SizedBox(12)
-      └─ TextButton("No account yet? Create one" / "Already have an account? Sign in")
+Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScrollView(padding 20) → ConstrainedBox(max 420)
+├─ "QELVORI"
+├─ FoxMascot(size 220)
+└─ Transform.translate(0, -26) → Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
+   ├─ Başlık (headlineSmall) "Welcome back" / "Create your account" · açıklama
+   ├─ [Hata kutusu]
+   ├─ Login:    Email · Password · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
+   └─ Register: Name · Email · Password · Confirm password · "Create account" · "Already have an account? Sign in"
 ```
 
-Doğrulama: e-posta biçimi, boş alan, şifre 8–72 karakter, şifreler aynı ("Passwords don't match").
-Google ve "Forgot password" backend hazır olana kadar gösterilmez.
+**Tilki (`FoxMascot`)** tamamen `CustomPainter` ile çizilir (dosya yok): turuncu kafa, krem yanaklar, antrasit kulak içi ve atkı.
+Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
+
+| Durum | Tilki |
+|---|---|
+| Boşta | Düz bakar, 2.5–5 sn'de bir göz kırpar |
+| E-posta / ad yazılırken | Gözler yazının ilerlediği yöne kayar ve aşağı bakar |
+| Şifre alanında | İki patisiyle gözlerini kapatır |
+| "Show password" | Sağ patisini indirip tek gözle bakar |
+| Giriş/kayıt gönderildi | Gülümser, gözleri kapanır, yanakları kızarır |
+| Hatalı form ya da sunucu hatası | Kulakları düşer, kaşlar üzülür, başını sallar; 2.5 sn sonra sakinleşir |
+
+"Reduce motion" açıkken göz kırpma durur. Ekran okuyucu tilkiyi durumuyla birlikte okur ("The fox is covering its eyes").
+
+**Remember me:** işaretli değilse oturum bu cihazda bir sonraki uygulama açılışında kapanır. Şifreler eşleşmezse "Passwords don't match".
+Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
 
 ### 5.4 Home
 
@@ -500,7 +501,8 @@ Kurallar:
 | Editör (kayıt durumu, segment anahtar, Markdown araç çubuğu, AI paneli) | Uygulandı |
 | AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
-| Splash, Onboarding, Statistics, şifre tekrarı | Yapılacak |
+| Giriş ve kayıt (tilki maskot, Remember me, şifre tekrarı) | Uygulandı |
+| Splash, Onboarding, Statistics | Yapılacak |
 | AI Assistant sohbeti ve kaynak hapları | "My Knowledge" (RAG) ile birlikte yapılacak |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

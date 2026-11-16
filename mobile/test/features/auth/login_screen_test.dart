@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/app.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
+import 'package:qelvori/features/auth/presentation/mascot/fox_mascot.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
@@ -79,10 +80,65 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'short');
+    await tester.ensureVisible(find.text('Create account'));
     await tester.tap(find.text('Create account'));
     await tester.pumpAndSettle();
 
     expect(find.text('At least 8 characters'), findsOneWidget);
     expect(find.text('Enter your name'), findsOneWidget);
+  });
+
+  testWidgets('register screen checks that both passwords match', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    await tester.tap(find.text('No account yet? Create one'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'supersecret1');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Confirm password'), 'supersecret2');
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Passwords don't match"), findsOneWidget);
+  });
+
+  testWidgets('the fox follows the email, hides for the password and peeks when it is shown', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    FoxPose pose() => tester.widget<FoxMascot>(find.byType(FoxMascot)).pose;
+
+    expect(pose().cover, 0);
+
+    await tester.tap(find.widgetWithText(TextFormField, 'Email'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@example.com');
+    await tester.pump();
+    expect(pose().lookX, greaterThan(-1));
+    expect(pose().cover, 0);
+
+    await tester.tap(find.widgetWithText(TextFormField, 'Password'));
+    await tester.pump();
+    expect(pose().cover, 1);
+    expect(pose().peek, 0);
+
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(pose().peek, 1);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the fox is sad after a failed sign-in', (tester) async {
+    final auth = FakeAuthRepository()..loginError = 'Invalid email or password.';
+    await _pumpApp(tester, auth);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'wrong-password');
+    await tester.tap(find.text('Sign in'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(tester.widget<FoxMascot>(find.byType(FoxMascot)).pose.mood, -1);
+    // and calm again a little later
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FoxMascot>(find.byType(FoxMascot)).pose.mood, 0);
   });
 }

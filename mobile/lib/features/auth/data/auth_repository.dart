@@ -35,6 +35,9 @@ class AuthRepository {
     }
   }
 
+  /// Drops the stored session on this device only, e.g. when "Remember me" was off.
+  Future<void> forgetSession() => _tokens.clear();
+
   Future<void> logout() async {
     final tokens = await _tokens.read();
     await _tokens.clear();
