@@ -66,6 +66,9 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async => signedIn = null;
+
+  @override
+  Future<void> forgetSession() async => signedIn = null;
 }
 
 /// Keeps notes in memory. [notes] holds active and archived notes, [trash] the trashed ones.
