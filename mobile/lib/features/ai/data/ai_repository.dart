@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
 import '../domain/ai_usage.dart';
+import '../domain/assistant_answer.dart';
 
 class AiRepository {
   AiRepository(this._dio);
@@ -33,6 +34,19 @@ class AiRepository {
         },
       );
       return AiResult.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Asks the assistant; with [AssistantScope.myKnowledge] it answers only from the user's notes.
+  Future<AssistantAnswer> ask(String question, AssistantScope scope) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/ask',
+        data: {'question': question, 'scope': scope.apiName},
+      );
+      return AssistantAnswer.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }

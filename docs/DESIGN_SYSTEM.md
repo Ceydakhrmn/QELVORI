@@ -208,7 +208,7 @@ Dokununca Search ekranı açılır. Sonuçlarda eşleşen kelimeler `primaryLigh
 
 **AI kartı (Home):** köşe 24, AI gradient'i, iç boşluk 20; başlık "Your knowledge is growing" (`titleLarge` 800), açıklama, antrasit "Open latest note" hapı; sağda 96 dp not çizimi. Dokununca son not açılır.
 
-**Asistan kartı (Home):** köşe 24, `inverseSurface`, 44 dp turuncu daire ikon, "Ask your AI assistant", örnek soru, "Soon" rozeti. "My Knowledge" asistanı hazır olunca açılır.
+**Asistan kartı (Home):** köşe 24, `inverseSurface`, 44 dp turuncu daire ikon, "Ask your AI assistant", örnek soru, sağda ok; AI Assistant ekranını açar.
 
 **İstatistik kartı:** köşe 16, `surface`, 36 dp `primaryLight` ikon kutusu, değer `headlineSmall` 800, etiket `bodySmall`.
 
@@ -503,6 +503,6 @@ Kurallar:
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
 | Giriş ve kayıt (tilki maskot, Remember me, şifre tekrarı) | Uygulandı |
 | Splash, Onboarding, Statistics | Yapılacak |
-| AI Assistant sohbeti ve kaynak hapları | "My Knowledge" (RAG) ile birlikte yapılacak |
+| AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

@@ -1,5 +1,8 @@
 package com.qelvori.ai.controller;
 
+import com.qelvori.ai.assistant.AskRequest;
+import com.qelvori.ai.assistant.AskResponse;
+import com.qelvori.ai.assistant.KnowledgeAssistant;
 import com.qelvori.ai.dto.AiRequest;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
@@ -19,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiController {
 
     private final AiService aiService;
+    private final KnowledgeAssistant assistant;
 
-    public AiController(AiService aiService) {
+    public AiController(AiService aiService, KnowledgeAssistant assistant) {
         this.aiService = aiService;
+        this.assistant = assistant;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -30,6 +35,15 @@ public class AiController {
     @PostMapping("/execute")
     public AiResponse execute(@CurrentUserId UUID userId, @Valid @RequestBody AiRequest request) {
         return aiService.execute(userId, request);
+    }
+
+    @Operation(summary = "Ask the assistant",
+            description = "MY_KNOWLEDGE (default) answers only from the user's own notes and lists the notes it "
+                    + "used as sources; GENERAL answers without the notes. When no note matches, the answer says "
+                    + "so and no AI request is made or counted.")
+    @PostMapping("/ask")
+    public AskResponse ask(@CurrentUserId UUID userId, @Valid @RequestBody AskRequest request) {
+        return assistant.ask(userId, request);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user")

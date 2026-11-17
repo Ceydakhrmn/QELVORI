@@ -40,7 +40,7 @@ public class PromptBuilder {
     }
 
     /** Keeps user text from closing the {@code <text>} block early. */
-    static String neutralize(String text) {
+    public static String neutralize(String text) {
         return text.replace("</text>", "</ text>").replace("<text>", "< text>");
     }
 }

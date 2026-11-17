@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/app.dart';
+import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
@@ -17,6 +18,7 @@ Future<void> pumpSignedInApp(
   FakeFoldersRepository? folders,
   FakeTagsRepository? tags,
   FakeSearchRepository? search,
+  FakeAiRepository? ai,
 }) async {
   // a phone-sized screen
   tester.view.physicalSize = const Size(1170, 2532);
@@ -31,6 +33,7 @@ Future<void> pumpSignedInApp(
         foldersRepositoryProvider.overrideWithValue(folders ?? FakeFoldersRepository()),
         tagsRepositoryProvider.overrideWithValue(tags ?? FakeTagsRepository()),
         searchRepositoryProvider.overrideWithValue(search ?? FakeSearchRepository()),
+        aiRepositoryProvider.overrideWithValue(ai ?? FakeAiRepository()),
       ],
       child: const QelvoriApp(),
     ),

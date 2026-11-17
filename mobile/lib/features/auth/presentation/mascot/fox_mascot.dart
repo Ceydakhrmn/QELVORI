@@ -147,10 +147,13 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
             // a damped side-to-side shake
             final s = _shake.value;
             final shake = s == 0 || s == 1 ? 0.0 : math.sin(s * math.pi * 6) * (1 - s) * 10;
-            return Transform.translate(
-              offset: Offset(shake, 0),
-              child: CustomPaint(
-                painter: FoxPainter(pose: _current, blink: _blink.value),
+            // resting paws sit below the box; clipping keeps them from spilling onto what follows
+            return ClipRect(
+              child: Transform.translate(
+                offset: Offset(shake, 0),
+                child: CustomPaint(
+                  painter: FoxPainter(pose: _current, blink: _blink.value),
+                ),
               ),
             );
           },

@@ -1,6 +1,7 @@
 package com.qelvori.search.repository;
 
 import com.qelvori.note.entity.Note;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,4 +40,19 @@ public interface SearchRepository extends Repository<Note, UUID> {
             """,
             nativeQuery = true)
     Page<SearchRow> search(UUID userId, String tsQuery, UUID folderId, UUID tagId, Pageable pageable);
+
+    /**
+     * The ids of the user's notes (not in the trash, archived included) that best match {@code tsQuery},
+     * best first. Used to find the notes the assistant answers from.
+     */
+    @Query(value = """
+            SELECT n.id
+            FROM notes n, to_tsquery('qelvori', :tsQuery) AS q(query)
+            WHERE n.user_id = :userId
+              AND n.deleted_at IS NULL
+              AND n.search_vector @@ q.query
+            ORDER BY ts_rank(n.search_vector, q.query) DESC, n.updated_at DESC
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<UUID> findRelevant(UUID userId, String tsQuery, int limit);
 }

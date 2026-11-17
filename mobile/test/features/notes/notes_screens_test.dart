@@ -44,13 +44,13 @@ void main() {
       expect(find.text('Write a note'), findsNWidgets(2));
     });
 
-    testWidgets('the assistant card says what is coming', (tester) async {
+    testWidgets('the assistant card opens the assistant', (tester) async {
       await pumpSignedInApp(tester, notes: FakeNotesRepository());
 
       await tester.tap(find.text('Ask your AI assistant'));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('Coming next: an assistant that answers from your own notes.'), findsOneWidget);
+      expect(find.text('AI Assistant'), findsOneWidget);
     });
 
     testWidgets('the + button writes a new note and saves it', (tester) async {

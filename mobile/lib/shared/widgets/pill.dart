@@ -32,7 +32,15 @@ class QelvoriPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[Icon(icon, size: 18, color: foreground), const SizedBox(width: 6)],
-                  Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: foreground)),
+                  // long labels (note titles, suggested questions) shorten instead of overflowing
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: foreground),
+                    ),
+                  ),
                 ],
               ),
             ),
