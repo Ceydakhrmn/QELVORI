@@ -77,13 +77,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _fox,
-      builder: (context, form) => AuthScaffold(
-        title: 'Welcome back',
-        subtitle: 'Sign in to your knowledge space.',
-        pose: _fox.pose,
-        shakeKey: _shakes,
-        child: form!,
-      ),
+      builder: (context, form) =>
+          AuthScaffold(subtitle: 'Sign in to your knowledge space.', pose: _fox.pose, shakeKey: _shakes, child: form!),
       child: Form(
         key: _formKey,
         child: AutofillGroup(
