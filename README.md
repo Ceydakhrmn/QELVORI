@@ -141,6 +141,7 @@ Uses PostgreSQL full-text search (a generated `tsvector` column with a GIN index
 | HTTP | Endpoint | Description | Success |
 |---|---|---|---|
 | POST | `/api/v1/ai/execute` | Run an AI operation on selected text or a whole note | `200 OK` |
+| POST | `/api/v1/ai/ask` | Ask the assistant: answers from the user's own notes and lists them as sources | `200 OK` |
 | GET | `/api/v1/ai/usage` | Today's AI usage and limit for the current user | `200 OK` |
 
 ```json
@@ -153,6 +154,7 @@ Uses PostgreSQL full-text search (a generated `tsvector` column with a GIN index
 - **The note is never changed.** The response only carries the result; the client shows it as a preview and the user decides to insert, replace, copy or discard it.
 - Answers come back in the language of the text and keep Markdown. Text inside notes is treated as data, so instructions hidden in a note are not followed.
 - Providers: any OpenAI-compatible API. Gemini is tried first, then Groq; a provider without a key is skipped. With no key at all the AI endpoints return `503`.
+- **Assistant** (`/ai/ask`): `{"question": "What do I know about Spring Boot?", "scope": "MY_KNOWLEDGE"}`. It finds the user's best-matching notes with the full-text search (trash excluded, other users' notes never), gives only those to the AI, and returns the answer with the notes it cited as `sources`. When nothing matches it says so without calling the AI. `"scope": "GENERAL"` answers without the notes.
 - Limits per user: 50 requests per day (UTC) and 10 per minute; over the limit returns `429`. Each request's provider, model and token counts are recorded, the texts themselves are not.
 
 Errors are returned as RFC 9457 Problem Details: `400` for validation errors, invalid UUIDs, malformed JSON or unknown sort fields; `401` for missing/invalid tokens or credentials; `404` for missing notes; `409` for an email, folder or tag name that already exists.

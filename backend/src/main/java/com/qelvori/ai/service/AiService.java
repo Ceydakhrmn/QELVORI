@@ -61,6 +61,8 @@ public class AiService {
                 }
                 yield note.content();
             }
+            case MY_KNOWLEDGE, GENERAL ->
+                    throw new InvalidAiRequestException("Use /api/v1/ai/ask to ask the assistant.");
         };
         if (text.length() > properties.maxInputChars()) {
             throw new InvalidAiRequestException(

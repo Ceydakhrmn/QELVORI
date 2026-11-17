@@ -355,7 +355,7 @@ class _NotesIllustration extends StatelessWidget {
   }
 }
 
-/// The way into the assistant, which will answer from the user's own notes.
+/// The way into the assistant, which answers from the user's own notes.
 class AssistantCard extends StatelessWidget {
   const AssistantCard({super.key});
 
@@ -369,8 +369,7 @@ class AssistantCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Coming next: an assistant that answers from your own notes.'))),
+        onTap: () => context.push('/assistant'),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Row(
@@ -395,16 +394,7 @@ class AssistantCard extends StatelessWidget {
                   ],
                 ),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.all(color: fg.withValues(alpha: 0.4)),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  child: Text('Soon', style: theme.textTheme.labelSmall?.copyWith(color: fg)),
-                ),
-              ),
+              Icon(Icons.arrow_forward_rounded, color: fg),
             ],
           ),
         ),

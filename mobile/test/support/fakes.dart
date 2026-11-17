@@ -3,6 +3,7 @@ import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
 import 'package:qelvori/features/ai/domain/ai_result.dart';
 import 'package:qelvori/features/ai/domain/ai_usage.dart';
+import 'package:qelvori/features/ai/domain/assistant_answer.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
@@ -324,6 +325,24 @@ class FakeAiRepository implements AiRepository {
       throw const ApiException('AI unavailable right now.');
     }
     return AiResult(content: answer, provider: 'groq');
+  }
+
+  /// Questions sent to the assistant, with their scope.
+  final List<(String, AssistantScope)> questions = [];
+  AssistantAnswer assistantAnswer = const AssistantAnswer(
+    answer: 'Redis is an in-memory cache [1].',
+    sources: [AnswerSource(id: 'n1', title: 'Redis')],
+    provider: 'groq',
+  );
+
+  @override
+  Future<AssistantAnswer> ask(String question, AssistantScope scope) async {
+    questions.add((question, scope));
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return assistantAnswer;
   }
 
   @override
