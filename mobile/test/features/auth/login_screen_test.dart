@@ -31,7 +31,7 @@ void main() {
   testWidgets('a signed-out user sees the login screen', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
   });
 
