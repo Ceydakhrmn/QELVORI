@@ -8,14 +8,15 @@ import 'mascot/fox_mascot.dart';
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
-    required this.title,
+    this.title,
     required this.subtitle,
     required this.pose,
     required this.child,
     this.shakeKey = 0,
   });
 
-  final String title;
+  /// Optional: the sign-in screen goes straight to its short line under the fox.
+  final String? title;
   final String subtitle;
   final FoxPose pose;
   final int shakeKey;
@@ -71,8 +72,10 @@ class AuthScaffold extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(title, style: theme.textTheme.headlineSmall),
-                              const SizedBox(height: AppSpacing.xxs),
+                              if (title != null) ...[
+                                Text(title!, style: theme.textTheme.headlineSmall),
+                                const SizedBox(height: AppSpacing.xxs),
+                              ],
                               Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
                               const SizedBox(height: AppSpacing.lg),
                               child,

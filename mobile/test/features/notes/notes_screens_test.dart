@@ -288,7 +288,7 @@ void main() {
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
   });
 
   testWidgets('the appearance setting switches to the dark theme', (tester) async {
