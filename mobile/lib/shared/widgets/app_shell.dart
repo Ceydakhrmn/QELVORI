@@ -17,6 +17,7 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final light = Theme.of(context).brightness == Brightness.light;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     Widget tab(int index, IconData icon, IconData selectedIcon, String label) {
       final selected = shell.currentIndex == index;
@@ -37,8 +38,14 @@ class AppShell extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(selected ? selectedIcon : icon, color: color),
-                    const SizedBox(height: 2),
+                    // the selected tab's icon grows; the one left behind shrinks back
+                    AnimatedScale(
+                      scale: selected ? 1.3 : 1,
+                      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
+                      curve: Curves.easeOutBack,
+                      child: Icon(selected ? selectedIcon : icon, color: color),
+                    ),
+                    const SizedBox(height: 5),
                     Text(label, style: AppTypography.navLabel(color, selected: selected)),
                   ],
                 ),
