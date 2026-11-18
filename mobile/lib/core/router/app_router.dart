@@ -9,19 +9,24 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/knowledge/presentation/knowledge_screen.dart';
 import '../../features/notes/domain/notes_view.dart';
+import '../../features/onboarding/onboarding_controller.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/onboarding/presentation/splash_screen.dart';
 import '../../features/notes/presentation/note_editor_screen.dart';
 import '../../features/notes/presentation/notes_list_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
+import '../../features/statistics/presentation/statistics_screen.dart';
 import '../../features/trash/presentation/trash_screen.dart';
 import '../../shared/widgets/app_shell.dart';
 
-const _publicRoutes = {'/login', '/register'};
+const _publicRoutes = {'/login', '/register', '/onboarding'};
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // re-run the redirect whenever the user signs in or out
+  // re-run the redirect whenever the user signs in or out, or finishes the introduction
   final authChanges = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, _) => authChanges.value++);
+  ref.listen(onboardingProvider, (_, _) => authChanges.value++);
   ref.onDispose(authChanges.dispose);
 
   return GoRouter(
@@ -29,13 +34,18 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: authChanges,
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
+      final onboarding = ref.read(onboardingProvider);
       final location = state.matchedLocation;
-      if (auth.isLoading && !auth.hasValue) {
+      if ((auth.isLoading && !auth.hasValue) || (onboarding.isLoading && !onboarding.hasValue)) {
         return location == '/splash' ? null : '/splash';
       }
       final signedIn = auth.value != null;
       if (!signedIn) {
-        return _publicRoutes.contains(location) ? null : '/login';
+        // the introduction comes first, once per device
+        if (!(onboarding.value ?? true)) {
+          return location == '/onboarding' ? null : '/onboarding';
+        }
+        return _publicRoutes.contains(location) && location != '/onboarding' ? null : '/login';
       }
       if (_publicRoutes.contains(location) || location == '/splash') {
         return '/home';
@@ -43,7 +53,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/splash', builder: (context, state) => const _SplashScreen()),
+      GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+      GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
       StatefulShellRoute.indexedStack(
@@ -95,13 +106,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/assistant', builder: (context, state) => const AssistantScreen()),
       GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),
+      GoRoute(path: '/statistics', builder: (context, state) => const StatisticsScreen()),
     ],
   );
 });
-
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
-}

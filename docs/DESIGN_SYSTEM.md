@@ -251,14 +251,15 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 
 ### 5.1 Splash
 
-Kırık beyaz (koyuda kömür) zemin; ortada QELVORİ logosu (turuncu), `displaySmall` "QELVORI", altında "Your knowledge, always with you." ve 24 dp spinner.
-Oturum varsa Home, onboarding görülmediyse Onboarding, değilse Login.
+`background` → `primaryLight` dikey gradyan zemin; ortada 170 dp tilki maskot, `displaySmall` "QELVORI" (`primaryText`, harf aralığı 3), altında "Your knowledge, always with you." ve 24 dp spinner.
+Kayıtlı oturum ve onboarding bilgisi okunurken gösterilir. Oturum varsa Home, onboarding bu cihazda görülmediyse Onboarding, değilse Login.
 
 ### 5.2 Onboarding
 
-Üç kaydırmalı sayfa, her birinde 220 dp editoryal çizim, `headlineMedium` başlık ve kısa açıklama; "Write → Archive → Grow with AI" döngüsü:
-1) "Write it down" — notes, ideas and research in one place. 2) "Keep it organized" — folders, tags and search. 3) "Grow it with AI" — summarize, explain and rewrite.
-Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Get started" ve metin buton "Sign in".
+Üç kaydırmalı sayfa; her birinde 210 dp `primaryLight` daire içinde farklı pozda tilki (sola bakıyor, yana bakıyor, gülümsüyor) ve çevresinde sayfanın konusunu anlatan üç beyaz ikon baloncuğu, `headlineMedium` başlık ve kısa açıklama:
+1) "Write it down" — notes, ideas and research in one place. 2) "Keep it organized" — folders, tags and search. 3) "Grow it with AI" — summarize, explain, rewrite and ask.
+Sağ üstte "Skip". Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Next" (son sayfada "Get started" → Register) ve metin buton "I already have an account" (→ Login).
+Hangi yolla çıkılırsa çıkılsın, ya da kullanıcı giriş yaparsa, bu cihazda bir daha gösterilmez (`onboarding_seen`).
 
 ### 5.3 Login / Register
 
@@ -440,9 +441,9 @@ Scaffold
 ├─ AppBar(64): "Profile"
 └─ ListView(padding 20, 4, 20, 120)
    ├─ Profil kartı: inverseSurface, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge) · e-posta
-   ├─ 28 · Card: Archive · Trash ("30 days" hapı) 
+   ├─ 28 · Card: Statistics · Archive · Trash ("30 days" hapı)
    ├─ 16 · Card: Appearance — System / Light / Dark segment
-   ├─ (İleride) Statistics · AI preferences · Notifications · Security · About
+   ├─ (İleride) AI preferences · Notifications · Security · About
    └─ 28 · "Sign out" ikincil buton
 ```
 
@@ -452,12 +453,14 @@ Scaffold
 Scaffold
 ├─ AppBar: Geri · "Statistics"
 └─ ListView(padding 20)
-   ├─ 2 sütun istatistik kartları: Notes · Folders · Favorites · Created this week
-   ├─ Haftalık bar grafiği: gün başına yazılan not; barlar köşe 12, taralı turuncu desen, bugünkü bar dolu turuncu
-   └─ Isı haritası: ay/yıl takvimi, hücre 14 dp köşe 4; not sayısına göre primaryLight → primary tonları
+   ├─ 2 × 2 istatistik kartları: Notes (antrasit, vurgulu) · Folders · Favorites · Archived
+   ├─ Card "Last 7 days" (sağda "N new"): gün başına oluşturulan not; 26 dp barlar köşe 8, geçmiş günler taralı turuncu, bugün dolu turuncu, boş gün gri kısa çubuk
+   ├─ Card "Activity" (sağda "N-day streak"): son 16 hafta, her sütun bir hafta (Pazartesi üstte), hücre en fazla 18 dp köşe 3;
+   │  boş gün surfaceMuted, not sayısına göre primaryLight → primary; bugün kenarlıklı; altta "Less ▪▪▪▪ More"
+   └─ Açıklama: çöp kutusu sayılmaz
 ```
 
-Yalnızca gerçek veriden hesaplanan sayılar gösterilir.
+Yalnızca gerçek veriden hesaplanan sayılar gösterilir: sayılar sunucunun `totalElements` değerinden, günlük dağılım notların oluşturulma tarihinden (arşiv dahil). Aşağı çekince yenilenir.
 
 ---
 
@@ -502,7 +505,7 @@ Kurallar:
 | AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
 | Giriş ve kayıt (tilki maskot, Remember me, şifre tekrarı) | Uygulandı |
-| Splash, Onboarding, Statistics | Yapılacak |
+| Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

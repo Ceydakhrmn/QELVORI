@@ -26,6 +26,7 @@ Note testNote({
   String? folderId,
   List<NoteTag> tags = const [],
   DateTime? updatedAt,
+  DateTime? createdAt,
   DateTime? deletedAt,
 }) {
   final time = updatedAt ?? DateTime.now();
@@ -37,7 +38,7 @@ Note testNote({
     tags: tags,
     favorite: favorite,
     archived: archived,
-    createdAt: time,
+    createdAt: createdAt ?? time,
     updatedAt: time,
     deletedAt: deletedAt,
   );
@@ -130,6 +131,21 @@ class FakeNotesRepository implements NotesRepository {
     calls.add('listTrash');
     await _maybeFail();
     return List.of(trash);
+  }
+
+  @override
+  Future<int> count(NotesView view) async {
+    calls.add('count:${view.kind.name}');
+    await _maybeFail();
+    return notes.where(view.includes).length;
+  }
+
+  @override
+  Future<List<DateTime>> createdSince(DateTime since, {NotesView view = NotesView.all}) async {
+    calls.add('createdSince:${view.kind.name}');
+    await _maybeFail();
+    return notes.where(view.includes).map((n) => n.createdAt).where((d) => !d.isBefore(since)).toList()
+      ..sort((a, b) => b.compareTo(a));
   }
 
   @override
