@@ -29,6 +29,33 @@ class NotesRepository {
     return _notes(response.data!);
   });
 
+  /// How many notes [view] holds, without loading them.
+  Future<int> count(NotesView view) => _call(() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/notes', queryParameters: {...view.query, 'size': 1});
+    return (response.data!['totalElements'] as num).toInt();
+  });
+
+  /// When each note in [view] created on or after [since] was created, newest first.
+  Future<List<DateTime>> createdSince(DateTime since, {NotesView view = NotesView.all}) => _call(() async {
+    final dates = <DateTime>[];
+    for (var page = 0; ; page++) {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/notes',
+        queryParameters: {...view.query, 'page': page, 'size': 100, 'sort': 'createdAt,desc'},
+      );
+      final notes = _notes(response.data!);
+      for (final note in notes) {
+        if (note.createdAt.isBefore(since)) {
+          return dates;
+        }
+        dates.add(note.createdAt);
+      }
+      if (response.data!['last'] == true || notes.isEmpty) {
+        return dates;
+      }
+    }
+  });
+
   Future<Note> get(String id) => _call(() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/notes/$id');
     return Note.fromJson(response.data!);

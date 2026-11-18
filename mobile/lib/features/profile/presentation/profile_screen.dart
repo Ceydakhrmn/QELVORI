@@ -75,6 +75,13 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
+                  leading: const Icon(Icons.insights_outlined),
+                  title: const Text('Statistics'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/statistics'),
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                ListTile(
                   leading: const Icon(Icons.archive_outlined),
                   title: const Text('Archive'),
                   trailing: const Icon(Icons.chevron_right),
