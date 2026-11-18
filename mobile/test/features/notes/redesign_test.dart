@@ -49,6 +49,20 @@ void main() {
     expect(days, {DateTime(2026, 11, 13), DateTime(2026, 11, 10)});
   });
 
+  testWidgets('the selected tab icon grows and the previous one shrinks back', (tester) async {
+    await pumpSignedInApp(tester, notes: FakeNotesRepository());
+    double scaleOf(String label) => tester
+        .widget<AnimatedScale>(find.descendant(of: find.bySemanticsLabel(label), matching: find.byType(AnimatedScale)))
+        .scale;
+
+    expect(scaleOf('Home'), greaterThan(1));
+    expect(scaleOf('Knowledge'), 1);
+
+    await goToTab(tester, 'Knowledge');
+    expect(scaleOf('Knowledge'), greaterThan(1));
+    expect(scaleOf('Home'), 1);
+  });
+
   testWidgets('home filters recent notes by favorites', (tester) async {
     await pumpSignedInApp(
       tester,
