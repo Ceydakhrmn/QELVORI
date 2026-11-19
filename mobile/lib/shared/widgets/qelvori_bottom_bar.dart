@@ -102,7 +102,7 @@ class QelvoriBottomBar extends StatelessWidget {
                 children: [
                   // the selected tab's icon grows; the one left behind shrinks back
                   AnimatedScale(
-                    scale: selected ? 1.25 : 1,
+                    scale: selected ? 1.45 : 1,
                     duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
                     curve: Curves.easeOutBack,
                     child: AnimatedSwitcher(
@@ -115,7 +115,7 @@ class QelvoriBottomBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 9),
                   Text(item.label, style: AppTypography.navLabel(color, selected: selected).copyWith(fontSize: 12)),
                 ],
               ),
