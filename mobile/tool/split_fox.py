@@ -50,6 +50,10 @@ PAW_FEATHER = 0.2
 PAW_WIDEN = 1.15
 # A soft shadow under the paw, baked into the image: blur radius, drop and strength.
 PAW_SHADOW = (4.0, 4, 0.18)
+# The left resting paw lies on its side under the cheek: its lower end curls toward the middle
+# (a sideways "C"), then the whole paw is turned this many degrees (counter-clockwise).
+PAW_CURL_BEND = 0.32
+PAW_CURL_ANGLE = 30
 
 
 def load():
@@ -155,7 +159,7 @@ def left_forearm(image):
     return arm
 
 
-def fluffy_paw_tip(arm):
+def fluffy_paw_tip(arm, curl=False):
     """The lower end of the foreleg as a plump paw tip: no straight cut on top, a rounded and softly
     fading top edge, a little wider, and a soft shadow underneath."""
     tip = arm[PAW_TIP_TOP : ARM_BOTTOM + 1].copy()
@@ -172,7 +176,30 @@ def fluffy_paw_tip(arm):
 
     paw = Image.fromarray(np.clip(tip, 0, 255).astype(np.uint8))
     paw = paw.resize((round(w * PAW_WIDEN), h), Image.LANCZOS)
+    if curl:
+        paw = curled(paw)
+    return with_shadow(paw)
 
+
+def curled(paw):
+    """Bends the paw into a sideways "C": the further down, the more it leans toward the middle of the
+    face; then it is turned onto its side."""
+    rgba = np.array(paw).astype(np.float32)
+    h, w = rgba.shape[:2]
+    shift = PAW_CURL_BEND * w
+    out_w = w + int(np.ceil(shift))
+    rows, cols = np.mgrid[0:h, 0:out_w].astype(np.float32)
+    source_cols = cols - shift * (rows / (h - 1)) ** 2
+    bent = np.stack(
+        [ndimage.map_coordinates(rgba[..., c], [rows, source_cols], order=1, cval=0) for c in range(4)],
+        axis=-1,
+    )
+    bent = Image.fromarray(np.clip(bent, 0, 255).astype(np.uint8))
+    return bent.rotate(PAW_CURL_ANGLE, resample=Image.BICUBIC, expand=True)
+
+
+def with_shadow(paw):
+    """Puts the paw on a slightly larger canvas with a soft shadow underneath."""
     blur, drop, strength = PAW_SHADOW
     pad = int(blur * 3)
     canvas = Image.new("RGBA", (paw.width + 2 * pad, paw.height + pad + drop), (0, 0, 0, 0))
@@ -185,7 +212,6 @@ def fluffy_paw_tip(arm):
     canvas.alpha_composite(Image.fromarray(shadow))
     canvas.alpha_composite(paw, (pad, 0))
     return np.array(canvas).astype(np.float32)
-
 
 def main():
     image = load()
@@ -212,11 +238,13 @@ def main():
     Image.fromarray(cover_left[:, ::-1]).save(OUT / "paw_cover_right.png", optimize=True)
     print("paw_cover_right.png: mirror of paw_cover_left.png")
 
-    save(fluffy_paw_tip(arm), "paw_idle_left.png")
-    idle_left = np.array(Image.open(OUT / "paw_idle_left.png"))
-    Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_idle_right.png", optimize=True)
-    Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_peek_right.png", optimize=True)
-    print("paw_idle_right.png, paw_peek_right.png: mirror of paw_idle_left.png")
+    # the right paws hang straight down: a mirror of the plain paw tip
+    straight = fluffy_paw_tip(arm)
+    straight = straight[:, ::-1]
+    save(straight, "paw_idle_right.png")
+    save(straight, "paw_peek_right.png")
+    # the left one lies on its side, curled under the cheek
+    save(fluffy_paw_tip(arm, curl=True), "paw_idle_left.png")
 
     # fractions of the saved (trimmed) head, for the Flutter layout
     head_w, head_h = Image.open(OUT / "fox_head.png").size
