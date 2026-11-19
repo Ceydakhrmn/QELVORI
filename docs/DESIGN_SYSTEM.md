@@ -272,27 +272,29 @@ Zemin `primaryLight`. Üstte "QELVORI" (titleLarge 800, `primaryText`, harf aral
 ```
 Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScrollView(padding 20) → ConstrainedBox(max 420)
 ├─ "QELVORI"
-├─ FoxMascot(size 220)
-└─ Transform.translate(0, -26) → Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
-   ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: yalnızca açıklama "Sign in to your knowledge space."
+└─ FoxMascot(size 220, card: …) → Stack
+   ├─ tilkinin arka katmanı (kafa, gövde, bacaklar) · altında 26 dp yukarı kaydırılmış kart
+   ├─ ön katman: patiler kartın üst kenarına tutunur (IgnorePointer)
+   └─ Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
+   ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: başlık ve açıklama yok, kart doğrudan alanlarla başlar
    ├─ [Hata kutusu]
    ├─ Login:    Email · Password · sağa yaslı "Forgot password?" · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
    └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
 ```
 
-**Tilki (`FoxMascot`)** tamamen `CustomPainter` ile çizilir (dosya yok): turuncu kafa, krem yanaklar, antrasit kulak içi ve atkı.
+**Tilki (`FoxMascot`)** tamamen `CustomPainter` ile çizilir (dosya yok). Doğal bir silüet: kabarık yanak tüyleri, ucu yuvarlak kulaklar ve katmanlı yumuşak kulak içi, sıcak radyal kürk geçişi ve ince tüy dokusu, ıslak parlamalı burun, çene altında yumuşak gölge; gözlerde ince kontur, derinlikli kehribar iris ve iki ışık parlaması. Giriş ekranlarında iki katmandır (`FoxLayer.back` kartın arkasında, `FoxLayer.front` patiler kartın önünde); kartsız kullanımda (splash, onboarding, asistan) tek katman.
 Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
 | Durum | Tilki |
 |---|---|
-| Boşta | Düz bakar, 2.5–5 sn'de bir göz kırpar |
+| Boşta | Düz bakar; kartın üst kenarında iki minik yuvarlak pati ucu (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, yavaşça nefes alır (2.8 sn nefes, kısa ara) |
 | E-posta / ad yazılırken | Gözler yazının ilerlediği yöne kayar ve aşağı bakar |
-| Şifre alanında | İki patisiyle gözlerini kapatır |
-| "Show password" | Sağ patisini indirip tek gözle bakar |
+| Şifre alanında | İnce turuncu kollar alttan hafifçe içe kavislenir, damla biçimli patiler (yalnızca uçtaki %30 koyu kahverengi) tam gözlerin üzerine oturur |
+| "Show password" | Sağ patisi kartın kenarındaki minik pati ucu konumuna iner, tek gözle yazılan yere bakar |
 | Giriş/kayıt gönderildi | Gülümser, gözleri kapanır, yanakları kızarır |
 | Hatalı form ya da sunucu hatası | Kulakları düşer, kaşlar üzülür, başını sallar; 2.5 sn sonra sakinleşir |
 
-"Reduce motion" açıkken göz kırpma durur. Ekran okuyucu tilkiyi durumuyla birlikte okur ("The fox is covering its eyes").
+"Reduce motion" açıkken göz kırpma ve nefes alma durur. Ekran okuyucu tilkiyi durumuyla birlikte okur ("The fox is covering its eyes").
 
 **Remember me:** işaretli değilse oturum bu cihazda bir sonraki uygulama açılışında kapanır. Şifreler eşleşmezse "Passwords don't match".
 Google ile giriş ve "Forgot password" backend hazır olunca eklenir.

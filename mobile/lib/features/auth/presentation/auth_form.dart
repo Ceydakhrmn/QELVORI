@@ -9,15 +9,17 @@ class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
     this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.pose,
     required this.child,
     this.shakeKey = 0,
   });
 
-  /// Optional: the sign-in screen goes straight to its short line under the fox.
+  /// Optional: the sign-in screen has no title.
   final String? title;
-  final String subtitle;
+
+  /// Optional: the sign-in screen goes straight to its fields.
+  final String? subtitle;
   final FoxPose pose;
   final int shakeKey;
   final Widget child;
@@ -47,13 +49,12 @@ class AuthScaffold extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Center(
-                    child: FoxMascot(pose: pose, shakeKey: shakeKey, size: 220),
-                  ),
-                  // the card covers the fox's paws while they rest
-                  Transform.translate(
-                    offset: const Offset(0, -26),
-                    child: DecoratedBox(
+                  // the card sits over the fox's chest; its paws hold on to the card's top edge
+                  FoxMascot(
+                    pose: pose,
+                    shakeKey: shakeKey,
+                    size: 220,
+                    card: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                         boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
@@ -76,8 +77,13 @@ class AuthScaffold extends StatelessWidget {
                                 Text(title!, style: theme.textTheme.headlineSmall),
                                 const SizedBox(height: AppSpacing.xxs),
                               ],
-                              Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
-                              const SizedBox(height: AppSpacing.lg),
+                              if (subtitle != null) ...[
+                                Text(
+                                  subtitle!,
+                                  style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
                               child,
                             ],
                           ),
