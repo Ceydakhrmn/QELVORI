@@ -46,9 +46,17 @@ cd mobile && flutter analyze && flutter test   # en az 97 test
 ## Tasarım
 
 - Bütün arayüz kuralları `docs/DESIGN_SYSTEM.md` içindedir: renkler (mercan/turuncu `#F26430` ve antrasit), Plus Jakarta Sans, boşluk ve köşe ölçüleri, ekranların widget yapısı.
+- Her ekran hem açık hem koyu temada doğru görünmelidir.
 - Renk, boşluk ve köşe değerleri elle yazılmaz; `context.colors`, `AppSpacing`, `AppRadius`, `AppShadows`, `AppTypography` kullanılır.
 - Yeni ekran veya bileşen eklenince `docs/DESIGN_SYSTEM.md` de güncellenir.
-- Arayüz metinleri İngilizce, dokümanlar Türkçe.
+- Arayüz metinleri İngilizce, dokümanlar Türkçe. Arama Türkçe karakterleri desteklemeye devam eder.
+- Tilki maskotu giriş ekranlarının imzasıdır; e-postayı takip eder, şifrede gözlerini kapatır, şifre gösterilince yazılan yere bakar.
+
+## Çalışma akışı
+
+- Büyük veya çok dosyalı bir özellikten önce kısa bir plan sunulur (değişecek dosyalar, veritabanı migration'ı, yeni API uçları) ve onay beklenir.
+- Çalışan özellikler bozulmaz: notlar, klasör/etiket, çöp kutusu, arama, yapay zekâ limitleri (kişi başı günde 50, dakikada 10) ve mevcut API sözleşmesi geriye uyumlu kalır.
+- Yeni bir ortam değişkeni eklenince `.env.example` güncellenir; gerçek anahtarlar ve `.env` asla commit edilmez.
 
 ## Kod yapısı
 
