@@ -273,7 +273,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
    ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: yalnızca açıklama "Sign in to your knowledge space."
    ├─ [Hata kutusu]
    ├─ Login:    Email · Password · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
-   └─ Register: Name · Email · Password · Confirm password · "Create account" · "Already have an account? Sign in"
+   └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
 ```
 
 **Tilki (`FoxMascot`)** tamamen `CustomPainter` ile çizilir (dosya yok): turuncu kafa, krem yanaklar, antrasit kulak içi ve atkı.
@@ -443,6 +443,8 @@ Scaffold
    ├─ Profil kartı: inverseSurface, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge) · e-posta
    ├─ 28 · Card: Statistics · Archive · Trash ("30 days" hapı)
    ├─ 16 · Card: Appearance — System / Light / Dark segment
+   ├─ 16 · Card: Change password → ayrı ekran: Current password · New password · Confirm new password · "Save new password"
+   │  (başarılı olunca diğer cihazlardan çıkış yapılır, bu cihaz açık kalır)
    ├─ (İleride) AI preferences · Notifications · Security · About
    └─ 28 · "Sign out" ikincil buton
 ```
@@ -504,7 +506,7 @@ Kurallar:
 | Editör (kayıt durumu, segment anahtar, Markdown araç çubuğu, AI paneli) | Uygulandı |
 | AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
-| Giriş ve kayıt (tilki maskot, Remember me, şifre tekrarı) | Uygulandı |
+| Giriş ve kayıt (tilki maskot, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
 | Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Tablet ve web yerleşimleri | Yapılacak |

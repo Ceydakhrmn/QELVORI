@@ -1,12 +1,14 @@
 package com.qelvori.auth.service;
 
 import com.qelvori.auth.dto.AuthResponse;
+import com.qelvori.auth.dto.ChangePasswordRequest;
 import com.qelvori.auth.dto.LoginRequest;
 import com.qelvori.auth.dto.RegisterRequest;
 import com.qelvori.auth.dto.UserResponse;
 import com.qelvori.auth.exception.EmailAlreadyUsedException;
 import com.qelvori.auth.exception.InvalidCredentialsException;
 import com.qelvori.auth.exception.InvalidRefreshTokenException;
+import com.qelvori.auth.exception.WrongPasswordException;
 import com.qelvori.security.JwtService;
 import com.qelvori.user.entity.User;
 import com.qelvori.user.exception.UserNotFoundException;
@@ -77,6 +79,20 @@ public class AuthService {
     @Transactional
     public void logout(String refreshToken) {
         refreshTokenService.revoke(refreshToken);
+    }
+
+    /**
+     * Changes the password, signs out every other device, and returns new tokens for this one.
+     */
+    @Transactional
+    public AuthResponse changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = findUser(userId);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new WrongPasswordException();
+        }
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        refreshTokenService.revokeAll(userId);
+        return issueTokens(user);
     }
 
     @Transactional(readOnly = true)

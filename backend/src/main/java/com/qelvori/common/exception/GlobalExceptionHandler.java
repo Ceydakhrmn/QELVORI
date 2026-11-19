@@ -6,6 +6,7 @@ import com.qelvori.ai.exception.InvalidAiRequestException;
 import com.qelvori.auth.exception.EmailAlreadyUsedException;
 import com.qelvori.auth.exception.InvalidCredentialsException;
 import com.qelvori.auth.exception.InvalidRefreshTokenException;
+import com.qelvori.auth.exception.WrongPasswordException;
 import com.qelvori.folder.exception.FolderNotFoundException;
 import com.qelvori.note.exception.NoteNotFoundException;
 import com.qelvori.tag.exception.TagNotFoundException;
@@ -51,6 +52,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({InvalidCredentialsException.class, InvalidRefreshTokenException.class})
     public ProblemDetail handleAuthenticationFailure(RuntimeException ex) {
         return problem(HttpStatus.UNAUTHORIZED, "Unauthorized", ex.getMessage());
+    }
+
+    @ExceptionHandler(WrongPasswordException.class)
+    public ProblemDetail handleWrongPassword(WrongPasswordException ex) {
+        ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Validation failed", ex.getMessage());
+        body.setProperty("errors", Map.of("currentPassword", ex.getMessage()));
+        return body;
     }
 
     @ExceptionHandler(PropertyReferenceException.class)

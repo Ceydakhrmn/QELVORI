@@ -44,7 +44,7 @@ void main() {
 
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
-    expect(find.text('Confirm password'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getBool('onboarding_seen'), isTrue);
   });
 

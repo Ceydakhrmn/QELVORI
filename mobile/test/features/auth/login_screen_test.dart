@@ -7,6 +7,7 @@ import 'package:qelvori/features/auth/presentation/mascot/fox_mascot.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
+import 'package:qelvori/shared/widgets/password_field.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
@@ -88,18 +89,13 @@ void main() {
     expect(find.text('Enter your name'), findsOneWidget);
   });
 
-  testWidgets('register screen checks that both passwords match', (tester) async {
+  testWidgets('register asks for the password only once', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
     await tester.tap(find.text('No account yet? Create one'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'supersecret1');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Confirm password'), 'supersecret2');
-    await tester.ensureVisible(find.text('Create account'));
-    await tester.tap(find.text('Create account'));
-    await tester.pumpAndSettle();
-
-    expect(find.text("Passwords don't match"), findsOneWidget);
+    expect(find.byType(PasswordField), findsOneWidget);
+    expect(find.text('Confirm password'), findsNothing);
   });
 
   testWidgets('the fox follows the email, hides for the password and peeks when it is shown', (tester) async {

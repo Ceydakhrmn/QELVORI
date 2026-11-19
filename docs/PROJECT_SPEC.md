@@ -448,6 +448,7 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - POST /api/v1/auth/google
 - POST /api/v1/auth/refresh
 - POST /api/v1/auth/logout
+- PUT /api/v1/auth/password (mevcut şifre + yeni şifre; diğer cihazlardan çıkış yapar)
 - POST /api/v1/auth/forgot-password
 - POST /api/v1/auth/reset-password
 - POST /api/v1/auth/verify-email
