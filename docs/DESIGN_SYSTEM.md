@@ -300,7 +300,7 @@ Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 | Durum | Tilki |
 |---|---|
 | Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
-| E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms) |
+| E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms); her tuşta sağ pati bileğinden (üst ucu) -8° ile +8° arasında sallanır ve 2–3 px sıçrar (350 ms, `easeInOut`); son tuştan 1,2 sn sonra ya da alandan çıkınca yumuşakça karta geri döner. Sol pati ve çene katmanı sabit kalır; "animasyonları azalt" açıkken sallanmaz |
 | Şifre alanında | Pati uçları bırakıp kaybolur; iki kol kartın arkasından `easeOutBack` (280 ms) ile yükselip gözleri tamamen kapatır |
 | "Show password" | Sol kol sol gözü kapatmaya devam eder, sağ kol iner ve sağ pati kartın kenarına tutunur; açık kalan göz bebeği şifre satırını izler |
 | Giriş/kayıt gönderildi | Göz kapakları yarıya iner, baş hafifçe zıplar |

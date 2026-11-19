@@ -105,6 +105,11 @@ class AuthScaffold extends StatelessWidget {
 /// password and peeking when the password is shown.
 class FoxFormTracker extends ChangeNotifier {
   FoxFormTracker({required this.watched, required this.secret}) {
+    // counted first, so the pose sent out right after an edit already includes it
+    for (final (controller, _) in watched) {
+      _lastText[controller] = controller.text;
+      controller.addListener(_countEdits);
+    }
     for (final field in [...watched, ...secret]) {
       field.$2.addListener(notifyListeners);
       field.$1.addListener(notifyListeners);
@@ -119,6 +124,18 @@ class FoxFormTracker extends ChangeNotifier {
 
   bool _showingPassword = false;
   double _mood = 0;
+  int _keystrokes = 0;
+  final _lastText = <TextEditingController, String>{};
+
+  /// Counts real edits only; moving the cursor or selecting text does not count.
+  void _countEdits() {
+    for (final (controller, _) in watched) {
+      if (controller.text != _lastText[controller]) {
+        _lastText[controller] = controller.text;
+        _keystrokes++;
+      }
+    }
+  }
 
   set showingPassword(bool value) {
     _showingPassword = value;
@@ -143,7 +160,13 @@ class FoxFormTracker extends ChangeNotifier {
     }
     for (final (controller, focus) in watched) {
       if (focus.hasFocus) {
-        return FoxPose(lookX: _lookAlong(controller.text), lookY: 0.9, mood: _mood);
+        return FoxPose(
+          lookX: _lookAlong(controller.text),
+          lookY: 0.9,
+          mood: _mood,
+          typing: true,
+          keystrokes: _keystrokes,
+        );
       }
     }
     return FoxPose(mood: _mood);
@@ -154,6 +177,9 @@ class FoxFormTracker extends ChangeNotifier {
 
   @override
   void dispose() {
+    for (final (controller, _) in watched) {
+      controller.removeListener(_countEdits);
+    }
     for (final field in [...watched, ...secret]) {
       field.$2.removeListener(notifyListeners);
       field.$1.removeListener(notifyListeners);

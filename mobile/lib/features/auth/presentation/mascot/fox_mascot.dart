@@ -6,7 +6,15 @@ import 'package:flutter/material.dart';
 /// What the fox is doing, driven by the sign-in form.
 @immutable
 class FoxPose {
-  const FoxPose({this.lookX = 0, this.lookY = 0, this.cover = 0, this.peek = 0, this.mood = 0});
+  const FoxPose({
+    this.lookX = 0,
+    this.lookY = 0,
+    this.cover = 0,
+    this.peek = 0,
+    this.mood = 0,
+    this.typing = false,
+    this.keystrokes = 0,
+  });
 
   /// Where the eyes look, from -1 (left/up) to 1 (right/down).
   final double lookX;
@@ -21,14 +29,30 @@ class FoxPose {
   /// -1 sad, 0 calm, 1 happy.
   final double mood;
 
+  /// Whether a text field the fox reads along (email, name) has focus.
+  final bool typing;
+
+  /// Goes up by one with every edit in that field; each change sets the right paw tapping along.
+  final int keystrokes;
+
   static const idle = FoxPose();
 
-  FoxPose copyWith({double? lookX, double? lookY, double? cover, double? peek, double? mood}) => FoxPose(
+  FoxPose copyWith({
+    double? lookX,
+    double? lookY,
+    double? cover,
+    double? peek,
+    double? mood,
+    bool? typing,
+    int? keystrokes,
+  }) => FoxPose(
     lookX: lookX ?? this.lookX,
     lookY: lookY ?? this.lookY,
     cover: cover ?? this.cover,
     peek: peek ?? this.peek,
     mood: mood ?? this.mood,
+    typing: typing ?? this.typing,
+    keystrokes: keystrokes ?? this.keystrokes,
   );
 
   @override
@@ -38,10 +62,12 @@ class FoxPose {
       other.lookY == lookY &&
       other.cover == cover &&
       other.peek == peek &&
-      other.mood == mood;
+      other.mood == mood &&
+      other.typing == typing &&
+      other.keystrokes == keystrokes;
 
   @override
-  int get hashCode => Object.hash(lookX, lookY, cover, peek, mood);
+  int get hashCode => Object.hash(lookX, lookY, cover, peek, mood, typing, keystrokes);
 }
 
 /// Where the layers sit, as fractions of `fox_head.png` (593 × 545). Measured by `tool/split_fox.py`.
@@ -133,6 +159,13 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   ]).animate(_breath);
   Timer? _blinkTimer;
   Timer? _breathTimer;
+  // the right paw taps along while the email is typed: one swing every 350 ms, faded in and out
+  late final _tap = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
+  late final _tapAmount = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+  Timer? _tapStop;
+
+  /// How long the paw keeps tapping after the last keystroke.
+  static const _tapLinger = Duration(milliseconds: 1200);
   final _random = math.Random();
 
   static const _pose = Duration(milliseconds: 280);
@@ -197,9 +230,49 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(FoxMascot old) {
     super.didUpdateWidget(old);
+    final pose = widget.pose;
+    final typed = pose.keystrokes != old.pose.keystrokes;
+    if (pose.typing && pose.cover < 0.5 && typed) {
+      _startTapping();
+    } else if (!pose.typing || pose.cover >= 0.5) {
+      _stopTapping();
+    }
     if (old.shakeKey != widget.shakeKey) {
       _shake.forward(from: 0);
     }
+  }
+
+  void _startTapping() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return;
+    }
+    if (!_tap.isAnimating) {
+      _tap.repeat(reverse: true);
+    }
+    _tapAmount.forward();
+    _tapStop?.cancel();
+    _tapStop = Timer(_tapLinger, _stopTapping);
+  }
+
+  /// Settles the paw back onto the card, then stops the swing.
+  void _stopTapping() {
+    _tapStop?.cancel();
+    _tapStop = null;
+    if (_tapAmount.value == 0) {
+      // stopped before the swing even faded in
+      _tapAmount.stop();
+      _tap
+        ..stop()
+        ..value = 0;
+      return;
+    }
+    _tapAmount.reverse().then((_) {
+      if (mounted && _tapAmount.value == 0) {
+        _tap
+          ..stop()
+          ..value = 0;
+      }
+    });
   }
 
   @override
@@ -209,6 +282,9 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     _blink.dispose();
     _shake.dispose();
     _breath.dispose();
+    _tapStop?.cancel();
+    _tap.dispose();
+    _tapAmount.dispose();
     super.dispose();
   }
 
@@ -474,11 +550,34 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
               ),
             ),
           ),
-          Positioned.fill(child: image),
+          Positioned.fill(child: right ? _tapping(image) : image),
         ],
       ),
     );
   }
+
+  /// Swings the paw from its wrist (its top, under the chin) between -8° and +8°, with a small hop at
+  /// each end of the swing. Still unless the email is being typed.
+  Widget _tapping(Widget paw) => AnimatedBuilder(
+    animation: Listenable.merge([_tap, _tapAmount]),
+    child: paw,
+    builder: (context, child) {
+      final amount = Curves.easeInOut.transform(_tapAmount.value);
+      if (amount == 0) {
+        return child!;
+      }
+      final swing = Curves.easeInOut.transform(_tap.value) * 2 - 1;
+      final hop = -2.5 * swing.abs();
+      return Transform.translate(
+        offset: Offset(0, hop * amount),
+        child: Transform.rotate(
+          alignment: Alignment.topCenter,
+          angle: swing * 8 * math.pi / 180 * amount,
+          child: child,
+        ),
+      );
+    },
+  );
 }
 
 /// Clips to a horizontal band.
