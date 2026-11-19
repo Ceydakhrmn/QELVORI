@@ -137,7 +137,9 @@ void main() {
     double opacityOf(String name) =>
         tester.widget<Opacity>(find.ancestor(of: layer(name), matching: find.byType(Opacity)).first).opacity;
 
-    expect(layer('fox_head'), findsOneWidget);
+    // the head behind the card, and its chin again in front of the paws' tops
+    expect(layer('fox_head'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('fox-chin')), findsOneWidget);
     expect(layer('fox_pupil'), findsNWidgets(2));
     // the idle paws are drawn after the card, so they sit in front of it
     final stack = find.ancestor(of: find.text('Sign in'), matching: find.byType(Stack)).first;
@@ -153,6 +155,7 @@ void main() {
     expect(opacityOf('paw_idle_left'), 0);
     double topOf(String name) => tester.getTopLeft(layer(name)).dy;
     final pupilTop = tester.getTopLeft(layer('fox_pupil').first).dy;
+    // the arms rise in front of everything, the chin included
     expect(topOf('paw_cover_left'), lessThan(pupilTop));
     expect(topOf('paw_cover_right'), lessThan(pupilTop));
 
@@ -183,7 +186,7 @@ void main() {
   testWidgets('the idle fox breathes', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
     final scale = find.ancestor(
-      of: find.image(const AssetImage('assets/images/fox/fox_head.png')),
+      of: find.image(const AssetImage('assets/images/fox/fox_head.png')).first,
       matching: find.byType(ScaleTransition),
     );
     final values = <double>{};
