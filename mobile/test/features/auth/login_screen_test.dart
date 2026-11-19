@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +183,45 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a-much-longer-email@example.com');
     await tester.pumpAndSettle();
     expect(pupilX(), greaterThan(start));
+  });
+
+  testWidgets('the right paw taps along while the email is typed, then settles back', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    Finder paw(String name) => find.image(AssetImage('assets/images/fox/$name.png'));
+    double angleOf(String name) {
+      final turns = tester
+          .widgetList<Transform>(find.ancestor(of: paw(name).last, matching: find.byType(Transform)))
+          .map((t) => math.atan2(t.transform.entry(1, 0), t.transform.entry(0, 0)).abs());
+      return turns.fold(0, math.max);
+    }
+
+    expect(angleOf('paw_idle_right'), 0);
+    await tester.tap(find.widgetWithText(TextFormField, 'Email'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda');
+    final angles = <double>[];
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+      angles.add(angleOf('paw_idle_right'));
+    }
+    // swinging, but never more than 8 degrees, and only the right paw
+    expect(angles.reduce(math.max), greaterThan(0.03));
+    expect(angles.every((a) => a <= 8 * math.pi / 180 + 1e-6), isTrue);
+    expect(angleOf('paw_idle_left'), 0);
+
+    // 1.2 s after the last keystroke it settles back onto the card
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+    expect(angleOf('paw_idle_right'), 0);
+
+    // typing again starts it again; leaving the field stops it at once
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(angleOf('paw_idle_right'), greaterThan(0));
+    await tester.tap(find.widgetWithText(TextFormField, 'Password'));
+    await tester.pumpAndSettle();
+    // in the password field the right paw is drawn as the peeking one; it is still
+    expect(angleOf('paw_peek_right'), 0);
   });
 
   testWidgets('the idle fox breathes', (tester) async {
