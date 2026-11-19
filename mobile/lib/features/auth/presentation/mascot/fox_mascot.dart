@@ -80,6 +80,13 @@ abstract final class FoxLayout {
   /// of the cheek fur.
   static const idlePawSpread = 11.0;
 
+  /// The left idle paw lies on its side, curled under the left cheek (a sideways "C"), so it has its
+  /// own image size and sits a little higher and further out than the right one.
+  static const idlePawLeft = Size(127, 112);
+  static const idlePawLeftAbove = 0.36;
+  static const idlePawLeftLift = 3.0;
+  static const idlePawLeftOut = 4.0;
+
   /// The chin band drawn again in front of the idle paws, from here down to the card's edge (a fraction
   /// of the head's height, below the eyes), so the paws reach out from under the chin.
   static const chinTop = 0.76;
@@ -415,11 +422,17 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   /// shadow where it presses on it.
   Widget _idlePaw(double w, double edge, {required bool right, required double raised, bool peeking = false}) {
     final k = w / FoxLayout.headPixels;
-    final pawW = FoxLayout.idlePaw.width * k;
-    final pawH = FoxLayout.idlePaw.height * k;
+    final size = right ? FoxLayout.idlePaw : FoxLayout.idlePawLeft;
+    final pawW = size.width * k;
+    final pawH = size.height * k;
     final x = right
         ? FoxLayout.idleRightX * w + FoxLayout.idlePawSpread
-        : FoxLayout.idleLeftX * w - FoxLayout.idlePawSpread;
+        : FoxLayout.idleLeftX * w - FoxLayout.idlePawSpread - FoxLayout.idlePawLeftOut;
+    final top = right
+        ? edge - FoxLayout.idlePawAbove * pawH - FoxLayout.idlePawLift
+        : edge - FoxLayout.idlePawLeftAbove * pawH - FoxLayout.idlePawLeftLift;
+    // the right paw presses its toes on the card; the left one lies along the card's top edge
+    final contactTop = right ? pawH * 0.7 : edge - top - pawH * 0.02;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final image = Image.asset(
       '$_assets/${right ? (peeking ? 'paw_peek_right' : 'paw_idle_right') : 'paw_idle_left'}.png',
@@ -432,7 +445,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       builder: (context, t, child) => Positioned(
         left: x - pawW / 2,
         // lifting off: the paw lets go of the card and slips down behind it
-        top: edge - FoxLayout.idlePawAbove * pawH - FoxLayout.idlePawLift + t * pawH * 0.6,
+        top: top + t * pawH * 0.6,
         width: pawW,
         height: pawH,
         child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0), child: child),
@@ -440,11 +453,11 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // where the toes press on the card
+          // where the paw presses on the card
           Positioned(
             left: pawW * 0.17,
             right: pawW * 0.17,
-            top: pawH * 0.7,
+            top: contactTop,
             height: pawH * 0.14,
             child: DecoratedBox(
               decoration: BoxDecoration(
