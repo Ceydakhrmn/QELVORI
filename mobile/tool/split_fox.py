@@ -1,0 +1,167 @@
+"""Cuts the illustrated fox (assets/images/fox/raw/fox.png) into the transparent layers the
+sign-in screens use. Run from the mobile folder:
+
+    python3 tool/split_fox.py
+
+Needs Pillow, numpy and scipy. All coordinates are in pixels of the 1024 x 1024 source image.
+"""
+
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "assets/images/fox/raw/fox.png"
+OUT = ROOT / "assets/images/fox"
+
+# The head with its ears, down to just below the chin; the card covers the bottom.
+HEAD_BOX = (180, 8, 780, 560)
+# Below and right of this point the picture shows the tail, not the head.
+TAIL_CUT = (700, 500)
+# Rough centres of the eyes; the irises are found around them.
+EYES = [(373, 362), (560, 362)]
+# Where the left foreleg meets the body: (y, x) points along its inner side.
+ARM_INNER_EDGE = [(600, 360), (650, 352), (700, 345), (740, 338), (800, 332)]
+ARM_TOP = 600
+ARM_BOTTOM = 806
+# Where the paw's dark sock starts; the idle paw tip is the part below it, with a little fur.
+PAW_TIP_TOP = 720
+
+
+def load():
+    image = np.array(Image.open(SOURCE).convert("RGBA")).astype(np.float32)
+    # clean the outline once, before any cutting or fading
+    return defringe(image)
+
+
+def defringe(rgba):
+    """Removes light halos on soft edges: semi-transparent pixels take the colour of the
+    nearest solid pixel, so no background tint is left around the outline."""
+    alpha = rgba[..., 3]
+    solid = alpha > 245
+    if solid.any():
+        _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
+        edge = (alpha > 0) & ~solid
+        rgba[edge, :3] = rgba[iy[edge], ix[edge], :3]
+    rgba[alpha == 0, :3] = 0
+    return rgba
+
+
+def save(rgba, name):
+    rgba = rgba.copy()
+    rgba[rgba[..., 3] == 0, :3] = 0
+    ys, xs = np.nonzero(rgba[..., 3] > 0)
+    rgba = rgba[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8)).save(OUT / name, optimize=True)
+    print(f"{name}: {rgba.shape[1]} x {rgba.shape[0]}")
+    return xs.min(), ys.min()
+
+
+def luminance(rgba):
+    return rgba[..., 0] * 0.299 + rgba[..., 1] * 0.587 + rgba[..., 2] * 0.114
+
+
+def split_eyes(head):
+    """Returns the head with the irises painted out, one pupil layer, and the eye ellipses."""
+    lum = luminance(head)
+    dark = (lum < 115) & (head[..., 3] > 200)
+    # the dark eye outline touches the iris; eroding separates them, dilating restores the iris
+    core = ndimage.binary_erosion(dark, iterations=5)
+    labels, _ = ndimage.label(core)
+    pupils, ellipses = [], []
+    for cx, cy in EYES:
+        x, y = cx - HEAD_BOX[0], cy - HEAD_BOX[1]
+        window = labels[y - 25 : y + 25, x - 25 : x + 25]
+        ids, counts = np.unique(window[window > 0], return_counts=True)
+        iris = labels == ids[np.argmax(counts)]
+        iris = ndimage.binary_dilation(iris, iterations=6) & (dark | ndimage.binary_dilation(iris, iterations=3))
+        iris = ndimage.binary_fill_holes(iris)  # keeps the catchlight inside
+        # the white of the eye: light pixels next to the iris
+        ring = ndimage.binary_dilation(iris, iterations=14) & ~iris
+        sclera = ring & (lum > 175)
+        sclera_colour = np.median(head[sclera][:, :3], axis=0)
+        eye = ndimage.binary_fill_holes(iris | sclera)
+        ys, xs = np.nonzero(eye)
+        ellipses.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+        pupil = np.zeros_like(head)
+        soft = ndimage.gaussian_filter(iris.astype(np.float32), 0.8)
+        pupil[..., :3] = head[..., :3]
+        pupil[..., 3] = np.clip(soft * 255, 0, 255) * (head[..., 3] / 255)
+        pupils.append((pupil, iris))
+
+        # paint the iris out with the white of the eye, shading it slightly toward the top lid
+        fill = ndimage.binary_dilation(iris, iterations=2) & eye
+        rows = np.arange(head.shape[0])[:, None].repeat(head.shape[1], axis=1)
+        top = ys.min()
+        shade = np.clip((rows - top) / max(1, ys.max() - top), 0, 1)
+        colour = sclera_colour[None, :] * (0.9 + 0.1 * shade[fill])[:, None]
+        blend = ndimage.gaussian_filter(fill.astype(np.float32), 1.0)[fill][:, None]
+        head[fill, :3] = head[fill, :3] * (1 - blend) + colour * blend
+    return head, pupils, ellipses
+
+
+def left_forearm(image):
+    """The fox's left foreleg (on the left of the picture), cut along its inner side."""
+    h, w = image.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    edge_y = [p[0] for p in ARM_INNER_EDGE]
+    edge_x = [p[1] for p in ARM_INNER_EDGE]
+    inner = np.interp(ys, edge_y, edge_x)
+    mask = (ys >= ARM_TOP) & (ys <= ARM_BOTTOM) & (xs < inner) & (xs > 200) & (image[..., 3] > 0)
+    soft = ndimage.gaussian_filter(mask.astype(np.float32), 1.2)
+    arm = image.copy()
+    arm[..., 3] = np.minimum(image[..., 3], soft * 255)
+    return arm
+
+
+def main():
+    image = load()
+
+    x0, y0, x1, y1 = HEAD_BOX
+    head = image[y0:y1, x0:x1].copy()
+    # the tip of the tail shows at the bottom right; it is not part of the head
+    head[TAIL_CUT[1] - y0 :, TAIL_CUT[0] - x0 :, 3] = 0
+    # fade the very bottom so the neck has no hard edge where the card does not cover it
+    fade = np.clip((head.shape[0] - np.arange(head.shape[0])) / 24, 0, 1)
+    head[..., 3] *= fade[:, None]
+    head, pupils, ellipses = split_eyes(head)
+    hx, hy = save(head, "fox_head.png")
+
+    # one pupil layer serves both eyes; it is cut from the left eye
+    pupil, iris = pupils[0]
+    px, py = save(pupil, "fox_pupil.png")
+
+    arm = left_forearm(image)
+    ax, ay = save(arm, "paw_cover_left.png")
+    # raised: the paw points up, so the leg is turned over
+    cover_left = np.array(Image.open(OUT / "paw_cover_left.png").rotate(180, resample=Image.BICUBIC))
+    Image.fromarray(cover_left).save(OUT / "paw_cover_left.png", optimize=True)
+    Image.fromarray(cover_left[:, ::-1]).save(OUT / "paw_cover_right.png", optimize=True)
+    print("paw_cover_right.png: mirror of paw_cover_left.png")
+
+    tip = arm.copy()
+    rows = np.arange(tip.shape[0])[:, None]
+    tip[..., 3] *= np.clip((rows - PAW_TIP_TOP) / 8, 0, 1)
+    save(tip, "paw_idle_left.png")
+    idle_left = np.array(Image.open(OUT / "paw_idle_left.png"))
+    Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_idle_right.png", optimize=True)
+    Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_peek_right.png", optimize=True)
+    print("paw_idle_right.png, paw_peek_right.png: mirror of paw_idle_left.png")
+
+    # fractions of the saved (trimmed) head, for the Flutter layout
+    head_w, head_h = Image.open(OUT / "fox_head.png").size
+    print(f"\nLayout, as fractions of fox_head.png ({head_w} x {head_h}):")
+    for name, (ex0, ey0, ex1, ey1) in zip(["left eye", "right eye"], ellipses):
+        cx, cy = (ex0 + ex1) / 2 - hx, (ey0 + ey1) / 2 - hy
+        print(
+            f"  {name}: centre ({cx / head_w:.4f}, {cy / head_h:.4f}), "
+            f"size ({(ex1 - ex0) / head_w:.4f}, {(ey1 - ey0) / head_h:.4f})"
+        )
+    pw, ph = Image.open(OUT / "fox_pupil.png").size
+    print(f"  pupil size: ({pw / head_w:.4f}, {ph / head_h:.4f})")
+
+if __name__ == "__main__":
+    main()

@@ -131,24 +131,68 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the paws hold the card in front of it, and the idle fox breathes', (tester) async {
+  testWidgets('the fox is built from layers: head, pupils, card, then the paws in front', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
-    List<FoxPainter> painters() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((paint) => paint.painter)
-        .whereType<FoxPainter>()
-        .toList();
+    Finder layer(String name) => find.image(AssetImage('assets/images/fox/$name.png'));
+    double opacityOf(String name) =>
+        tester.widget<Opacity>(find.ancestor(of: layer(name), matching: find.byType(Opacity)).first).opacity;
 
-    // the fox behind the card, the paws drawn after it, on the card's edge
-    expect(painters().map((p) => p.layer), [FoxLayer.back, FoxLayer.front]);
-    expect(painters().last.edgeY, isNotNull);
+    expect(layer('fox_head'), findsOneWidget);
+    expect(layer('fox_pupil'), findsNWidgets(2));
+    // the idle paws are drawn after the card, so they sit in front of it
+    final stack = find.ancestor(of: find.text('Sign in'), matching: find.byType(Stack)).first;
+    final children = tester.widget<Stack>(stack).children;
+    expect(children.length, 3);
+    expect(find.descendant(of: find.byWidget(children.last), matching: layer('paw_idle_left')), findsWidgets);
+    expect(opacityOf('paw_idle_left'), 1);
 
-    final breaths = <double>{};
+    // the password: both arms come up and the idle paws let go
+    await tester.tap(find.widgetWithText(TextFormField, 'Password'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(opacityOf('paw_idle_left'), 0);
+    double topOf(String name) => tester.getTopLeft(layer(name)).dy;
+    final pupilTop = tester.getTopLeft(layer('fox_pupil').first).dy;
+    expect(topOf('paw_cover_left'), lessThan(pupilTop));
+    expect(topOf('paw_cover_right'), lessThan(pupilTop));
+
+    // shown: the right arm goes back down and the right paw holds the card again
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(layer('paw_peek_right'), findsWidgets);
+    expect(opacityOf('paw_peek_right'), 1);
+    expect(topOf('paw_cover_left'), lessThan(pupilTop));
+    expect(topOf('paw_cover_right'), greaterThan(pupilTop));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the pupils follow the email as it is typed', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    double pupilX() => tester.getTopLeft(find.image(const AssetImage('assets/images/fox/fox_pupil.png')).first).dx;
+
+    await tester.tap(find.widgetWithText(TextFormField, 'Email'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a');
+    await tester.pumpAndSettle();
+    final start = pupilX();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a-much-longer-email@example.com');
+    await tester.pumpAndSettle();
+    expect(pupilX(), greaterThan(start));
+  });
+
+  testWidgets('the idle fox breathes', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    final scale = find.ancestor(
+      of: find.image(const AssetImage('assets/images/fox/fox_head.png')),
+      matching: find.byType(ScaleTransition),
+    );
+    final values = <double>{};
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 200));
-      breaths.add(painters().first.breath);
+      values.add(tester.widget<ScaleTransition>(scale).scale.value);
     }
-    expect(breaths.length, greaterThan(3));
+    expect(values.length, greaterThan(3));
+    expect(values.every((v) => v >= 0.99 && v <= 1.01), isTrue);
   });
 
   testWidgets('the fox is sad after a failed sign-in', (tester) async {

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -45,26 +45,55 @@ class FoxPose {
   int get hashCode => Object.hash(lookX, lookY, cover, peek, mood);
 }
 
-/// QELVORI's fox. It follows the email being typed, hides its eyes during the password,
+/// Where the layers sit, as fractions of `fox_head.png` (593 × 545). Measured by `tool/split_fox.py`.
+abstract final class FoxLayout {
+  static const headAspect = 545 / 593;
+
+  /// Source pixels of the head image; the other layers are drawn at the same scale.
+  static const headPixels = 593.0;
+
+  static const leftEye = Rect.fromLTWH(0.3069 - 0.1248 / 2, 0.6367 - 0.1615 / 2, 0.1248, 0.1615);
+  static const rightEye = Rect.fromLTWH(0.6324 - 0.1349 / 2, 0.6541 - 0.1670 / 2, 0.1349, 0.1670);
+  static const pupil = Size(0.1113, 0.1450);
+
+  /// The arm images in source pixels, and where the paw's middle is inside them.
+  static const coverArm = Size(125, 213);
+  static const coverPaw = Offset(0.52, 0.27);
+
+  /// Raised paws are drawn a little larger, as they are closer to us, and cover the whole eye.
+  static const coverScale = 1.42;
+  static const idlePaw = Size(109, 87);
+
+  /// How much of the idle paw rests above the card's top edge.
+  static const idlePawAbove = 0.06;
+
+  /// Where the idle paws hold the card, as fractions of the head's width.
+  static const idleLeftX = 0.31;
+  static const idleRightX = 0.69;
+
+  /// The colour of the fur around the eyes, for the eyelids.
+  static const fur = Color(0xFFDC6620);
+  static const lash = Color(0xFF4A2A14);
+}
+
+const _assets = 'assets/images/fox';
+
+/// QELVORI's fox, built from transparent illustration layers: the head, two pupils that follow the
+/// text, the sign-in card, and paws in front of the card. It hides its eyes during the password,
 /// peeks when the password is shown, and is happy or sad about the result.
 class FoxMascot extends StatefulWidget {
-  const FoxMascot({
-    super.key,
-    required this.pose,
-    this.size = 200,
-    this.shakeKey = 0,
-    this.card,
-    this.cardOverlap = 26,
-  });
+  const FoxMascot({super.key, required this.pose, this.size = 200, this.shakeKey = 0, this.card, this.cardOverlap});
 
   final FoxPose pose;
+
+  /// The width of the head.
   final double size;
 
-  /// A card placed over the fox's chest; the resting paws hold on to its top edge, in front of it.
+  /// A card placed over the fox's chin; the paws hold on to its top edge, in front of it.
   final Widget? card;
 
-  /// How far the card reaches up over the fox.
-  final double cardOverlap;
+  /// How far the card reaches up over the head; by default a little under the chin.
+  final double? cardOverlap;
 
   /// Changing it shakes the head once, e.g. after a failed sign-in.
   final int shakeKey;
@@ -74,21 +103,24 @@ class FoxMascot extends StatefulWidget {
 }
 
 class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
-  late final _pose = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
   late final _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
   late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-  // one slow breath, then a short pause before the next
-  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 2800));
-  Timer? _breathTimer;
-  late FoxPose _from = widget.pose;
-  late FoxPose _to = widget.pose;
+  // one breath in and out every three seconds, between 0.99 and 1.01
+  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
+  late final _breathScale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.99, end: 1.01).chain(CurveTween(curve: Curves.easeInOut)), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: 1.01, end: 0.99).chain(CurveTween(curve: Curves.easeInOut)), weight: 1),
+  ]).animate(_breath);
   Timer? _blinkTimer;
+  Timer? _breathTimer;
   final _random = math.Random();
+
+  static const _pose = Duration(milliseconds: 280);
+  static const _look = Duration(milliseconds: 120);
 
   @override
   void initState() {
     super.initState();
-    _pose.value = 1;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
         _scheduleBlink();
@@ -110,8 +142,9 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     });
   }
 
+  // started by a timer each time, so tests can settle between breaths
   void _scheduleBreath() {
-    _breathTimer = Timer(const Duration(milliseconds: 900), () async {
+    _breathTimer = Timer(const Duration(milliseconds: 50), () async {
       if (!mounted) {
         return;
       }
@@ -123,747 +156,268 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 
   @override
-  void didUpdateWidget(FoxMascot old) {
-    super.didUpdateWidget(old);
-    if (old.pose != widget.pose) {
-      _from = _current;
-      _to = widget.pose;
-      _pose.forward(from: 0);
-    }
-    if (old.shakeKey != widget.shakeKey) {
-      _shake.forward(from: 0);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // load every layer up front, so a paw or the head never pops in late
+    for (final name in _layers) {
+      precacheImage(AssetImage('$_assets/$name.png'), context);
     }
   }
 
-  FoxPose get _current {
-    final t = Curves.easeOutCubic.transform(_pose.value);
-    double lerp(double a, double b) => a + (b - a) * t;
-    return FoxPose(
-      lookX: lerp(_from.lookX, _to.lookX),
-      lookY: lerp(_from.lookY, _to.lookY),
-      cover: lerp(_from.cover, _to.cover),
-      peek: lerp(_from.peek, _to.peek),
-      mood: lerp(_from.mood, _to.mood),
-    );
+  static const _layers = [
+    'fox_head',
+    'fox_pupil',
+    'paw_idle_left',
+    'paw_idle_right',
+    'paw_cover_left',
+    'paw_cover_right',
+    'paw_peek_right',
+  ];
+
+  @override
+  void didUpdateWidget(FoxMascot old) {
+    super.didUpdateWidget(old);
+    if (old.shakeKey != widget.shakeKey) {
+      _shake.forward(from: 0);
+    }
   }
 
   @override
   void dispose() {
     _blinkTimer?.cancel();
     _breathTimer?.cancel();
-    _pose.dispose();
     _blink.dispose();
     _shake.dispose();
     _breath.dispose();
     super.dispose();
   }
 
+  String get _label => switch (widget.pose) {
+    FoxPose(cover: > 0.5, peek: > 0.5) => 'The fox is peeking',
+    FoxPose(cover: > 0.5) => 'The fox is covering its eyes',
+    FoxPose(mood: > 0.5) => 'The fox is happy',
+    FoxPose(mood: < -0.5) => 'The fox is sad',
+    _ => 'The QELVORI fox',
+  };
+
   @override
   Widget build(BuildContext context) {
-    final label = switch (widget.pose) {
-      FoxPose(cover: > 0.5, peek: > 0.5) => 'The fox is peeking',
-      FoxPose(cover: > 0.5) => 'The fox is covering its eyes',
-      FoxPose(mood: > 0.5) => 'The fox is happy',
-      FoxPose(mood: < -0.5) => 'The fox is sad',
-      _ => 'The QELVORI fox',
-    };
-    final height = widget.size * 0.85;
-    return AnimatedBuilder(
-      animation: Listenable.merge([_pose, _blink, _shake, _breath]),
-      child: widget.card,
-      builder: (context, card) {
-        // a damped side-to-side shake
-        final s = _shake.value;
-        final shake = s == 0 || s == 1 ? 0.0 : math.sin(s * math.pi * 6) * (1 - s) * 10;
-        // in and out: 0 → 1 → 0
-        final breath = math.sin(_breath.value * math.pi);
-        final pose = _current;
-        final fox = Semantics(
-          label: label,
-          image: true,
-          child: SizedBox(
-            width: widget.size,
-            height: height,
-            // resting paws sit below the box; clipping keeps them from spilling onto what follows
-            child: ClipRect(
-              child: Transform.translate(
-                offset: Offset(shake, 0),
-                child: CustomPaint(
-                  painter: FoxPainter(
-                    pose: pose,
-                    blink: _blink.value,
-                    breath: breath,
-                    layer: card == null ? FoxLayer.all : FoxLayer.back,
-                    edgeY: card == null ? null : (height - widget.cardOverlap) / widget.size * 200,
-                  ),
+    final w = widget.size;
+    final headHeight = w * FoxLayout.headAspect;
+    final card = widget.card;
+    final head = Semantics(
+      label: _label,
+      image: true,
+      child: SizedBox(width: w, height: headHeight, child: _head(w, headHeight)),
+    );
+    if (card == null) {
+      return head;
+    }
+    final overlap = widget.cardOverlap ?? headHeight * 0.075;
+    final edge = headHeight - overlap;
+    final pose = widget.pose;
+    final left = pose.cover.clamp(0.0, 1.0);
+    // when the password is shown, the right arm goes back down to the card
+    final right = (pose.cover * (1 - pose.peek)).clamp(0.0, 1.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 1-2. the head and its eyes, behind the card
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: headHeight,
+          child: Center(child: head),
+        ),
+        // 3. the card over the chin
+        Padding(
+          padding: EdgeInsets.only(top: edge),
+          child: card,
+        ),
+        // 4. the paws, in front of the card
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: edge + FoxLayout.idlePaw.height * w / FoxLayout.headPixels,
+          child: IgnorePointer(
+            child: Center(
+              child: SizedBox(
+                width: w,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _idlePaw(w, edge, right: false, raised: left),
+                    _idlePaw(w, edge, right: true, raised: right, peeking: pose.cover > 0.5),
+                    // the arms come up from behind the card, so they are cut off at its edge
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: edge,
+                      child: ClipRect(
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _coverArm(w, headHeight, edge, right: false, raised: left),
+                            _coverArm(w, headHeight, edge, right: true, raised: right),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        );
-        if (card == null) {
-          return fox;
-        }
-        // fox, then the card over its chest, then the paws over the card's edge
-        return Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(child: fox),
-                Transform.translate(offset: Offset(0, -widget.cardOverlap), child: card),
-              ],
-            ),
-            IgnorePointer(
-              child: SizedBox(
-                width: widget.size,
-                height: height + 40,
-                child: CustomPaint(
-                  painter: FoxPainter(
-                    pose: pose,
-                    layer: FoxLayer.front,
-                    edgeY: (height - widget.cardOverlap) / widget.size * 200,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+        ),
+      ],
     );
   }
-}
 
-/// Which part of the fox a [FoxPainter] draws. Split in two, the paws can sit in front of the
-/// sign-in card while the rest of the fox stays behind it.
-enum FoxLayer { all, back, front }
-
-/// Draws a red fox on a 200 × 170 grid, scaled to the canvas width: layered warm fur, soft
-/// rounded ears with fluffy insides, amber eyes with catchlights, a wet nose and dark "stocking" paws.
-class FoxPainter extends CustomPainter {
-  FoxPainter({required this.pose, this.blink = 0, this.breath = 0, this.layer = FoxLayer.all, this.edgeY});
-
-  final FoxPose pose;
-  final double blink;
-
-  /// 0 to 1: how far the chest has risen in the current breath while the fox is idle.
-  final double breath;
-  final FoxLayer layer;
-
-  /// Where the card's top edge is, in grid units; the resting paws hold on to it.
-  /// Without a card the paws rest out of sight below the fox.
-  final double? edgeY;
-
-  static const furLight = Color(0xFFF59A55);
-  static const fur = Color(0xFFE2692B);
-  static const furDeep = Color(0xFFB4481B);
-  static const cream = Color(0xFFFFF8F1);
-  static const creamShade = Color(0xFFEADBCB);
-  static const black = Color(0xFF231712);
-  static const sock = Color(0xFF2E211B);
-  static const sockLight = Color(0xFF4E3A30);
-  static const amber = Color(0xFFE7A23A);
-  static const amberDeep = Color(0xFF9C5A16);
-  static const tongue = Color(0xFFE77A86);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final scale = size.width / 200;
-    canvas.save();
-    canvas.scale(scale);
-
+  /// The head with its pupils and eyelids. It breathes, hops when happy and shakes when told to.
+  Widget _head(double w, double h) {
+    final pose = widget.pose;
     final happy = pose.mood.clamp(0.0, 1.0);
     final sad = (-pose.mood).clamp(0.0, 1.0);
-    final cover = pose.cover.clamp(0.0, 1.0);
-    final left = cover;
-    // when the password is shown, the right paw goes all the way back down to the card
-    final right = cover * (1 - pose.peek.clamp(0.0, 1.0));
-    final edge = edgeY ?? 196;
-
-    if (layer != FoxLayer.front) {
-      canvas.save();
-      // breathing: the chest swells from the bottom, the head rises with it
-      canvas.translate(100, 170);
-      canvas.scale(1 + 0.008 * breath, 1 + 0.014 * breath);
-      canvas.translate(-100, -170 - 1.2 * breath - 5 * happy);
-      _body(canvas);
-      _ear(canvas, left: true, sad: sad);
-      _ear(canvas, left: false, sad: sad);
-      _head(canvas);
-      _eyes(canvas, happy: happy, sad: sad);
-      _nose(canvas);
-      _mouth(canvas, happy: happy, sad: sad);
-      canvas.restore();
-      _foreleg(canvas, restX: 66, eyeX: 79, edge: edge, amount: left, flip: false);
-      _foreleg(canvas, restX: 134, eyeX: 121, edge: edge, amount: right, flip: true);
-    }
-    if (layer != FoxLayer.back) {
-      _paw(canvas, restX: 66, eyeX: 79, edge: edge, amount: left, flip: false);
-      _paw(canvas, restX: 134, eyeX: 121, edge: edge, amount: right, flip: true);
-    }
-    canvas.restore();
-  }
-
-  Paint _fill(Color color) => Paint()
-    ..color = color
-    ..isAntiAlias = true;
-
-  Paint _gradient(Gradient gradient, Rect rect) => Paint()
-    ..shader = gradient.createShader(rect)
-    ..isAntiAlias = true;
-
-  /// A tufted edge: a zigzag of small fur points between [from] and [to].
-  void _tufts(Path path, Offset from, Offset to, {int count = 4, double depth = 6}) {
-    final dir = to - from;
-    final normal = Offset(dir.dy, -dir.dx) / dir.distance;
-    for (var i = 1; i <= count; i++) {
-      final mid = from + dir * ((i - 0.5) / count);
-      final end = from + dir * (i / count);
-      path.quadraticBezierTo(mid.dx + normal.dx * depth, mid.dy + normal.dy * depth, end.dx, end.dy);
-    }
-  }
-
-  void _body(Canvas canvas) {
-    // shoulders
-    final shoulders = RRect.fromLTRBR(40, 124, 160, 210, const Radius.circular(46));
-    canvas.drawRRect(
-      shoulders,
-      _gradient(
-        const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fur, furDeep]),
-        shoulders.outerRect,
-      ),
-    );
-    // fluffy white chest
-    final chest = Path()..moveTo(64, 132);
-    _tufts(chest, const Offset(64, 132), const Offset(84, 176), count: 3, depth: -5);
-    chest.lineTo(116, 176);
-    _tufts(chest, const Offset(116, 176), const Offset(136, 132), count: 3, depth: -5);
-    chest.close();
-    canvas.drawPath(
-      chest,
-      _gradient(
-        const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cream, creamShade]),
-        const Rect.fromLTRB(64, 132, 136, 176),
-      ),
-    );
-  }
-
-  void _ear(Canvas canvas, {required bool left, required double sad}) {
-    final dir = left ? -1.0 : 1.0;
-    canvas.save();
-    canvas.translate(100 + dir * 36, 58);
-    canvas.rotate(dir * (0.14 + 0.6 * sad));
-
-    // a broad base narrowing to a softly rounded tip
-    final outer = Path()
-      ..moveTo(-dir * 12, 12)
-      ..cubicTo(-dir * 6, -14, dir * 4, -40, dir * 11, -50)
-      ..quadraticBezierTo(dir * 15, -55, dir * 19, -49)
-      ..cubicTo(dir * 30, -30, dir * 38, -8, dir * 38, 12)
-      ..close();
-    canvas.drawPath(
-      outer,
-      _gradient(
-        const LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [fur, furDeep, Color(0xFF5A2A16), Color(0xFF2A1A14)],
-          stops: [0, 0.45, 0.68, 0.85],
-        ),
-        const Rect.fromLTRB(-40, -55, 40, 12),
-      ),
-    );
-    // inner ear: dark and deep, with cream fluff in soft layers
-    final inner = Path()
-      ..moveTo(dir * 0, 10)
-      ..cubicTo(dir * 3, -10, dir * 8, -28, dir * 13, -38)
-      ..quadraticBezierTo(dir * 16, -40, dir * 18, -36)
-      ..cubicTo(dir * 25, -20, dir * 29, -4, dir * 28, 10)
-      ..close();
-    canvas.drawPath(
-      inner,
-      _gradient(
-        const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF2A1A14), Color(0xFF4A2C20)],
-        ),
-        const Rect.fromLTRB(-30, -40, 30, 10),
-      ),
-    );
-    canvas.save();
-    canvas.clipPath(inner);
-    for (final (y, w, h, alpha) in [(6.0, 30.0, 22.0, 0.9), (-6.0, 24.0, 20.0, 0.55), (-17.0, 16.0, 16.0, 0.3)]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(dir * 14, y), width: w, height: h),
-        Paint()
-          ..color = cream.withValues(alpha: alpha)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-      );
-    }
-    canvas.restore();
-    // a few long wisps curling out of the ear
-    final wisp = Paint()
-      ..color = cream.withValues(alpha: 0.75)
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    for (final (x, len, bend) in [(6.0, 18.0, 4.0), (12.0, 24.0, -3.0), (18.0, 20.0, 3.0), (23.0, 14.0, -2.0)]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(dir * x, 10)
-          ..quadraticBezierTo(dir * (x + bend), 10 - len * 0.6, dir * (x + 3), 10 - len),
-        wisp,
-      );
-    }
-    canvas.restore();
-  }
-
-  Path get _headShape {
-    final head = Path()..moveTo(100, 36);
-    head.cubicTo(128, 36, 150, 50, 160, 72);
-    head.cubicTo(166, 84, 172, 92, 178, 98);
-    // cheek ruff on the right: long tufts sweeping out and down
-    _tufts(head, const Offset(178, 98), const Offset(194, 122), count: 3, depth: 6);
-    _tufts(head, const Offset(194, 122), const Offset(170, 128), count: 2, depth: 5);
-    head.cubicTo(150, 134, 130, 142, 116, 150);
-    head.quadraticBezierTo(100, 158, 84, 150);
-    head.cubicTo(70, 142, 50, 134, 30, 128);
-    _tufts(head, const Offset(30, 128), const Offset(6, 122), count: 2, depth: 5);
-    _tufts(head, const Offset(6, 122), const Offset(22, 98), count: 3, depth: 6);
-    head.cubicTo(28, 92, 34, 84, 40, 72);
-    head.cubicTo(50, 50, 72, 36, 100, 36);
-    head.close();
-    return head;
-  }
-
-  /// Short strands of fur combed outward from the middle of the face, in a fixed pattern.
-  void _furTexture(Canvas canvas, Path clip) {
-    final random = math.Random(7);
-    final dark = Paint()
-      ..strokeWidth = 1.1
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    canvas.save();
-    canvas.clipPath(clip);
-    for (var i = 0; i < 160; i++) {
-      final p = Offset(10 + random.nextDouble() * 180, 36 + random.nextDouble() * 120);
-      // fur grows away from the nose, a little upward on the forehead
-      final away = p - const Offset(100, 120);
-      final dir = away.distance == 0 ? const Offset(0, -1) : away / away.distance;
-      final len = 3 + random.nextDouble() * 4;
-      final light = random.nextBool();
-      dark.color = (light ? furLight : furDeep).withValues(alpha: light ? 0.16 : 0.12);
-      canvas.drawLine(p, p + dir * len, dark);
-    }
-    canvas.restore();
-  }
-
-  void _head(Canvas canvas) {
-    final head = _headShape;
-    // ambient occlusion: the head shades the chest just under the chin
-    canvas.drawPath(
-      head.shift(const Offset(0, 6)),
-      Paint()
-        ..color = const Color(0xFF5A2A16).withValues(alpha: 0.22)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
-    );
-    canvas.drawOval(
-      const Rect.fromLTRB(70, 146, 130, 168),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.16)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-    );
-    canvas.drawPath(
-      head,
-      _gradient(
-        const RadialGradient(
-          center: Alignment(-0.15, -0.5),
-          radius: 0.95,
-          colors: [Color(0xFFF8A863), furLight, fur, furDeep],
-          stops: [0, 0.3, 0.65, 1],
-        ),
-        const Rect.fromLTRB(14, 34, 186, 152),
-      ),
-    );
-
-    _furTexture(canvas, head);
-
-    // white cheeks, upper lip and chin: starts under the eyes and runs out into the cheek ruffs
-    final muzzle = Path()..moveTo(14, 118);
-    muzzle.cubicTo(36, 104, 62, 102, 84, 108);
-    muzzle.quadraticBezierTo(100, 112, 116, 108);
-    muzzle.cubicTo(138, 102, 164, 104, 186, 118);
-    _tufts(muzzle, const Offset(186, 118), const Offset(168, 128), count: 2, depth: 4);
-    muzzle.cubicTo(148, 134, 130, 142, 116, 150);
-    muzzle.quadraticBezierTo(100, 158, 84, 150);
-    muzzle.cubicTo(70, 142, 52, 134, 32, 128);
-    _tufts(muzzle, const Offset(32, 128), const Offset(14, 118), count: 2, depth: 4);
-    muzzle.close();
-    // drawn twice: a blurred pass softens where the white fur meets the orange
-    canvas.drawPath(
-      muzzle,
-      Paint()
-        ..color = cream.withValues(alpha: 0.8)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
-    );
-    canvas.drawPath(
-      muzzle,
-      _gradient(
-        const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [cream, Color(0xFFF6ECE1), creamShade],
-          stops: [0, 0.6, 1],
-        ),
-        const Rect.fromLTRB(14, 102, 186, 156),
-      ),
-    );
-    // the orange snout narrowing down to the nose
-    final bridge = Path()
-      ..moveTo(84, 74)
-      ..quadraticBezierTo(100, 68, 116, 74)
-      ..quadraticBezierTo(112, 98, 108, 112)
-      ..quadraticBezierTo(100, 116, 92, 112)
-      ..quadraticBezierTo(88, 98, 84, 74)
-      ..close();
-    canvas.drawPath(
-      bridge,
-      _gradient(
-        const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x33F59A55), Color(0xCCF59A55)],
-        ),
-        const Rect.fromLTRB(84, 68, 116, 116),
-      ),
-    );
-    // shadow along both sides of the snout gives it depth
-    for (final dir in [-1.0, 1.0]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(100 + dir * 13, 80)
-          ..quadraticBezierTo(100 + dir * 11, 98, 100 + dir * 8, 110),
-        Paint()
-          ..color = furDeep.withValues(alpha: 0.3)
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-      );
-    }
-    // darker fur around the eyes, like a soft mask
-    for (final dir in [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(100 + dir * 23, 91), width: 34, height: 22),
-        Paint()
-          ..color = furDeep.withValues(alpha: 0.28)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-      );
-    }
-    // the lower sides of the face turn away from the light
-    canvas.save();
-    canvas.clipPath(head);
-    for (final dir in [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(100 + dir * 74, 112), width: 50, height: 60),
-        Paint()
-          ..color = furDeep.withValues(alpha: 0.25)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-      );
-    }
-    canvas.restore();
-    // a lighter sheen on the forehead
-    canvas.drawOval(
-      const Rect.fromLTRB(78, 44, 122, 62),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.12)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-    );
-  }
-
-  void _eyes(Canvas canvas, {required double happy, required double sad}) {
-    final openness = (1 - blink) * (1 - 0.9 * happy);
-    for (final left in [true, false]) {
-      final dir = left ? -1.0 : 1.0;
-      final center = Offset(100 + dir * 22, 90);
-
-      // dark tear line running from the inner corner, typical of foxes
-      canvas.drawPath(
-        Path()
-          ..moveTo(center.dx - dir * 9, center.dy + 4)
-          ..quadraticBezierTo(center.dx - dir * 11, center.dy + 11, center.dx - dir * 14, center.dy + 17),
-        Paint()
-          ..color = const Color(0xFF5A2E1A).withValues(alpha: 0.32)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8)
-          ..strokeWidth = 2.4
-          ..strokeCap = StrokeCap.round
-          ..style = PaintingStyle.stroke,
-      );
-
-      if (openness < 0.18) {
-        // closed: a curved lash line (a smile when happy)
-        canvas.drawArc(
-          Rect.fromCenter(center: center + const Offset(0, 2), width: 20, height: 12),
-          math.pi * 1.08,
-          math.pi * 0.84,
-          false,
-          Paint()
-            ..color = black
-            ..strokeWidth = 3
-            ..strokeCap = StrokeCap.round
-            ..style = PaintingStyle.stroke,
-        );
-        continue;
-      }
-
-      // almond shape, outer corner slightly higher; the inner end drops when sad
-      final h = 10.0 * openness;
-      final almond = Path()
-        ..moveTo(center.dx - dir * 11, center.dy + 1 - 2 * sad)
-        ..quadraticBezierTo(center.dx, center.dy - h - 3, center.dx + dir * 11, center.dy - 2 + 3 * sad)
-        ..quadraticBezierTo(center.dx, center.dy + h + 2, center.dx - dir * 11, center.dy + 1 - 2 * sad)
-        ..close();
-      // the eye sits in a soft dark socket instead of a hard black outline
-      canvas.drawPath(
-        almond,
-        Paint()
-          ..color = const Color(0xFF2A1810)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
-      );
-      canvas.drawPath(almond, _fill(const Color(0xFF2A1810)));
-      canvas.save();
-      canvas.clipPath(almond);
-      // the almond clips the iris, so at the ends it slides into the corner of the eye
-      final iris = center + Offset(pose.lookX * 6, pose.lookY * 3.5);
-      // depth: a bright ring around the pupil fading to a dark rim, lit from below
-      canvas.drawCircle(
-        iris,
-        7.8,
-        _gradient(
-          const RadialGradient(
-            center: Alignment(0, 0.25),
-            colors: [Color(0xFFFFD27A), amber, amberDeep, Color(0xFF5E330C)],
-            stops: [0.15, 0.45, 0.85, 1],
+    return AnimatedBuilder(
+      animation: _shake,
+      builder: (context, child) {
+        final s = _shake.value;
+        final shake = s == 0 || s == 1 ? 0.0 : math.sin(s * math.pi * 6) * (1 - s) * 10;
+        return Transform.translate(offset: Offset(shake, 0), child: child);
+      },
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: happy),
+        duration: _pose,
+        curve: Curves.easeOutBack,
+        builder: (context, hop, child) => Transform.translate(offset: Offset(0, -0.03 * h * hop), child: child),
+        child: ScaleTransition(
+          scale: _breathScale,
+          alignment: Alignment.bottomCenter,
+          child: Stack(
+            children: [
+              Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
+              for (final eye in [FoxLayout.leftEye, FoxLayout.rightEye])
+                _eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
+            ],
           ),
-          Rect.fromCircle(center: iris, radius: 7.8),
         ),
-      );
-      canvas.drawOval(
-        Rect.fromCenter(center: iris, width: 4, height: 9),
-        Paint()
-          ..color = const Color(0xFF120A06)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.5),
-      );
-      // the upper lid shades the top of the eye
-      canvas.drawRect(
-        Rect.fromLTRB(center.dx - 12, center.dy - h - 4, center.dx + 12, center.dy - h + 3),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
-      );
-      // catchlights: a big soft one and a small sharp one
-      canvas.drawCircle(iris + const Offset(-2.4, -2.8), 2.2, _fill(Colors.white.withValues(alpha: 0.95)));
-      canvas.drawCircle(iris + const Offset(2.8, 2.6), 1, _fill(Colors.white.withValues(alpha: 0.7)));
-      canvas.restore();
-      // a thin, soft rim
-      canvas.drawPath(
-        almond,
-        Paint()
-          ..color = const Color(0xFF2A1810).withValues(alpha: 0.8)
-          ..strokeWidth = 1
-          ..style = PaintingStyle.stroke,
-      );
-    }
-  }
-
-  void _nose(Canvas canvas) {
-    final nose = Path()
-      ..moveTo(90, 113)
-      ..quadraticBezierTo(100, 107, 110, 113)
-      ..quadraticBezierTo(108, 121, 100, 123)
-      ..quadraticBezierTo(92, 121, 90, 113)
-      ..close();
-    canvas.drawPath(
-      nose,
-      _gradient(
-        const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF4A3830), black],
-        ),
-        const Rect.fromLTRB(90, 107, 110, 123),
-      ),
-    );
-    // nostrils
-    for (final dir in [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(100 + dir * 4, 117), width: 3.4, height: 2),
-        _fill(Colors.black.withValues(alpha: 0.6)),
-      );
-    }
-    // wet shine: a soft glow with a bright spot, and a faint rim of light underneath
-    canvas.drawOval(
-      const Rect.fromLTRB(93, 109.5, 103, 115),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
-    );
-    canvas.drawOval(const Rect.fromLTRB(95, 110.5, 99.5, 112.8), _fill(Colors.white.withValues(alpha: 0.85)));
-    canvas.drawPath(
-      Path()
-        ..moveTo(95, 121.5)
-        ..quadraticBezierTo(100, 123.5, 105, 121.5),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.18)
-        ..strokeWidth = 1
-        ..style = PaintingStyle.stroke,
-    );
-  }
-
-  void _mouth(Canvas canvas, {required double happy, required double sad}) {
-    final line = Paint()
-      ..color = const Color(0xFF3A2620)
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(const Offset(100, 123), const Offset(100, 128), line);
-    final curve = 3 + 5 * happy - 8 * sad;
-    final mouth = Path()
-      ..moveTo(89, 128 + 2 * sad)
-      ..quadraticBezierTo(94.5, 128 + curve, 100, 128)
-      ..quadraticBezierTo(105.5, 128 + curve, 111, 128 + 2 * sad);
-    canvas.drawPath(mouth, line);
-    if (happy > 0.3) {
-      // a small open mouth with the tongue showing
-      canvas.drawPath(
-        Path()
-          ..moveTo(95, 130)
-          ..quadraticBezierTo(100, 130 + 9 * happy, 105, 130)
-          ..close(),
-        _fill(tongue.withValues(alpha: happy)),
-      );
-    }
-    // whisker dots
-    for (final (x, y) in [(84.0, 121.0), (80.0, 125.0), (116.0, 121.0), (120.0, 125.0)]) {
-      canvas.drawCircle(Offset(x, y), 0.9, _fill(const Color(0xFF8A6A5A)));
-    }
-  }
-
-  /// Where a paw is: holding the card edge at rest, over an eye when [amount] is 1.
-  Offset _pawCenter(double restX, double eyeX, double edge, double amount) =>
-      Offset(restX + (eyeX - restX) * amount, edge + (86 - edge) * amount);
-
-  /// The slim foreleg of a raised paw: orange fur, bowing gently inward from below the card.
-  void _foreleg(
-    Canvas canvas, {
-    required double restX,
-    required double eyeX,
-    required double edge,
-    required double amount,
-    required bool flip,
-  }) {
-    if (amount < 0.02) {
-      return;
-    }
-    final paw = _pawCenter(restX, eyeX, edge, amount);
-    final base = Offset(restX + (flip ? 8 : -8), edge + 40);
-    final along = paw - base;
-    final normal = Offset(-along.dy, along.dx) / along.distance;
-    // the middle of the leg is pulled toward the face, so the arm curves inward
-    final inward = flip ? -1.0 : 1.0;
-    final mid = (base + paw) / 2 + Offset(inward * 7 * amount, 0);
-    Offset side(Offset point, double width) => point + normal * width;
-    final leg = Path()
-      ..moveTo(side(base, 10).dx, side(base, 10).dy)
-      ..quadraticBezierTo(side(mid, 9).dx, side(mid, 9).dy, side(paw, 7).dx, side(paw, 7).dy)
-      ..lineTo(side(paw, -7).dx, side(paw, -7).dy)
-      ..quadraticBezierTo(side(mid, -9).dx, side(mid, -9).dy, side(base, -10).dx, side(base, -10).dy)
-      ..close();
-    canvas.drawPath(
-      leg.shift(const Offset(0, 2.5)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.14)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
-    );
-    canvas.drawPath(
-      leg,
-      _gradient(
-        LinearGradient(
-          begin: flip ? Alignment.centerRight : Alignment.centerLeft,
-          end: flip ? Alignment.centerLeft : Alignment.centerRight,
-          colors: const [furDeep, fur, furLight],
-          stops: const [0, 0.55, 1],
-        ),
-        Rect.fromPoints(paw, base).inflate(12),
       ),
     );
   }
 
-  /// A slim, drop-shaped paw. At rest only its little round tip shows over the card's top edge;
-  /// raised, it points up over an eye. Only the outer third of the paw is dark.
-  void _paw(
-    Canvas canvas, {
-    required double restX,
-    required double eyeX,
-    required double edge,
-    required double amount,
-    required bool flip,
-  }) {
-    final restCenter = Offset(restX, edge + 1);
-    final c = amount < 0.02 ? restCenter : _pawCenter(restX, eyeX, edge, amount);
-    // small and round on the card, a longer drop when raised
-    final w = 17 + 11 * amount;
-    final h = 15 + 19 * amount;
-    // which way the tip points: down over the card edge at rest, up along the leg when raised
-    final base = Offset(restX + (flip ? 8 : -8), edge + 40);
-    final legAngle = math.atan2(c.dy - base.dy, c.dx - base.dx) + math.pi / 2;
-    final angle = math.pi + (legAngle - math.pi) * amount;
-
-    // the drop: rounder at the tip (top, -y) and narrower toward the wrist
-    final drop = Path()
-      ..moveTo(0, h / 2)
-      ..cubicTo(-w * 0.62, h / 2, -w * 0.6, -h / 2, 0, -h / 2)
-      ..cubicTo(w * 0.6, -h / 2, w * 0.62, h / 2, 0, h / 2)
-      ..close();
-
-    final transform = Matrix4.identity()
-      ..translateByDouble(c.dx, c.dy, 0, 1)
-      ..rotateZ(angle);
-    final paw = drop.transform(transform.storage);
-    // a soft shadow: on the card at rest, on the face when raised
-    canvas.drawPath(
-      paw.shift(Offset(0, 2.5 - amount)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.2 - 0.06 * amount)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-    );
-    final tip = c + Offset(math.sin(angle), -math.cos(angle)) * (h / 2);
-    final wrist = c - Offset(math.sin(angle), -math.cos(angle)) * (h / 2);
-    canvas.drawPath(
-      paw,
-      Paint()
-        ..isAntiAlias = true
-        ..shader = ui.Gradient.linear(
-          tip,
-          wrist,
-          const [Color(0xFF3A2A22), sock, furDeep, fur],
-          const [0, 0.3, 0.45, 1],
+  /// One eye: the pupil follows the text inside the eye's oval, and the lid comes down to blink.
+  Widget _eye(double w, double h, Rect eye, {required double lid}) {
+    final pose = widget.pose;
+    final box = Rect.fromLTWH(eye.left * w, eye.top * h, eye.width * w, eye.height * h);
+    final pupilW = FoxLayout.pupil.width * w;
+    final pupilH = FoxLayout.pupil.height * h;
+    final dx = pose.lookX.clamp(-1.0, 1.0) * box.width * 0.2;
+    final dy = pose.lookY.clamp(-1.0, 1.0) * box.height * 0.14;
+    return Positioned.fromRect(
+      rect: box,
+      child: ClipOval(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            AnimatedPositioned(
+              duration: _look,
+              curve: Curves.easeOut,
+              left: (box.width - pupilW) / 2 + dx,
+              top: (box.height - pupilH) / 2 + dy,
+              width: pupilW,
+              height: pupilH,
+              child: Image.asset('$_assets/fox_pupil.png', fit: BoxFit.fill),
+            ),
+            AnimatedBuilder(
+              animation: _blink,
+              builder: (context, _) {
+                final closed = math.max(_blink.value, lid);
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    height: box.height * closed,
+                    decoration: const BoxDecoration(
+                      color: FoxLayout.fur,
+                      border: Border(bottom: BorderSide(color: FoxLayout.lash, width: 2)),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
-    );
-    // a soft sheen on the rounded tip
-    canvas.drawCircle(
-      c + (tip - c) * 0.55 + Offset(flip ? 2 : -2, 0),
-      w * 0.22,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.12)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+      ),
     );
   }
 
-  @override
-  bool shouldRepaint(FoxPainter old) =>
-      old.pose != pose || old.blink != blink || old.breath != breath || old.layer != layer || old.edgeY != edgeY;
+  /// An arm rising from behind the card until its paw covers an eye.
+  Widget _coverArm(double w, double h, double edge, {required bool right, required double raised}) {
+    final k = w / FoxLayout.headPixels;
+    final armW = FoxLayout.coverArm.width * k * FoxLayout.coverScale;
+    final armH = FoxLayout.coverArm.height * k * FoxLayout.coverScale;
+    final eye = right ? FoxLayout.rightEye : FoxLayout.leftEye;
+    final pawX = right ? 1 - FoxLayout.coverPaw.dx : FoxLayout.coverPaw.dx;
+    final left = eye.center.dx * w - pawX * armW;
+    final top = eye.center.dy * h - FoxLayout.coverPaw.dy * armH;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: raised),
+      duration: _pose,
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Positioned(
+        left: left,
+        // fully lowered, the whole arm is below the card's edge
+        top: top + (1 - t) * (edge - top + 4),
+        width: armW,
+        height: armH,
+        child: child!,
+      ),
+      child: Image.asset('$_assets/paw_cover_${right ? 'right' : 'left'}.png', fit: BoxFit.fill),
+    );
+  }
+
+  /// A small paw tip holding the card's top edge, with a soft shadow on the card.
+  Widget _idlePaw(double w, double edge, {required bool right, required double raised, bool peeking = false}) {
+    final k = w / FoxLayout.headPixels;
+    final pawW = FoxLayout.idlePaw.width * k;
+    final pawH = FoxLayout.idlePaw.height * k;
+    final x = (right ? FoxLayout.idleRightX : FoxLayout.idleLeftX) * w;
+    final image = Image.asset(
+      '$_assets/${right ? (peeking ? 'paw_peek_right' : 'paw_idle_right') : 'paw_idle_left'}.png',
+      fit: BoxFit.fill,
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: raised),
+      duration: _pose,
+      curve: Curves.easeOut,
+      builder: (context, t, child) => Positioned(
+        left: x - pawW / 2,
+        // lifting off: the paw lets go of the card and slips down behind it
+        top: edge - FoxLayout.idlePawAbove * pawH + t * pawH * 0.6,
+        width: pawW,
+        height: pawH,
+        child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0), child: child),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Transform.translate(
+              offset: Offset(0, 3 * k * 1.6),
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(Color(0x40000000), BlendMode.srcIn),
+                  child: image,
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(child: image),
+        ],
+      ),
+    );
+  }
 }

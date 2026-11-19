@@ -282,17 +282,28 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
    └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
 ```
 
-**Tilki (`FoxMascot`)** tamamen `CustomPainter` ile çizilir (dosya yok). Doğal bir silüet: kabarık yanak tüyleri, ucu yuvarlak kulaklar ve katmanlı yumuşak kulak içi, sıcak radyal kürk geçişi ve ince tüy dokusu, ıslak parlamalı burun, çene altında yumuşak gölge; gözlerde ince kontur, derinlikli kehribar iris ve iki ışık parlaması. Giriş ekranlarında iki katmandır (`FoxLayer.back` kartın arkasında, `FoxLayer.front` patiler kartın önünde); kartsız kullanımda (splash, onboarding, asistan) tek katman.
+**Tilki (`FoxMascot`)** çizim değil, şeffaf PNG katmanlarından oluşan bir illüstrasyondur. Kaynak görsel `mobile/assets/images/fox/raw/fox.png` (uygulamaya paketlenmez); katmanlar `mobile/tool/split_fox.py` ile üretilir (`python3 tool/split_fox.py`), kenarlarında hale bırakılmaz:
+
+| Dosya | Ne |
+|---|---|
+| `fox_head.png` | Kulaklarıyla baş; göz bebekleri silinmiş, göz akı dolu |
+| `fox_pupil.png` | Işık parlamalı göz bebeği; iki göz için de kullanılır |
+| `paw_idle_left/right.png` | Kartın üst kenarından sarkan pati uçları |
+| `paw_cover_left/right.png` | Alttan kalkıp gözleri kapatan kol ve pati |
+| `paw_peek_right.png` | Şifre gösterilince kartın kenarına dönen sağ pati |
+
+Katman sırası (`Stack`): 1) baş, 2) gözler (göz bebeği gözün ovaline kırpılır, göz kapağı göz kırpmak için iner), 3) beyaz kart (başın altını %7,5 örter), 4) patiler kartın önünde; kalkık kollar kartın kenarında kesilir, böylece kartın arkasından çıkıyormuş gibi görünür. Yerleşim oranları `FoxLayout` içinde, başın genişliğine göredir. Kartsız kullanımda (splash, onboarding, asistan) yalnızca baş ve gözler görünür. Görseller açık ve koyu temada aynıdır.
+
 Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
 | Durum | Tilki |
 |---|---|
-| Boşta | Düz bakar; kartın üst kenarında iki minik yuvarlak pati ucu (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, yavaşça nefes alır (2.8 sn nefes, kısa ara) |
-| E-posta / ad yazılırken | Gözler yazının ilerlediği yöne kayar ve aşağı bakar |
-| Şifre alanında | İnce turuncu kollar alttan hafifçe içe kavislenir, damla biçimli patiler (yalnızca uçtaki %30 koyu kahverengi) tam gözlerin üzerine oturur |
-| "Show password" | Sağ patisi kartın kenarındaki minik pati ucu konumuna iner, tek gözle yazılan yere bakar |
-| Giriş/kayıt gönderildi | Gülümser, gözleri kapanır, yanakları kızarır |
-| Hatalı form ya da sunucu hatası | Kulakları düşer, kaşlar üzülür, başını sallar; 2.5 sn sonra sakinleşir |
+| Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
+| E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms) |
+| Şifre alanında | Pati uçları bırakıp kaybolur; iki kol kartın arkasından `easeOutBack` (280 ms) ile yükselip gözleri tamamen kapatır |
+| "Show password" | Sol kol sol gözü kapatmaya devam eder, sağ kol iner ve sağ pati kartın kenarına tutunur; açık kalan göz bebeği şifre satırını izler |
+| Giriş/kayıt gönderildi | Göz kapakları yarıya iner, baş hafifçe zıplar |
+| Hatalı form ya da sunucu hatası | Göz kapakları biraz iner, başını sallar; 2.5 sn sonra sakinleşir |
 
 "Reduce motion" açıkken göz kırpma ve nefes alma durur. Ekran okuyucu tilkiyi durumuyla birlikte okur ("The fox is covering its eyes").
 
