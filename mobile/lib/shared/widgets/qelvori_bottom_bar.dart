@@ -77,6 +77,7 @@ class QelvoriBottomBar extends StatelessWidget {
     final colors = context.colors;
     final light = Theme.of(context).brightness == Brightness.light;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final ring = centerSize + ringWidth * 2;
     final half = (items.length / 2).ceil();
 
@@ -99,16 +100,22 @@ class QelvoriBottomBar extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 150),
-                    child: Icon(
-                      selected ? item.selectedIcon : item.icon,
-                      key: ValueKey(selected),
-                      size: 26,
-                      color: selected ? colors.primary : color,
+                  // the selected tab's icon grows; the one left behind shrinks back
+                  AnimatedScale(
+                    scale: selected ? 1.25 : 1,
+                    duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(
+                        selected ? item.selectedIcon : item.icon,
+                        key: ValueKey(selected),
+                        size: 26,
+                        color: selected ? colors.primary : color,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(item.label, style: AppTypography.navLabel(color, selected: selected).copyWith(fontSize: 12)),
                 ],
               ),
