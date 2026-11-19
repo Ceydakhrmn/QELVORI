@@ -9,15 +9,17 @@ class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
     this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.pose,
     required this.child,
     this.shakeKey = 0,
   });
 
-  /// Optional: the sign-in screen goes straight to its short line under the fox.
+  /// Optional: the sign-in screen has no title.
   final String? title;
-  final String subtitle;
+
+  /// Optional: the sign-in screen goes straight to its fields.
+  final String? subtitle;
   final FoxPose pose;
   final int shakeKey;
   final Widget child;
@@ -76,8 +78,13 @@ class AuthScaffold extends StatelessWidget {
                                 Text(title!, style: theme.textTheme.headlineSmall),
                                 const SizedBox(height: AppSpacing.xxs),
                               ],
-                              Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary)),
-                              const SizedBox(height: AppSpacing.lg),
+                              if (subtitle != null) ...[
+                                Text(
+                                  subtitle!,
+                                  style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
                               child,
                             ],
                           ),

@@ -32,7 +32,7 @@ void main() {
   testWidgets('a signed-out user sees the login screen', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
 
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
   });
 
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Invalid email or password.'), findsOneWidget);
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
   });
 
   testWidgets('signing in opens the notes', (tester) async {

@@ -274,7 +274,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
 ├─ "QELVORI"
 ├─ FoxMascot(size 220)
 └─ Transform.translate(0, -26) → Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
-   ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: yalnızca açıklama "Sign in to your knowledge space."
+   ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: başlık ve açıklama yok, kart doğrudan alanlarla başlar
    ├─ [Hata kutusu]
    ├─ Login:    Email · Password · sağa yaslı "Forgot password?" · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
    └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
