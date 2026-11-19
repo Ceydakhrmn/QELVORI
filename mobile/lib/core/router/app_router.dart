@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/change_password_screen.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -21,7 +22,7 @@ import '../../features/statistics/presentation/statistics_screen.dart';
 import '../../features/trash/presentation/trash_screen.dart';
 import '../../shared/widgets/app_shell.dart';
 
-const _publicRoutes = {'/login', '/register', '/onboarding'};
+const _publicRoutes = {'/login', '/register', '/forgot-password', '/onboarding'};
 
 final routerProvider = Provider<GoRouter>((ref) {
   // re-run the redirect whenever the user signs in or out, or finishes the introduction
@@ -58,6 +59,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => ForgotPasswordScreen(initialEmail: state.uri.queryParameters['email']),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [

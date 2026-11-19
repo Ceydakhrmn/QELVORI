@@ -3,11 +3,13 @@ package com.qelvori.auth.service;
 import com.qelvori.auth.dto.AuthResponse;
 import com.qelvori.auth.dto.ChangePasswordRequest;
 import com.qelvori.auth.dto.LoginRequest;
+import com.qelvori.auth.dto.ResetPasswordRequest;
 import com.qelvori.auth.dto.RegisterRequest;
 import com.qelvori.auth.dto.UserResponse;
 import com.qelvori.auth.exception.EmailAlreadyUsedException;
 import com.qelvori.auth.exception.InvalidCredentialsException;
 import com.qelvori.auth.exception.InvalidRefreshTokenException;
+import com.qelvori.auth.exception.InvalidResetCodeException;
 import com.qelvori.auth.exception.WrongPasswordException;
 import com.qelvori.security.JwtService;
 import com.qelvori.user.entity.User;
@@ -30,15 +32,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final PasswordResetService passwordResetService;
     // compared against when the email is unknown, so both failure paths take similar time
     private final String dummyPasswordHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-            RefreshTokenService refreshTokenService) {
+            RefreshTokenService refreshTokenService, PasswordResetService passwordResetService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.passwordResetService = passwordResetService;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -93,6 +97,12 @@ public class AuthService {
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         refreshTokenService.revokeAll(userId);
         return issueTokens(user);
+    }
+
+    /** Resets a forgotten password with the emailed code and signs this device in. */
+    @Transactional(noRollbackFor = InvalidResetCodeException.class)
+    public AuthResponse resetPassword(ResetPasswordRequest request) {
+        return issueTokens(passwordResetService.reset(request.email(), request.code(), request.newPassword()));
     }
 
     @Transactional(readOnly = true)

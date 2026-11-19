@@ -48,6 +48,25 @@ class AuthRepository {
     }
   }
 
+  /// Emails a 6-digit reset code. The server answers the same whether or not the email has an account.
+  Future<void> forgotPassword(String email) => _post('/api/v1/auth/forgot-password', {'email': email});
+
+  /// Checks the code without using it up.
+  Future<void> verifyResetCode(String email, String code) =>
+      _post('/api/v1/auth/verify-reset-code', {'email': email, 'code': code});
+
+  /// Sets the new password and signs this device in; every other device is signed out.
+  Future<AppUser> resetPassword(String email, String code, String newPassword) =>
+      _authenticate('/api/v1/auth/reset-password', {'email': email, 'code': code, 'newPassword': newPassword});
+
+  Future<void> _post(String path, Map<String, String> body) async {
+    try {
+      await _dio.post<void>(path, data: body);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
   /// Drops the stored session on this device only, e.g. when "Remember me" was off.
   Future<void> forgetSession() => _tokens.clear();
 
