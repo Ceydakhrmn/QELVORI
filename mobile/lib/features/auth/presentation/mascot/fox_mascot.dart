@@ -520,9 +520,37 @@ class FoxPainter extends CustomPainter {
 
   /// A dark "stocking" paw: rests below the card and rises over an eye.
   void _paw(Canvas canvas, {required double restX, required double eyeX, required double amount, required bool flip}) {
-    final y = 200 - (200 - 92) * amount;
+    final y = 200 - (200 - 86) * amount;
     final x = restX + (eyeX - restX) * amount;
-    final rect = Rect.fromCenter(center: Offset(x, y), width: 36, height: 50);
+    // the foreleg reaches up from below the card, so a raised paw is a long arm, not a floating mitten
+    final shoulder = Offset(restX + (flip ? 10 : -10), 250);
+    final wrist = Offset(x, y + 30);
+    final legShape = Paint()
+      ..strokeWidth = 30
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      shoulder + const Offset(0, 3),
+      wrist + const Offset(0, 3),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.15)
+        ..strokeWidth = 32
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawLine(
+      shoulder,
+      wrist,
+      legShape
+        ..shader = LinearGradient(
+          begin: flip ? Alignment.centerRight : Alignment.centerLeft,
+          end: flip ? Alignment.centerLeft : Alignment.centerRight,
+          colors: const [furDeep, fur],
+        ).createShader(Rect.fromPoints(shoulder, wrist).inflate(16)),
+    );
+    // the black sock is longer when the paw is raised
+    final sockHeight = 56 + 64 * amount;
+    final rect = Rect.fromLTWH(x - 18, y - 30, 36, sockHeight);
     final pawPath = Path()
       ..addRRect(
         RRect.fromRectAndCorners(
