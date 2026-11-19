@@ -288,7 +288,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
 |---|---|
 | `fox_head.png` | Kulaklarıyla baş; göz bebekleri silinmiş, göz akı dolu |
 | `fox_pupil.png` | Işık parlamalı göz bebeği; iki göz için de kullanılır |
-| `paw_idle_left/right.png` | Kartın üst kenarından sarkan pati uçları |
+| `paw_idle_left/right.png` | Kartın üst kenarına tutunan tombul pati uçları: üstü yuvarlak ve yumuşakça silikleşir (çene kürkünün altına girer), %15 geniş, altında görsele işlenmiş hafif gölge |
 | `paw_cover_left/right.png` | Alttan kalkıp gözleri kapatan kol ve pati |
 | `paw_peek_right.png` | Şifre gösterilince kartın kenarına dönen sağ pati |
 

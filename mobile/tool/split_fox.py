@@ -26,8 +26,15 @@ EYES = [(373, 362), (560, 362)]
 ARM_INNER_EDGE = [(600, 360), (650, 352), (700, 345), (740, 338), (800, 332)]
 ARM_TOP = 600
 ARM_BOTTOM = 806
-# Where the paw's dark sock starts; the idle paw tip is the part below it, with a little fur.
-PAW_TIP_TOP = 720
+# The idle paw tip: cut from this row down, with a rounded, feathered top so it blends into the chin.
+PAW_TIP_TOP = 692
+# How much of the tip's height the rounded top takes, and how much of it fades out.
+PAW_DOME = 0.26
+PAW_FEATHER = 0.2
+# Wider, so the resting paws look plump.
+PAW_WIDEN = 1.15
+# A soft shadow under the paw, baked into the image: blur radius, drop and strength.
+PAW_SHADOW = (4.0, 4, 0.18)
 
 
 def load():
@@ -117,6 +124,38 @@ def left_forearm(image):
     return arm
 
 
+def fluffy_paw_tip(arm):
+    """The lower end of the foreleg as a plump paw tip: no straight cut on top, a rounded and softly
+    fading top edge, a little wider, and a soft shadow underneath."""
+    tip = arm[PAW_TIP_TOP : ARM_BOTTOM + 1].copy()
+    ys, xs = np.nonzero(tip[..., 3] > 0)
+    tip = tip[:, xs.min() : xs.max() + 1]
+    h, w = tip.shape[:2]
+    rows, cols = np.mgrid[0:h, 0:w].astype(np.float32)
+    # a dome: the top edge is highest in the middle and curves down to the sides
+    centre = (w - 1) / 2
+    top = PAW_DOME * h * ((cols - centre) / (w / 2)) ** 2
+    # fade in over the top part, smoothly, so it melts into the chin fur
+    t = np.clip((rows - top) / (PAW_FEATHER * h), 0, 1)
+    tip[..., 3] *= t * t * (3 - 2 * t)
+
+    paw = Image.fromarray(np.clip(tip, 0, 255).astype(np.uint8))
+    paw = paw.resize((round(w * PAW_WIDEN), h), Image.LANCZOS)
+
+    blur, drop, strength = PAW_SHADOW
+    pad = int(blur * 3)
+    canvas = Image.new("RGBA", (paw.width + 2 * pad, paw.height + pad + drop), (0, 0, 0, 0))
+    alpha = np.array(paw)[..., 3].astype(np.float32)
+    shadow_alpha = np.zeros((canvas.height, canvas.width), np.float32)
+    shadow_alpha[drop : drop + paw.height, pad : pad + paw.width] = alpha * strength
+    shadow_alpha = ndimage.gaussian_filter(shadow_alpha, blur)
+    shadow = np.zeros((canvas.height, canvas.width, 4), np.uint8)
+    shadow[..., 3] = np.clip(shadow_alpha, 0, 255).astype(np.uint8)
+    canvas.alpha_composite(Image.fromarray(shadow))
+    canvas.alpha_composite(paw, (pad, 0))
+    return np.array(canvas).astype(np.float32)
+
+
 def main():
     image = load()
 
@@ -142,10 +181,7 @@ def main():
     Image.fromarray(cover_left[:, ::-1]).save(OUT / "paw_cover_right.png", optimize=True)
     print("paw_cover_right.png: mirror of paw_cover_left.png")
 
-    tip = arm.copy()
-    rows = np.arange(tip.shape[0])[:, None]
-    tip[..., 3] *= np.clip((rows - PAW_TIP_TOP) / 8, 0, 1)
-    save(tip, "paw_idle_left.png")
+    save(fluffy_paw_tip(arm), "paw_idle_left.png")
     idle_left = np.array(Image.open(OUT / "paw_idle_left.png"))
     Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_idle_right.png", optimize=True)
     Image.fromarray(idle_left[:, ::-1]).save(OUT / "paw_peek_right.png", optimize=True)

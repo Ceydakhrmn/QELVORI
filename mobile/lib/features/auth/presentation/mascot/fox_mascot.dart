@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -62,10 +61,15 @@ abstract final class FoxLayout {
 
   /// Raised paws are drawn a little larger, as they are closer to us, and cover the whole eye.
   static const coverScale = 1.42;
-  static const idlePaw = Size(109, 87);
 
-  /// How much of the idle paw rests above the card's top edge.
-  static const idlePawAbove = 0.06;
+  /// The idle paw image, including the soft shadow baked in below and beside it.
+  static const idlePaw = Size(124, 119);
+
+  /// How much of the idle paw rests above the card's top edge; its fading top tucks under the chin.
+  static const idlePawAbove = 0.28;
+
+  /// Lifts the idle paws a little more, in logical pixels, so they stay clear of the first field.
+  static const idlePawLift = 9.0;
 
   /// Where the idle paws hold the card, as fractions of the head's width.
   static const idleLeftX = 0.31;
@@ -378,7 +382,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     );
   }
 
-  /// A small paw tip holding the card's top edge, with a soft shadow on the card.
+  /// A plump paw tip holding the card's top edge; its soft shadow is part of the image.
   Widget _idlePaw(double w, double edge, {required bool right, required double raised, bool peeking = false}) {
     final k = w / FoxLayout.headPixels;
     final pawW = FoxLayout.idlePaw.width * k;
@@ -395,29 +399,12 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       builder: (context, t, child) => Positioned(
         left: x - pawW / 2,
         // lifting off: the paw lets go of the card and slips down behind it
-        top: edge - FoxLayout.idlePawAbove * pawH + t * pawH * 0.6,
+        top: edge - FoxLayout.idlePawAbove * pawH - FoxLayout.idlePawLift + t * pawH * 0.6,
         width: pawW,
         height: pawH,
         child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0), child: child),
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: Transform.translate(
-              offset: Offset(0, 3 * k * 1.6),
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-                child: ColorFiltered(
-                  colorFilter: const ColorFilter.mode(Color(0x40000000), BlendMode.srcIn),
-                  child: image,
-                ),
-              ),
-            ),
-          ),
-          Positioned.fill(child: image),
-        ],
-      ),
+      child: image,
     );
   }
 }
