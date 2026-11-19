@@ -113,6 +113,6 @@ void main() {
     expect(find.text('Enter a valid email'), findsOneWidget);
     expect(auth.codesSentTo, isEmpty);
     await _tapButton(tester, 'Back to sign in');
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
   });
 }

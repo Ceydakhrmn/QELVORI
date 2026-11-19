@@ -32,7 +32,7 @@ void main() {
   testWidgets('a signed-out user sees the login screen', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
 
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
   });
 
@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Invalid email or password.'), findsOneWidget);
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
   });
 
   testWidgets('signing in opens the notes', (tester) async {
@@ -129,6 +129,26 @@ void main() {
     expect(pose().lookX, greaterThan(short));
     expect(pose().peek, 1);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the paws hold the card in front of it, and the idle fox breathes', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    List<FoxPainter> painters() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<FoxPainter>()
+        .toList();
+
+    // the fox behind the card, the paws drawn after it, on the card's edge
+    expect(painters().map((p) => p.layer), [FoxLayer.back, FoxLayer.front]);
+    expect(painters().last.edgeY, isNotNull);
+
+    final breaths = <double>{};
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      breaths.add(painters().first.breath);
+    }
+    expect(breaths.length, greaterThan(3));
   });
 
   testWidgets('the fox is sad after a failed sign-in', (tester) async {

@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
-    expect(find.text('Sign in to your knowledge space.'), findsOneWidget);
+    expect(find.text('No account yet? Create one'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getBool('onboarding_seen'), isTrue);
   });
 }
