@@ -8,10 +8,13 @@ import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 
 Future<FakeAuthRepository> _openForgotPassword(WidgetTester tester) async {
   final auth = FakeAuthRepository();
+  // the fox's paw taps along while the email and the code have focus; keep it still here
+  reduceMotion(tester);
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
