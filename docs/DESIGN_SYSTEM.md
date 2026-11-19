@@ -286,7 +286,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
 
 | Dosya | Ne |
 |---|---|
-| `fox_head.png` | Kulaklarıyla baş; göz bebekleri silinmiş, göz akı dolu |
+| `fox_head.png` | Kulaklarıyla baş, çenenin altındaki kavisten kesilmiş (gövde, omuz ve kuyruk yok, kenar 1,5 px yumuşak); göz bebekleri silinmiş, göz akı dolu |
 | `fox_pupil.png` | Işık parlamalı göz bebeği; iki göz için de kullanılır |
 | `paw_idle_left/right.png` | Kartın üst kenarına tutunan tombul pati uçları: üstü yuvarlak ve yumuşakça silikleşir (çene kürkünün altına girer), %15 geniş, altında görsele işlenmiş hafif gölge |
 | `paw_cover_left/right.png` | Alttan kalkıp gözleri kapatan kol ve pati |

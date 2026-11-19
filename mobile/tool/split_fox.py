@@ -18,8 +18,23 @@ OUT = ROOT / "assets/images/fox"
 
 # The head with its ears, down to just below the chin; the card covers the bottom.
 HEAD_BOX = (180, 8, 780, 560)
-# Below and right of this point the picture shows the tail, not the head.
-TAIL_CUT = (700, 500)
+# The line just under the chin, as (x, y) points: everything below it (the body, the shoulders and
+# the tip of the tail) is left out of the head. Between the points the line is interpolated.
+CHIN_LINE = [
+    (170, 438),
+    (250, 490),
+    (300, 515),
+    (350, 530),
+    (400, 538),
+    (470, 541),
+    (540, 539),
+    (590, 534),
+    (640, 522),
+    (700, 500),
+    (790, 436),
+]
+# How soft the cut along the chin is, in pixels.
+CHIN_FEATHER = 1.5
 # Rough centres of the eyes; the irises are found around them.
 EYES = [(373, 362), (560, 362)]
 # Where the left foreleg meets the body: (y, x) points along its inner side.
@@ -56,14 +71,30 @@ def defringe(rgba):
     return rgba
 
 
-def save(rgba, name):
+def trim_bounds(rgba):
+    """The smallest box around the visible pixels, as (left, top, right, bottom)."""
+    ys, xs = np.nonzero(rgba[..., 3] > 0)
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def cut_at_chin(head, x0, y0):
+    """Makes everything under CHIN_LINE transparent, with a soft edge along the line."""
+    h, w = head.shape[:2]
+    xs = np.arange(w) + x0
+    line = np.interp(xs, [p[0] for p in CHIN_LINE], [p[1] for p in CHIN_LINE]) - y0
+    rows = np.arange(h)[:, None]
+    keep = np.clip((line[None, :] - rows) / CHIN_FEATHER + 0.5, 0, 1)
+    head[..., 3] *= keep
+
+
+def save(rgba, name, bounds=None):
     rgba = rgba.copy()
     rgba[rgba[..., 3] == 0, :3] = 0
-    ys, xs = np.nonzero(rgba[..., 3] > 0)
-    rgba = rgba[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+    left, top, right, bottom = bounds or trim_bounds(rgba)
+    rgba = rgba[top:bottom, left:right]
     Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8)).save(OUT / name, optimize=True)
     print(f"{name}: {rgba.shape[1]} x {rgba.shape[0]}")
-    return xs.min(), ys.min()
+    return left, top
 
 
 def luminance(rgba):
@@ -161,13 +192,13 @@ def main():
 
     x0, y0, x1, y1 = HEAD_BOX
     head = image[y0:y1, x0:x1].copy()
-    # the tip of the tail shows at the bottom right; it is not part of the head
-    head[TAIL_CUT[1] - y0 :, TAIL_CUT[0] - x0 :, 3] = 0
-    # fade the very bottom so the neck has no hard edge where the card does not cover it
-    fade = np.clip((head.shape[0] - np.arange(head.shape[0])) / 24, 0, 1)
-    head[..., 3] *= fade[:, None]
+    # the canvas keeps its earlier size and place, so the layout fractions (eyes, paws) stay the same
+    bottom = trim_bounds(head)[3]
+    cut_at_chin(head, x0, y0)
+    left, top, right, _ = trim_bounds(head)
+    bounds = (left, top, right, bottom)
     head, pupils, ellipses = split_eyes(head)
-    hx, hy = save(head, "fox_head.png")
+    hx, hy = save(head, "fox_head.png", bounds=bounds)
 
     # one pupil layer serves both eyes; it is cut from the left eye
     pupil, iris = pupils[0]
