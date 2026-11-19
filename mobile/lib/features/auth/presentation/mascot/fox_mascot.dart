@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -277,7 +278,8 @@ class FoxPainter extends CustomPainter {
     final sad = (-pose.mood).clamp(0.0, 1.0);
     final cover = pose.cover.clamp(0.0, 1.0);
     final left = cover;
-    final right = cover * (1 - 0.6 * pose.peek.clamp(0.0, 1.0));
+    // when the password is shown, the right paw goes all the way back down to the card
+    final right = cover * (1 - pose.peek.clamp(0.0, 1.0));
     final edge = edgeY ?? 196;
 
     if (layer != FoxLayer.front) {
@@ -754,7 +756,7 @@ class FoxPainter extends CustomPainter {
   Offset _pawCenter(double restX, double eyeX, double edge, double amount) =>
       Offset(restX + (eyeX - restX) * amount, edge + (86 - edge) * amount);
 
-  /// The foreleg between the card edge and a raised paw: orange fur turning into a black stocking.
+  /// The slim foreleg of a raised paw: orange fur, bowing gently inward from below the card.
   void _foreleg(
     Canvas canvas, {
     required double restX,
@@ -767,46 +769,41 @@ class FoxPainter extends CustomPainter {
       return;
     }
     final paw = _pawCenter(restX, eyeX, edge, amount);
-    final base = Offset(restX + (flip ? 6 : -6), edge + 40);
+    final base = Offset(restX + (flip ? 8 : -8), edge + 40);
     final along = paw - base;
     final normal = Offset(-along.dy, along.dx) / along.distance;
+    // the middle of the leg is pulled toward the face, so the arm curves inward
+    final inward = flip ? -1.0 : 1.0;
+    final mid = (base + paw) / 2 + Offset(inward * 7 * amount, 0);
+    Offset side(Offset point, double width) => point + normal * width;
     final leg = Path()
-      ..moveTo(base.dx + normal.dx * 15, base.dy + normal.dy * 15)
-      ..quadraticBezierTo(
-        (base.dx + paw.dx) / 2 + normal.dx * 14,
-        (base.dy + paw.dy) / 2 + normal.dy * 14,
-        paw.dx + normal.dx * 12,
-        paw.dy + normal.dy * 12,
-      )
-      ..lineTo(paw.dx - normal.dx * 12, paw.dy - normal.dy * 12)
-      ..quadraticBezierTo(
-        (base.dx + paw.dx) / 2 - normal.dx * 14,
-        (base.dy + paw.dy) / 2 - normal.dy * 14,
-        base.dx - normal.dx * 15,
-        base.dy - normal.dy * 15,
-      )
+      ..moveTo(side(base, 10).dx, side(base, 10).dy)
+      ..quadraticBezierTo(side(mid, 9).dx, side(mid, 9).dy, side(paw, 7).dx, side(paw, 7).dy)
+      ..lineTo(side(paw, -7).dx, side(paw, -7).dy)
+      ..quadraticBezierTo(side(mid, -9).dx, side(mid, -9).dy, side(base, -10).dx, side(base, -10).dy)
       ..close();
     canvas.drawPath(
-      leg.shift(const Offset(0, 3)),
+      leg.shift(const Offset(0, 2.5)),
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.16)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..color = Colors.black.withValues(alpha: 0.14)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
     );
     canvas.drawPath(
       leg,
       _gradient(
         LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: const [sock, sock, furDeep, fur],
-          stops: const [0, 0.45, 0.8, 1],
+          begin: flip ? Alignment.centerRight : Alignment.centerLeft,
+          end: flip ? Alignment.centerLeft : Alignment.centerRight,
+          colors: const [furDeep, fur, furLight],
+          stops: const [0, 0.55, 1],
         ),
-        Rect.fromPoints(paw, base).inflate(16),
+        Rect.fromPoints(paw, base).inflate(12),
       ),
     );
   }
 
-  /// A furry paw with three toes. At rest the toes curl over the card edge; raised, they point up.
+  /// A slim, drop-shaped paw. At rest only its little round tip shows over the card's top edge;
+  /// raised, it points up over an eye. Only the outer third of the paw is dark.
   void _paw(
     Canvas canvas, {
     required double restX,
@@ -815,75 +812,54 @@ class FoxPainter extends CustomPainter {
     required double amount,
     required bool flip,
   }) {
-    final c = _pawCenter(restX, eyeX, edge, amount);
-    final up = amount >= 0.5;
-    // raised paws are bigger: they are closer to us
-    final w = 32 + 4 * amount;
-    final h = 30 + 8 * amount;
-    final toeEdge = up ? c.dy - h / 2 : c.dy + h / 2;
-    final backEdge = up ? c.dy + h / 2 : c.dy - h / 2;
-    final out = up ? -1.0 : 1.0;
+    final restCenter = Offset(restX, edge + 1);
+    final c = amount < 0.02 ? restCenter : _pawCenter(restX, eyeX, edge, amount);
+    // small and round on the card, a longer drop when raised
+    final w = 17 + 11 * amount;
+    final h = 15 + 19 * amount;
+    // which way the tip points: down over the card edge at rest, up along the leg when raised
+    final base = Offset(restX + (flip ? 8 : -8), edge + 40);
+    final legAngle = math.atan2(c.dy - base.dy, c.dx - base.dx) + math.pi / 2;
+    final angle = math.pi + (legAngle - math.pi) * amount;
 
-    final paw = Path()..moveTo(c.dx - w / 2, backEdge);
-    paw.quadraticBezierTo(c.dx - w / 2 - 2, (backEdge + toeEdge) / 2, c.dx - w / 2, toeEdge - out * 8);
-    final toes = [(-w / 2, -w / 6), (-w / 6, w / 6), (w / 6, w / 2)];
-    for (final (from, to) in toes) {
-      final mid = (from + to) / 2;
-      paw.cubicTo(c.dx + from, toeEdge + out * 2, c.dx + mid - 3, toeEdge + out * 4, c.dx + mid, toeEdge + out * 4);
-      paw.cubicTo(c.dx + mid + 3, toeEdge + out * 4, c.dx + to, toeEdge + out * 2, c.dx + to, toeEdge - out * 8);
-    }
-    paw.quadraticBezierTo(c.dx + w / 2 + 2, (backEdge + toeEdge) / 2, c.dx + w / 2, backEdge);
-    paw.quadraticBezierTo(c.dx, backEdge - out * 6, c.dx - w / 2, backEdge);
-    paw.close();
+    // the drop: rounder at the tip (top, -y) and narrower toward the wrist
+    final drop = Path()
+      ..moveTo(0, h / 2)
+      ..cubicTo(-w * 0.62, h / 2, -w * 0.6, -h / 2, 0, -h / 2)
+      ..cubicTo(w * 0.6, -h / 2, w * 0.62, h / 2, 0, h / 2)
+      ..close();
 
+    final transform = Matrix4.identity()
+      ..translateByDouble(c.dx, c.dy, 0, 1)
+      ..rotateZ(angle);
+    final paw = drop.transform(transform.storage);
+    // a soft shadow: on the card at rest, on the face when raised
     canvas.drawPath(
-      paw.shift(const Offset(0, 3)),
+      paw.shift(Offset(0, 2.5 - amount)),
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.22)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
+        ..color = Colors.black.withValues(alpha: 0.2 - 0.06 * amount)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
-    final bounds = Rect.fromCenter(center: c, width: w + 8, height: h + 10);
+    final tip = c + Offset(math.sin(angle), -math.cos(angle)) * (h / 2);
+    final wrist = c - Offset(math.sin(angle), -math.cos(angle)) * (h / 2);
     canvas.drawPath(
       paw,
-      _gradient(
-        RadialGradient(
-          center: Alignment(flip ? 0.35 : -0.35, up ? -0.4 : -0.6),
-          radius: 0.9,
-          colors: const [sockLight, sock, Color(0xFF1C130F)],
-          stops: const [0, 0.6, 1],
-        ),
-        bounds,
-      ),
-    );
-    // soft creases between the toes
-    final crease = Paint()
-      ..color = Colors.black.withValues(alpha: 0.45)
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    for (final dx in [-w / 6, w / 6]) {
-      canvas.drawLine(Offset(c.dx + dx, toeEdge + out * 3), Offset(c.dx + dx, toeEdge - out * 7), crease);
-    }
-    // a few lighter hairs and a rim of light on the knuckles
-    final hair = Paint()
-      ..color = Colors.white.withValues(alpha: 0.1)
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final random = math.Random(flip ? 11 : 5);
-    for (var i = 0; i < 10; i++) {
-      final p = Offset(c.dx - w / 3 + random.nextDouble() * w * 2 / 3, c.dy - h / 4 + random.nextDouble() * h / 2);
-      canvas.drawLine(p, p + Offset(flip ? 1.2 : -1.2, out * -3), hair);
-    }
-    canvas.drawPath(
-      Path()
-        ..moveTo(c.dx - w / 2 + 4, toeEdge - out * 6)
-        ..quadraticBezierTo(c.dx, toeEdge + out * 5, c.dx + w / 2 - 4, toeEdge - out * 6),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.13)
-        ..strokeWidth = 1.8
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke,
+        ..isAntiAlias = true
+        ..shader = ui.Gradient.linear(
+          tip,
+          wrist,
+          const [Color(0xFF3A2A22), sock, furDeep, fur],
+          const [0, 0.3, 0.45, 1],
+        ),
+    );
+    // a soft sheen on the rounded tip
+    canvas.drawCircle(
+      c + (tip - c) * 0.55 + Offset(flip ? 2 : -2, 0),
+      w * 0.22,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.12)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
     );
   }
 

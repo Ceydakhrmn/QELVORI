@@ -287,10 +287,10 @@ Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
 | Durum | Tilki |
 |---|---|
-| Boşta | Düz bakar, patileri kartın kenarında; 3–4 sn'de bir göz kırpar, yavaşça nefes alır (2.8 sn nefes, kısa ara) |
+| Boşta | Düz bakar; kartın üst kenarında iki minik yuvarlak pati ucu (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, yavaşça nefes alır (2.8 sn nefes, kısa ara) |
 | E-posta / ad yazılırken | Gözler yazının ilerlediği yöne kayar ve aşağı bakar |
-| Şifre alanında | Patilerini kartın kenarından kaldırıp gözlerini kapatır |
-| "Show password" | Sağ patisini indirip tek gözle bakar |
+| Şifre alanında | İnce turuncu kollar alttan hafifçe içe kavislenir, damla biçimli patiler (yalnızca uçtaki %30 koyu kahverengi) tam gözlerin üzerine oturur |
+| "Show password" | Sağ patisi kartın kenarındaki minik pati ucu konumuna iner, tek gözle yazılan yere bakar |
 | Giriş/kayıt gönderildi | Gülümser, gözleri kapanır, yanakları kızarır |
 | Hatalı form ya da sunucu hatası | Kulakları düşer, kaşlar üzülür, başını sallar; 2.5 sn sonra sakinleşir |
 
