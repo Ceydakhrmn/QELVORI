@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/auth/presentation/change_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -99,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             NotesListScreen(view: NotesView.byId(NotesViewKind.tag, state.pathParameters['id']!)),
       ),
+      GoRoute(path: '/change-password', builder: (context, state) => const ChangePasswordScreen()),
       GoRoute(
         path: '/archive',
         builder: (context, state) => const NotesListScreen(view: NotesView.archive),

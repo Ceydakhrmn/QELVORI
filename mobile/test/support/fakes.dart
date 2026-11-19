@@ -66,6 +66,22 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<AppUser> register(String name, String email, String password) async => signedIn = testUser;
 
+  /// The password [changePassword] accepts as the current one.
+  String password = 'supersecret1';
+  String? changedTo;
+
+  @override
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    if (currentPassword != password) {
+      throw const ApiException(
+        'Current password is incorrect.',
+        statusCode: 400,
+        fieldErrors: {'currentPassword': 'Current password is incorrect.'},
+      );
+    }
+    password = changedTo = newPassword;
+  }
+
   @override
   Future<void> logout() async => signedIn = null;
 

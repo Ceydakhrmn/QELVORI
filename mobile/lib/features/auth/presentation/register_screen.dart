@@ -21,14 +21,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
   final _nameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
-  final _confirmFocus = FocusNode();
   late final _fox = FoxFormTracker(
     watched: [(_name, _nameFocus), (_email, _emailFocus)],
-    secret: [(_password, _passwordFocus), (_confirm, _confirmFocus)],
+    secret: [(_password, _passwordFocus)],
   );
   bool _busy = false;
   String? _error;
@@ -39,10 +37,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   void dispose() {
     _calmDown?.cancel();
     _fox.dispose();
-    for (final controller in [_name, _email, _password, _confirm]) {
+    for (final controller in [_name, _email, _password]) {
       controller.dispose();
     }
-    for (final focus in [_nameFocus, _emailFocus, _passwordFocus, _confirmFocus]) {
+    for (final focus in [_nameFocus, _emailFocus, _passwordFocus]) {
       focus.dispose();
     }
     super.dispose();
@@ -121,19 +119,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               PasswordField(
                 controller: _password,
                 focusNode: _passwordFocus,
-                textInputAction: TextInputAction.next,
-                onVisibilityChanged: (shown) => _fox.showingPassword = shown,
-                validator: Validators.newPassword,
-              ),
-              const SizedBox(height: 16),
-              PasswordField(
-                controller: _confirm,
-                focusNode: _confirmFocus,
-                label: 'Confirm password',
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
                 onVisibilityChanged: (shown) => _fox.showingPassword = shown,
-                validator: Validators.sameAs(_password),
+                validator: Validators.newPassword,
               ),
               const SizedBox(height: 24),
               FilledButton(
