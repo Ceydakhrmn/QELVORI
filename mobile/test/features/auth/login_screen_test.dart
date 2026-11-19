@@ -131,6 +131,26 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the paws hold the card in front of it, and the idle fox breathes', (tester) async {
+    await _pumpApp(tester, FakeAuthRepository());
+    List<FoxPainter> painters() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<FoxPainter>()
+        .toList();
+
+    // the fox behind the card, the paws drawn after it, on the card's edge
+    expect(painters().map((p) => p.layer), [FoxLayer.back, FoxLayer.front]);
+    expect(painters().last.edgeY, isNotNull);
+
+    final breaths = <double>{};
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      breaths.add(painters().first.breath);
+    }
+    expect(breaths.length, greaterThan(3));
+  });
+
   testWidgets('the fox is sad after a failed sign-in', (tester) async {
     final auth = FakeAuthRepository()..loginError = 'Invalid email or password.';
     await _pumpApp(tester, auth);

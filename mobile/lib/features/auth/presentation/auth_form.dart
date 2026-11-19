@@ -49,13 +49,12 @@ class AuthScaffold extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Center(
-                    child: FoxMascot(pose: pose, shakeKey: shakeKey, size: 220),
-                  ),
-                  // the card covers the fox's paws while they rest
-                  Transform.translate(
-                    offset: const Offset(0, -26),
-                    child: DecoratedBox(
+                  // the card sits over the fox's chest; its paws hold on to the card's top edge
+                  FoxMascot(
+                    pose: pose,
+                    shakeKey: shakeKey,
+                    size: 220,
+                    card: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                         boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
