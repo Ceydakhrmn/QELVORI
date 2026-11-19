@@ -66,7 +66,7 @@ class AuthScaffold extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.lg,
-                            AppSpacing.xl,
+                            AppSpacing.xxl, // room for the paws resting on the card
                             AppSpacing.lg,
                             AppSpacing.md,
                           ),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -62,14 +61,24 @@ abstract final class FoxLayout {
 
   /// Raised paws are drawn a little larger, as they are closer to us, and cover the whole eye.
   static const coverScale = 1.42;
-  static const idlePaw = Size(109, 87);
 
-  /// How much of the idle paw rests above the card's top edge.
-  static const idlePawAbove = 0.06;
+  /// The idle paw image, including the soft shadow baked in below and beside it.
+  static const idlePaw = Size(124, 119);
 
-  /// Where the idle paws hold the card, as fractions of the head's width.
-  static const idleLeftX = 0.31;
-  static const idleRightX = 0.69;
+  /// How much of the idle paw rests above the card's top edge; its fading top tucks under the chin.
+  static const idlePawAbove = 0.36;
+
+  /// Lifts the idle paws a little more, in logical pixels, so they stay clear of the first field.
+  static const idlePawLift = 0.0;
+
+  /// Where the idle paws hold the card, as fractions of the head's width: under the pupils, at the
+  /// outer bottom edge of the cheeks.
+  static const idleLeftX = 0.27;
+  static const idleRightX = 0.68;
+
+  /// The chin band drawn again in front of the idle paws, from here down to the card's edge (a fraction
+  /// of the head's height, below the eyes), so the paws reach out from under the chin.
+  static const chinTop = 0.76;
 
   /// The colour of the fur around the eyes, for the eyelids.
   static const fur = Color(0xFFDC6620);
@@ -250,6 +259,20 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
                   children: [
                     _idlePaw(w, edge, right: false, raised: left),
                     _idlePaw(w, edge, right: true, raised: right, peeking: pose.cover > 0.5),
+                    // the chin in front of the paws' tops, moving with the head
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      width: w,
+                      height: headHeight,
+                      child: ClipRect(
+                        clipper: _Band(top: FoxLayout.chinTop * headHeight, bottom: edge),
+                        child: _moving(
+                          headHeight,
+                          Image.asset('$_assets/fox_head.png', fit: BoxFit.fill, key: const ValueKey('fox-chin')),
+                        ),
+                      ),
+                    ),
                     // the arms come up from behind the card, so they are cut off at its edge
                     Positioned(
                       top: 0,
@@ -276,11 +299,27 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     );
   }
 
-  /// The head with its pupils and eyelids. It breathes, hops when happy and shakes when told to.
+  /// The head with its pupils and eyelids.
   Widget _head(double w, double h) {
     final pose = widget.pose;
     final happy = pose.mood.clamp(0.0, 1.0);
     final sad = (-pose.mood).clamp(0.0, 1.0);
+    return _moving(
+      h,
+      Stack(
+        children: [
+          Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
+          for (final eye in [FoxLayout.leftEye, FoxLayout.rightEye])
+            _eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
+        ],
+      ),
+    );
+  }
+
+  /// How the head moves: it breathes, hops when happy and shakes when told to. The chin band in front
+  /// of the paws uses the same motion, so the two always line up.
+  Widget _moving(double h, Widget child) {
+    final happy = widget.pose.mood.clamp(0.0, 1.0);
     return AnimatedBuilder(
       animation: _shake,
       builder: (context, child) {
@@ -293,17 +332,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
         duration: _pose,
         curve: Curves.easeOutBack,
         builder: (context, hop, child) => Transform.translate(offset: Offset(0, -0.03 * h * hop), child: child),
-        child: ScaleTransition(
-          scale: _breathScale,
-          alignment: Alignment.bottomCenter,
-          child: Stack(
-            children: [
-              Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
-              for (final eye in [FoxLayout.leftEye, FoxLayout.rightEye])
-                _eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
-            ],
-          ),
-        ),
+        child: ScaleTransition(scale: _breathScale, alignment: Alignment.bottomCenter, child: child),
       ),
     );
   }
@@ -378,12 +407,14 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     );
   }
 
-  /// A small paw tip holding the card's top edge, with a soft shadow on the card.
+  /// A plump paw tip holding the card's top edge: its lower half lies on the card, with a soft contact
+  /// shadow where it presses on it.
   Widget _idlePaw(double w, double edge, {required bool right, required double raised, bool peeking = false}) {
     final k = w / FoxLayout.headPixels;
     final pawW = FoxLayout.idlePaw.width * k;
     final pawH = FoxLayout.idlePaw.height * k;
     final x = (right ? FoxLayout.idleRightX : FoxLayout.idleLeftX) * w;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final image = Image.asset(
       '$_assets/${right ? (peeking ? 'paw_peek_right' : 'paw_idle_right') : 'paw_idle_left'}.png',
       fit: BoxFit.fill,
@@ -395,7 +426,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       builder: (context, t, child) => Positioned(
         left: x - pawW / 2,
         // lifting off: the paw lets go of the card and slips down behind it
-        top: edge - FoxLayout.idlePawAbove * pawH + t * pawH * 0.6,
+        top: edge - FoxLayout.idlePawAbove * pawH - FoxLayout.idlePawLift + t * pawH * 0.6,
         width: pawW,
         height: pawH,
         child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0), child: child),
@@ -403,15 +434,24 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned.fill(
-            child: Transform.translate(
-              offset: Offset(0, 3 * k * 1.6),
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-                child: ColorFiltered(
-                  colorFilter: const ColorFilter.mode(Color(0x40000000), BlendMode.srcIn),
-                  child: image,
-                ),
+          // where the toes press on the card
+          Positioned(
+            left: pawW * 0.17,
+            right: pawW * 0.17,
+            top: pawH * 0.7,
+            height: pawH * 0.14,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.rectangle,
+                borderRadius: BorderRadius.all(Radius.elliptical(pawW, pawH)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.45 : 0.2),
+                    blurRadius: 7,
+                    spreadRadius: -1,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
             ),
           ),
@@ -420,4 +460,18 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// Clips to a horizontal band.
+class _Band extends CustomClipper<Rect> {
+  const _Band({required this.top, required this.bottom});
+
+  final double top;
+  final double bottom;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-size.width, top, size.width * 2, bottom);
+
+  @override
+  bool shouldReclip(_Band old) => old.top != top || old.bottom != bottom;
 }
