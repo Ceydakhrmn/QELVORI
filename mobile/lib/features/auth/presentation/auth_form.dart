@@ -126,18 +126,25 @@ class FoxFormTracker extends ChangeNotifier {
   }
 
   FoxPose get pose {
-    if (secret.any((f) => f.$2.hasFocus)) {
-      return FoxPose(cover: 1, peek: _showingPassword ? 1 : 0, mood: _mood.clamp(-1, 0));
+    for (final (controller, focus) in secret) {
+      if (focus.hasFocus) {
+        if (!_showingPassword) {
+          return FoxPose(cover: 1, mood: _mood.clamp(-1, 0));
+        }
+        // the open eye reads the shown password along the line
+        return FoxPose(lookX: _lookAlong(controller.text), lookY: 0.9, cover: 1, peek: 1, mood: _mood.clamp(-1, 0));
+      }
     }
     for (final (controller, focus) in watched) {
       if (focus.hasFocus) {
-        // the eyes move along the line as the text grows
-        final progress = (controller.text.length / 28).clamp(0.0, 1.0);
-        return FoxPose(lookX: progress * 2 - 1, lookY: 0.9, mood: _mood);
+        return FoxPose(lookX: _lookAlong(controller.text), lookY: 0.9, mood: _mood);
       }
     }
     return FoxPose(mood: _mood);
   }
+
+  /// From the left (-1) to the right (1) as the text grows, so the eyes follow the end of the line.
+  static double _lookAlong(String text) => (text.length / 28).clamp(0.0, 1.0) * 2 - 1;
 
   @override
   void dispose() {
