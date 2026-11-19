@@ -33,6 +33,14 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = AsyncData(user);
   }
 
+  /// Resets a forgotten password with the emailed code and signs in.
+  Future<void> resetPassword(String email, String code, String newPassword) async {
+    final user = await ref.read(authRepositoryProvider).resetPassword(email, code, newPassword);
+    await RememberMe.write(true);
+    await ref.read(onboardingProvider.notifier).complete();
+    state = AsyncData(user);
+  }
+
   Future<void> logout() async {
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);

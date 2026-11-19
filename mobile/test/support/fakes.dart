@@ -82,6 +82,33 @@ class FakeAuthRepository implements AuthRepository {
     password = changedTo = newPassword;
   }
 
+  /// The code [forgotPassword] "emails"; the emails it was sent to.
+  String resetCode = '123456';
+  final List<String> codesSentTo = [];
+
+  static const _badCode = ApiException(
+    'The code is invalid or has expired.',
+    statusCode: 400,
+    fieldErrors: {'code': 'The code is invalid or has expired.'},
+  );
+
+  @override
+  Future<void> forgotPassword(String email) async => codesSentTo.add(email);
+
+  @override
+  Future<void> verifyResetCode(String email, String code) async {
+    if (code != resetCode) {
+      throw _badCode;
+    }
+  }
+
+  @override
+  Future<AppUser> resetPassword(String email, String code, String newPassword) async {
+    await verifyResetCode(email, code);
+    password = changedTo = newPassword;
+    return signedIn = testUser;
+  }
+
   @override
   Future<void> logout() async => signedIn = null;
 

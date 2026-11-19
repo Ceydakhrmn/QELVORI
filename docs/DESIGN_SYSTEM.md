@@ -276,7 +276,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
 └─ Transform.translate(0, -26) → Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
    ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: yalnızca açıklama "Sign in to your knowledge space."
    ├─ [Hata kutusu]
-   ├─ Login:    Email · Password · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
+   ├─ Login:    Email · Password · sağa yaslı "Forgot password?" · Row(☐ Remember me · "Sign in") · "No account yet? Create one"
    └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
 ```
 
@@ -296,6 +296,11 @@ Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
 **Remember me:** işaretli değilse oturum bu cihazda bir sonraki uygulama açılışında kapanır. Şifreler eşleşmezse "Passwords don't match".
 Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
+
+**Forgot password** (`/forgot-password`): aynı tilkili kart, üç adım; başlık ve açıklama adıma göre değişir.
+1. "Forgot your password?" — Email (giriş ekranında yazılan e-posta gelir) · "Send code" · "Back to sign in".
+2. "Check your email" — ortalı, harf aralığı geniş 6 haneli kod alanı (yalnızca rakam); altı hane girilince kendiliğinden doğrulanır · "Verify code" · "Resend code" (60 sn geri sayımla pasif) · "Change email". Kod yanlışsa hata bandı ve üzgün tilki.
+3. "Choose a new password" — New password · Confirm new password (tilki gözlerini kapatır) · "Reset password" · "Back". Başarılı olunca giriş yapılmış olarak Home açılır, "Password reset. Welcome back!" mesajı çıkar.
 
 ### 5.4 Home
 
@@ -511,6 +516,7 @@ Kurallar:
 | AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
 | Giriş ve kayıt (tilki maskot, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
+| Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
 | Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Tablet ve web yerleşimleri | Yapılacak |

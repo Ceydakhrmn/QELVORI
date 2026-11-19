@@ -104,7 +104,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onVisibilityChanged: (shown) => _fox.showingPassword = shown,
                 validator: (value) => Validators.required(value, 'Enter your password'),
               ),
-              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => context.go(
+                          Uri(
+                            path: '/forgot-password',
+                            queryParameters: _email.text.trim().isEmpty ? null : {'email': _email.text.trim()},
+                          ).toString(),
+                        ),
+                  child: const Text('Forgot password?'),
+                ),
+              ),
               Row(
                 children: [
                   Expanded(
