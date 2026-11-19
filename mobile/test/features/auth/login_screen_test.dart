@@ -173,6 +173,7 @@ void main() {
   });
 
   testWidgets('the pupils follow the email as it is typed', (tester) async {
+    reduceMotion(tester);
     await _pumpApp(tester, FakeAuthRepository());
     double pupilX() => tester.getTopLeft(find.image(const AssetImage('assets/images/fox/fox_pupil.png')).first).dx;
 
@@ -185,7 +186,7 @@ void main() {
     expect(pupilX(), greaterThan(start));
   });
 
-  testWidgets('the right paw taps along while the email is typed, then settles back', (tester) async {
+  testWidgets('the right paw taps along while the email field has focus, then settles back', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
     Finder paw(String name) => find.image(AssetImage('assets/images/fox/$name.png'));
     double angleOf(String name) {
@@ -195,32 +196,36 @@ void main() {
       return turns.fold(0, math.max);
     }
 
-    expect(angleOf('paw_idle_right'), 0);
-    await tester.tap(find.widgetWithText(TextFormField, 'Email'));
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda');
-    final angles = <double>[];
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 120));
-      angles.add(angleOf('paw_idle_right'));
+    Future<List<double>> watch(String name, {int frames = 8}) async {
+      final angles = <double>[];
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 90));
+        angles.add(angleOf(name));
+      }
+      return angles;
     }
-    // swinging, but never more than 8 degrees, and only the right paw
+
+    expect(angleOf('paw_idle_right'), 0);
+    // focusing the email is enough, before anything is typed
+    await tester.tap(find.widgetWithText(TextFormField, 'Email'));
+    await tester.pump();
+    var angles = await watch('paw_idle_right');
     expect(angles.reduce(math.max), greaterThan(0.03));
     expect(angles.every((a) => a <= 8 * math.pi / 180 + 1e-6), isTrue);
     expect(angleOf('paw_idle_left'), 0);
 
-    // 1.2 s after the last keystroke it settles back onto the card
-    await tester.pump(const Duration(milliseconds: 1300));
-    await tester.pumpAndSettle();
-    expect(angleOf('paw_idle_right'), 0);
+    // typing, then a long pause: it keeps going for as long as the field has focus
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda');
+    await tester.pump(const Duration(seconds: 3));
+    angles = await watch('paw_idle_right');
+    expect(angles.toSet().length, greaterThan(2));
 
-    // typing again starts it again; leaving the field stops it at once
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(angleOf('paw_idle_right'), greaterThan(0));
+    // leaving the field: it settles back onto the card and stays there
     await tester.tap(find.widgetWithText(TextFormField, 'Password'));
     await tester.pumpAndSettle();
-    // in the password field the right paw is drawn as the peeking one; it is still
+    expect(angleOf('paw_peek_right'), 0);
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pumpAndSettle();
     expect(angleOf('paw_peek_right'), 0);
   });
 

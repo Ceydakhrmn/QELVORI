@@ -6,15 +6,7 @@ import 'package:flutter/material.dart';
 /// What the fox is doing, driven by the sign-in form.
 @immutable
 class FoxPose {
-  const FoxPose({
-    this.lookX = 0,
-    this.lookY = 0,
-    this.cover = 0,
-    this.peek = 0,
-    this.mood = 0,
-    this.typing = false,
-    this.keystrokes = 0,
-  });
+  const FoxPose({this.lookX = 0, this.lookY = 0, this.cover = 0, this.peek = 0, this.mood = 0, this.typing = false});
 
   /// Where the eyes look, from -1 (left/up) to 1 (right/down).
   final double lookX;
@@ -29,30 +21,19 @@ class FoxPose {
   /// -1 sad, 0 calm, 1 happy.
   final double mood;
 
-  /// Whether a text field the fox reads along (email, name) has focus.
+  /// Whether a text field the fox reads along (email, name) has focus; the right paw taps along
+  /// for as long as it does.
   final bool typing;
-
-  /// Goes up by one with every edit in that field; each change sets the right paw tapping along.
-  final int keystrokes;
 
   static const idle = FoxPose();
 
-  FoxPose copyWith({
-    double? lookX,
-    double? lookY,
-    double? cover,
-    double? peek,
-    double? mood,
-    bool? typing,
-    int? keystrokes,
-  }) => FoxPose(
+  FoxPose copyWith({double? lookX, double? lookY, double? cover, double? peek, double? mood, bool? typing}) => FoxPose(
     lookX: lookX ?? this.lookX,
     lookY: lookY ?? this.lookY,
     cover: cover ?? this.cover,
     peek: peek ?? this.peek,
     mood: mood ?? this.mood,
     typing: typing ?? this.typing,
-    keystrokes: keystrokes ?? this.keystrokes,
   );
 
   @override
@@ -63,11 +44,10 @@ class FoxPose {
       other.cover == cover &&
       other.peek == peek &&
       other.mood == mood &&
-      other.typing == typing &&
-      other.keystrokes == keystrokes;
+      other.typing == typing;
 
   @override
-  int get hashCode => Object.hash(lookX, lookY, cover, peek, mood, typing, keystrokes);
+  int get hashCode => Object.hash(lookX, lookY, cover, peek, mood, typing);
 }
 
 /// Where the layers sit, as fractions of `fox_head.png` (593 × 545). Measured by `tool/split_fox.py`.
@@ -117,8 +97,12 @@ abstract final class FoxLayout {
   /// of the head's height, below the eyes), so the paws reach out from under the chin.
   static const chinTop = 0.76;
 
-  /// The colour of the fur around the eyes, for the eyelids.
-  static const fur = Color(0xFFDC6620);
+  /// How far the eyelid reaches past the eye, as a fraction of the eye's width, to cover its outline.
+  static const lidOverhang = 0.14;
+
+  /// Plain fur between the eyes (a fraction of the head's width); the eyelids are cut from there, so
+  /// they have the same texture as the fur around them.
+  static const lidFurX = 0.47;
   static const lash = Color(0xFF4A2A14);
 }
 
@@ -159,13 +143,10 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   ]).animate(_breath);
   Timer? _blinkTimer;
   Timer? _breathTimer;
-  // the right paw taps along while the email is typed: one swing every 350 ms, faded in and out
+  // the right paw taps along while the email field has focus: one swing every 350 ms, back and forth,
+  // faded in when the field is focused and out when it is left
   late final _tap = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
   late final _tapAmount = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
-  Timer? _tapStop;
-
-  /// How long the paw keeps tapping after the last keystroke.
-  static const _tapLinger = Duration(milliseconds: 1200);
   final _random = math.Random();
 
   static const _pose = Duration(milliseconds: 280);
@@ -230,17 +211,16 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(FoxMascot old) {
     super.didUpdateWidget(old);
-    final pose = widget.pose;
-    final typed = pose.keystrokes != old.pose.keystrokes;
-    if (pose.typing && pose.cover < 0.5 && typed) {
-      _startTapping();
-    } else if (!pose.typing || pose.cover >= 0.5) {
-      _stopTapping();
+    final tapping = _shouldTap(widget.pose);
+    if (tapping != _shouldTap(old.pose)) {
+      tapping ? _startTapping() : _stopTapping();
     }
     if (old.shakeKey != widget.shakeKey) {
       _shake.forward(from: 0);
     }
   }
+
+  static bool _shouldTap(FoxPose pose) => pose.typing && pose.cover < 0.5;
 
   void _startTapping() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
@@ -250,14 +230,10 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       _tap.repeat(reverse: true);
     }
     _tapAmount.forward();
-    _tapStop?.cancel();
-    _tapStop = Timer(_tapLinger, _stopTapping);
   }
 
   /// Settles the paw back onto the card, then stops the swing.
   void _stopTapping() {
-    _tapStop?.cancel();
-    _tapStop = null;
     if (_tapAmount.value == 0) {
       // stopped before the swing even faded in
       _tapAmount.stop();
@@ -282,7 +258,6 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     _blink.dispose();
     _shake.dispose();
     _breath.dispose();
-    _tapStop?.cancel();
     _tap.dispose();
     _tapAmount.dispose();
     super.dispose();
@@ -397,7 +372,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
         children: [
           Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
           for (final eye in [FoxLayout.leftEye, FoxLayout.rightEye])
-            _eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
+            ..._eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
         ],
       ),
     );
@@ -425,48 +400,77 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 
   /// One eye: the pupil follows the text inside the eye's oval, and the lid comes down to blink.
-  Widget _eye(double w, double h, Rect eye, {required double lid}) {
+  List<Widget> _eye(double w, double h, Rect eye, {required double lid}) {
     final pose = widget.pose;
     final box = Rect.fromLTWH(eye.left * w, eye.top * h, eye.width * w, eye.height * h);
     final pupilW = FoxLayout.pupil.width * w;
     final pupilH = FoxLayout.pupil.height * h;
     final dx = pose.lookX.clamp(-1.0, 1.0) * box.width * 0.2;
     final dy = pose.lookY.clamp(-1.0, 1.0) * box.height * 0.14;
-    return Positioned.fromRect(
-      rect: box,
-      child: ClipOval(
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedPositioned(
-              duration: _look,
-              curve: Curves.easeOut,
-              left: (box.width - pupilW) / 2 + dx,
-              top: (box.height - pupilH) / 2 + dy,
-              width: pupilW,
-              height: pupilH,
-              child: Image.asset('$_assets/fox_pupil.png', fit: BoxFit.fill),
-            ),
-            AnimatedBuilder(
-              animation: _blink,
-              builder: (context, _) {
-                final closed = math.max(_blink.value, lid);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(
-                    height: box.height * closed,
-                    decoration: const BoxDecoration(
-                      color: FoxLayout.fur,
-                      border: Border(bottom: BorderSide(color: FoxLayout.lash, width: 2)),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ],
+    // the lid reaches a little past the eye, so it also covers the drawn outline around it
+    final lidBox = box.inflate(box.width * FoxLayout.lidOverhang);
+    return [
+      Positioned.fromRect(
+        rect: box,
+        child: ClipOval(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedPositioned(
+                duration: _look,
+                curve: Curves.easeOut,
+                left: (box.width - pupilW) / 2 + dx,
+                top: (box.height - pupilH) / 2 + dy,
+                width: pupilW,
+                height: pupilH,
+                child: Image.asset('$_assets/fox_pupil.png', fit: BoxFit.fill),
+              ),
+            ],
+          ),
         ),
       ),
-    );
+      Positioned.fromRect(
+        rect: lidBox,
+        child: ClipOval(
+          child: AnimatedBuilder(
+            animation: _blink,
+            builder: (context, _) {
+              final closed = math.max(_blink.value, lid);
+              if (closed <= 0) {
+                return const SizedBox.shrink();
+              }
+              // the lid is made of the plain fur between the eyes, so it has the same texture
+              final aside = FoxLayout.lidFurX * w - lidBox.center.dx;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipPath(
+                    clipper: _LidClipper(closed),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: -lidBox.left - aside,
+                          top: -lidBox.top,
+                          width: w,
+                          height: h,
+                          child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // the lashes follow the eye itself, not the larger lid
+                  Positioned.fromRect(
+                    rect: box.shift(-lidBox.topLeft),
+                    child: CustomPaint(painter: _LashPainter(closed)),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    ];
   }
 
   /// An arm rising from behind the card until its paw covers an eye.
@@ -557,7 +561,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 
   /// Swings the paw from its wrist (its top, under the chin) between -8° and +8°, with a small hop at
-  /// each end of the swing. Still unless the email is being typed.
+  /// each end of the swing. Still unless the email field has focus.
   Widget _tapping(Widget paw) => AnimatedBuilder(
     animation: Listenable.merge([_tap, _tapAmount]),
     child: paw,
@@ -592,4 +596,78 @@ class _Band extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_Band old) => old.top != top || old.bottom != bottom;
+}
+
+/// The curve along the bottom of an eye of [size], scaled from the top: at [depth] 0 it is the top
+/// edge, at 1 the bottom rim.
+List<Offset> _eyeCurve(Size size, double depth) => [
+  for (var i = 0; i <= 24; i++)
+    () {
+      final u = i / 24 * 2 - 1;
+      final bottom = size.height / 2 + size.height / 2 * math.sqrt(math.max(0, 1 - u * u));
+      return Offset((u + 1) / 2 * size.width, bottom * depth);
+    }(),
+];
+
+/// The upper eyelid coming down: everything above a curve that follows the bottom of the eye, so at
+/// [closed] = 1 the whole eye is covered.
+class _LidClipper extends CustomClipper<Path> {
+  const _LidClipper(this.closed);
+
+  /// 0 open, 1 shut.
+  final double closed;
+
+  @override
+  Path getClip(Size size) {
+    // a little past the bottom when shut, so nothing of the eye shows
+    final rim = _eyeCurve(size, closed * 1.06);
+    final lid = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0);
+    for (final p in rim.reversed) {
+      lid.lineTo(p.dx, p.dy);
+    }
+    return lid..close();
+  }
+
+  @override
+  bool shouldReclip(_LidClipper old) => old.closed != closed;
+}
+
+/// The lashes along the lid's edge, with a soft shade where the lid folds over the eye. They stop a
+/// little above the bottom, so a shut eye reads as a curved line.
+class _LashPainter extends CustomPainter {
+  const _LashPainter(this.closed);
+
+  final double closed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lashes = _eyeCurve(size, math.min(closed * 1.06, 0.8));
+    final line = Path()..moveTo(lashes.first.dx, lashes.first.dy);
+    for (final p in lashes.skip(1)) {
+      line.lineTo(p.dx, p.dy);
+    }
+    final width = math.max(1.2, size.width * 0.06);
+    canvas.drawPath(
+      line.shift(Offset(0, -width)),
+      Paint()
+        ..color = FoxLayout.lash.withValues(alpha: 0.25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width * 2
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, width),
+    );
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = FoxLayout.lash
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LashPainter old) => old.closed != closed;
 }
