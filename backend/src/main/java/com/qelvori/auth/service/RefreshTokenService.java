@@ -65,6 +65,12 @@ public class RefreshTokenService {
         return token.getUserId();
     }
 
+    /** Ends every session of the user. */
+    @Transactional
+    public void revokeAll(UUID userId) {
+        refreshTokenRepository.revokeAllForUser(userId, clock.instant());
+    }
+
     /** Idempotent: unknown or already revoked tokens are ignored. */
     @Transactional
     public void revoke(String rawToken) {

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../onboarding/onboarding_controller.dart';
 import '../data/auth_repository.dart';
 import '../data/remember_me.dart';
 import '../domain/app_user.dart';
@@ -20,12 +21,15 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<void> login(String email, String password, {bool remember = true}) async {
     final user = await ref.read(authRepositoryProvider).login(email, password);
     await RememberMe.write(remember);
+    // someone who has signed in does not need the introduction after signing out
+    await ref.read(onboardingProvider.notifier).complete();
     state = AsyncData(user);
   }
 
   Future<void> register(String name, String email, String password) async {
     final user = await ref.read(authRepositoryProvider).register(name, email, password);
     await RememberMe.write(true);
+    await ref.read(onboardingProvider.notifier).complete();
     state = AsyncData(user);
   }
 

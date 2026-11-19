@@ -26,6 +26,7 @@ Note testNote({
   String? folderId,
   List<NoteTag> tags = const [],
   DateTime? updatedAt,
+  DateTime? createdAt,
   DateTime? deletedAt,
 }) {
   final time = updatedAt ?? DateTime.now();
@@ -37,7 +38,7 @@ Note testNote({
     tags: tags,
     favorite: favorite,
     archived: archived,
-    createdAt: time,
+    createdAt: createdAt ?? time,
     updatedAt: time,
     deletedAt: deletedAt,
   );
@@ -64,6 +65,22 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<AppUser> register(String name, String email, String password) async => signedIn = testUser;
+
+  /// The password [changePassword] accepts as the current one.
+  String password = 'supersecret1';
+  String? changedTo;
+
+  @override
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    if (currentPassword != password) {
+      throw const ApiException(
+        'Current password is incorrect.',
+        statusCode: 400,
+        fieldErrors: {'currentPassword': 'Current password is incorrect.'},
+      );
+    }
+    password = changedTo = newPassword;
+  }
 
   @override
   Future<void> logout() async => signedIn = null;
@@ -130,6 +147,21 @@ class FakeNotesRepository implements NotesRepository {
     calls.add('listTrash');
     await _maybeFail();
     return List.of(trash);
+  }
+
+  @override
+  Future<int> count(NotesView view) async {
+    calls.add('count:${view.kind.name}');
+    await _maybeFail();
+    return notes.where(view.includes).length;
+  }
+
+  @override
+  Future<List<DateTime>> createdSince(DateTime since, {NotesView view = NotesView.all}) async {
+    calls.add('createdSince:${view.kind.name}');
+    await _maybeFail();
+    return notes.where(view.includes).map((n) => n.createdAt).where((d) => !d.isBefore(since)).toList()
+      ..sort((a, b) => b.compareTo(a));
   }
 
   @override

@@ -35,6 +35,19 @@ class AuthRepository {
     }
   }
 
+  /// Changes the password. The server signs out every other device and returns new tokens for this one.
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/api/v1/auth/password',
+        data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+      );
+      await _saveTokens(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
   /// Drops the stored session on this device only, e.g. when "Remember me" was off.
   Future<void> forgetSession() => _tokens.clear();
 
@@ -54,14 +67,16 @@ class AuthRepository {
     try {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body);
       final data = response.data!;
-      await _tokens.save(
-        AuthTokens(accessToken: data['accessToken'] as String, refreshToken: data['refreshToken'] as String),
-      );
+      await _saveTokens(data);
       return AppUser.fromJson(data['user'] as Map<String, dynamic>);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
   }
+
+  Future<void> _saveTokens(Map<String, dynamic> data) => _tokens.save(
+    AuthTokens(accessToken: data['accessToken'] as String, refreshToken: data['refreshToken'] as String),
+  );
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
