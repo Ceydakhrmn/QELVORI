@@ -122,6 +122,16 @@ void main() {
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
     expect(pose().peek, 1);
+
+    // the open eye follows the shown password as it grows
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'abc');
+    await tester.pump();
+    final short = pose().lookX;
+    expect(pose().lookY, greaterThan(0));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'a-much-longer-password');
+    await tester.pump();
+    expect(pose().lookX, greaterThan(short));
+    expect(pose().peek, 1);
     await tester.pumpAndSettle();
   });
 

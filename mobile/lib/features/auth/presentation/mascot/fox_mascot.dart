@@ -442,7 +442,8 @@ class FoxPainter extends CustomPainter {
       canvas.drawPath(almond, _fill(black));
       canvas.save();
       canvas.clipPath(almond);
-      final iris = center + Offset(pose.lookX * 4, pose.lookY * 2.5);
+      // the almond clips the iris, so at the ends it slides into the corner of the eye
+      final iris = center + Offset(pose.lookX * 6, pose.lookY * 3.5);
       canvas.drawCircle(
         iris,
         7.8,
