@@ -212,21 +212,25 @@ Dokununca Search ekranı açılır. Sonuçlarda eşleşen kelimeler `primaryLigh
 
 **İstatistik kartı:** köşe 16, `surface`, 36 dp `primaryLight` ikon kutusu, değer `headlineSmall` 800, etiket `bodySmall`.
 
-### 4.5 Yüzen alt menü
+### 4.5 Alt menü — `QelvoriBottomBar`
+
+Kubbe gibi hafifçe yukarı kavisli üst kenarı olan beyaz bir çubuk, dört sekme ve ortada yukarı taşan yuvarlak bir düğme.
+Tekrar kullanılabilir widget: `shared/widgets/qelvori_bottom_bar.dart` (`items`, `currentIndex`, `onTap`, `centerIcon`, `onCenterTap`, `centerTooltip`).
 
 ```
 Scaffold(extendBody: true)
-└─ bottomNavigationBar: SafeArea(minimum: 16, 0, 16, 12)
-   └─ Container(height 68, radius 32, zemin surface, gölge floating / koyuda kenarlık)
-      └─ Row
-         ├─ Home       home_outlined / home_rounded
-         ├─ Knowledge  folder_open_outlined / folder_rounded
-         ├─ + düğmesi  daire 52, primary, add_rounded 28, gölge raised, tooltip "New note"
-         ├─ Favorites  star_outline_rounded / star_rounded
-         └─ Profile    person_outline_rounded / person_rounded
+└─ bottomNavigationBar: QelvoriBottomBar (yükseklik 18 kubbe + 76 + cihazın alt boşluğu)
+   └─ Stack(clip: none)
+      ├─ _DomePainter: surface zemin; üst kenar quadratic eğri (uçlar 18, orta 0);
+      │  açık temada yumuşak gölge (elevation 10, #18181B %15), koyu temada border çizgisi
+      ├─ Row: Home · Knowledge · [orta boşluk 82] · Favorites · Profile
+      │  her sekme: ikon 26 + 4 + yazı 12 sp; seçili: dolu ikon `primary`, yazı `primaryText` 600;
+      │  seçili değil: ince ikon ve yazı `textSecondary`; ikon değişimi 150 ms
+      └─ Orta düğme (18 dp yukarı taşar): 74 dp `surface` halka (1 dp border, açık temada gölge 0 6 16)
+         içinde 60 dp `inverseSurface` (antrasit) daire, ortada 30 dp turuncu `add_rounded`, tooltip "New note"
 ```
 
-Seçili sekme: dolu ikon ve `primaryText` renkli 600 yazı; diğerleri `textSecondary`. Büyük sistem yazısında içerik küçülür, taşmaz.
+İçerik çubuğun arkasından kayar; sekme listelerinin sonunda 120 dp boşluk bırakılır (`navClearance`). Seçili sekmeye tekrar dokunmak o sekmenin başına döner.
 
 ### 4.6 Üst bar
 
