@@ -76,6 +76,10 @@ abstract final class FoxLayout {
   static const idleLeftX = 0.27;
   static const idleRightX = 0.68;
 
+  /// Each idle paw moves this many logical pixels further out from there, to the outer bottom edge
+  /// of the cheek fur.
+  static const idlePawSpread = 11.0;
+
   /// The chin band drawn again in front of the idle paws, from here down to the card's edge (a fraction
   /// of the head's height, below the eyes), so the paws reach out from under the chin.
   static const chinTop = 0.76;
@@ -413,7 +417,9 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     final k = w / FoxLayout.headPixels;
     final pawW = FoxLayout.idlePaw.width * k;
     final pawH = FoxLayout.idlePaw.height * k;
-    final x = (right ? FoxLayout.idleRightX : FoxLayout.idleLeftX) * w;
+    final x = right
+        ? FoxLayout.idleRightX * w + FoxLayout.idlePawSpread
+        : FoxLayout.idleLeftX * w - FoxLayout.idlePawSpread;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final image = Image.asset(
       '$_assets/${right ? (peeking ? 'paw_peek_right' : 'paw_idle_right') : 'paw_idle_left'}.png',
