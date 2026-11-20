@@ -8,6 +8,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/password_field.dart';
 import 'auth_controller.dart';
 import 'auth_form.dart';
+import '../../guest/presentation/guest_button.dart';
+import '../../guest/presentation/guest_notes_moved.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -59,7 +61,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       _fox.mood = 1;
-      await ref.read(authControllerProvider.notifier).login(_email.text.trim(), _password.text, remember: _remember);
+      final messenger = ScaffoldMessenger.of(context);
+      final moved = await ref
+          .read(authControllerProvider.notifier)
+          .login(_email.text.trim(), _password.text, remember: _remember);
+      showGuestNotesMoved(messenger, moved);
     } catch (e) {
       if (!mounted) {
         return;
@@ -143,6 +149,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: _busy ? null : () => context.go('/register'),
                 child: const Text('No account yet? Create one'),
               ),
+              const SizedBox(height: 4),
+              GuestButton(onError: (message) => setState(() => _error = message)),
             ],
           ),
         ),

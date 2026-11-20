@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../ai/data/ai_repository.dart';
 import '../../ai/domain/assistant_answer.dart';
+import '../../guest/data/guest_providers.dart';
+import '../../guest/domain/guest_limits.dart';
+import '../../guest/presentation/upgrade_prompt.dart';
 
 /// One exchange in the conversation: a question and, once it arrives, the answer or an error.
 class AssistantTurn {
@@ -31,9 +34,17 @@ class AssistantState {
 /// The conversation with the assistant. It lives only while the screen is open; nothing is stored.
 class AssistantController extends Notifier<AssistantState> {
   @override
-  AssistantState build() => const AssistantState();
+  // a guest has no notes on the server to ask about, so starts with a general question
+  AssistantState build() =>
+      ref.read(isGuestProvider) ? const AssistantState(scope: AssistantScope.general) : const AssistantState();
 
-  void setScope(AssistantScope scope) => state = state.copyWith(scope: scope);
+  void setScope(AssistantScope scope) {
+    if (scope == AssistantScope.myKnowledge && ref.read(isGuestProvider)) {
+      ref.read(upgradePromptProvider.notifier).show(GuestFeature.myKnowledge);
+      return;
+    }
+    state = state.copyWith(scope: scope);
+  }
 
   Future<void> ask(String question) async {
     final text = question.trim();

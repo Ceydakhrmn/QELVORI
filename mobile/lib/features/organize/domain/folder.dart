@@ -9,6 +9,8 @@ class Folder {
 
   factory Folder.fromJson(Map<String, dynamic> json) =>
       Folder(id: json['id'] as String, name: json['name'] as String, color: json['color'] as String?);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'color': color};
 }
 
 /// The longest names the server accepts.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../domain/folder.dart';
+import '../../guest/data/guest_providers.dart';
 
 class FoldersRepository {
   FoldersRepository(this._dio);
@@ -40,4 +41,13 @@ class FoldersRepository {
   }
 }
 
-final foldersRepositoryProvider = Provider<FoldersRepository>((ref) => FoldersRepository(ref.watch(dioProvider)));
+final accountFoldersRepositoryProvider = Provider<FoldersRepository>(
+  (ref) => FoldersRepository(ref.watch(dioProvider)),
+);
+
+/// The account's folders, or a guest's on the device.
+final foldersRepositoryProvider = Provider<FoldersRepository>(
+  (ref) => ref.watch(isGuestProvider)
+      ? ref.watch(localFoldersRepositoryProvider)
+      : ref.watch(accountFoldersRepositoryProvider),
+);

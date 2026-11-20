@@ -6,6 +6,8 @@ import '../../notes/domain/note.dart';
 import '../domain/folder.dart';
 import 'dialogs.dart';
 import 'organize_controllers.dart';
+import '../../guest/domain/guest_limits.dart';
+import '../../guest/presentation/guest_quota.dart';
 
 typedef OrganizeChanged = void Function({required String? folderId, required List<NoteTag> tags});
 
@@ -59,10 +61,17 @@ class _OrganizeSheetState extends ConsumerState<_OrganizeSheet> {
   }
 
   void _showError(Object error) {
+    // a guest limit already opened the upgrade prompt
+    if (error is GuestLimitException) {
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiException.from(error).message)));
   }
 
   Future<void> _newFolder() async {
+    if (await guestAtLimit(ref, GuestFeature.folders) || !mounted) {
+      return;
+    }
     final name = await askName(context, title: 'New folder', action: 'Create', maxLength: folderNameMaxLength);
     if (name == null || !mounted) {
       return;

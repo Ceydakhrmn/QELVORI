@@ -7,6 +7,7 @@ import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
 import '../domain/ai_usage.dart';
 import '../domain/assistant_answer.dart';
+import '../../guest/data/guest_providers.dart';
 
 class AiRepository {
   AiRepository(this._dio);
@@ -62,7 +63,10 @@ class AiRepository {
   }
 }
 
-final aiRepositoryProvider = Provider<AiRepository>((ref) => AiRepository(ref.watch(dioProvider)));
+/// AI with the account's limits, or a guest's small daily quota.
+final aiRepositoryProvider = Provider<AiRepository>(
+  (ref) => ref.watch(isGuestProvider) ? ref.watch(guestAiRepositoryProvider) : AiRepository(ref.watch(dioProvider)),
+);
 
 /// Today's AI usage; reloaded after every AI request.
 final aiUsageProvider = FutureProvider.autoDispose<AiUsage>((ref) => ref.watch(aiRepositoryProvider).usage());

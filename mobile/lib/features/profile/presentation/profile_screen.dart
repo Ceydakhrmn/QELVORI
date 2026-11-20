@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/presentation/auth_controller.dart';
+import '../../guest/presentation/guest_profile_card.dart';
 import '../../settings/theme_mode_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -15,6 +16,7 @@ class ProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final user = ref.watch(authControllerProvider).value;
     final name = user?.name ?? '';
+    final guest = user?.isGuest ?? false;
     return Scaffold(
       appBar: AppBar(
         title: Text('Profile', style: theme.textTheme.headlineSmall),
@@ -57,7 +59,7 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        user?.email ?? '',
+                        guest ? 'Trying QELVORI without an account' : user?.email ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -70,6 +72,7 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (guest) ...[const SizedBox(height: 16), const GuestProfileCard()],
           const SizedBox(height: 28),
           Card(
             child: Column(
@@ -149,19 +152,23 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.lock_outline),
-              title: const Text('Change password'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/change-password'),
+          if (guest)
+            const CloudBackupTile()
+          else
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.lock_outline),
+                title: const Text('Change password'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/change-password'),
+              ),
             ),
-          ),
           const SizedBox(height: 28),
           OutlinedButton.icon(
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),
             icon: const Icon(Icons.logout),
-            label: const Text('Sign out'),
+            // a guest's notes stay on the device after leaving
+            label: Text(guest ? 'Leave guest mode' : 'Sign out'),
           ),
         ],
       ),

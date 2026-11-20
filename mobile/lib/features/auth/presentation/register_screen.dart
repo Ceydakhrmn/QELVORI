@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/password_field.dart';
 import 'auth_controller.dart';
 import 'auth_form.dart';
+import '../../guest/presentation/guest_notes_moved.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -65,7 +66,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     try {
       _fox.mood = 1;
-      await ref.read(authControllerProvider.notifier).register(_name.text.trim(), _email.text.trim(), _password.text);
+      final messenger = ScaffoldMessenger.of(context);
+      final moved = await ref
+          .read(authControllerProvider.notifier)
+          .register(_name.text.trim(), _email.text.trim(), _password.text);
+      showGuestNotesMoved(messenger, moved);
     } catch (e) {
       if (!mounted) {
         return;

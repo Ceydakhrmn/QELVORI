@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../notes/domain/note.dart';
+import '../../guest/data/guest_providers.dart';
 
 class TagsRepository {
   TagsRepository(this._dio);
@@ -36,4 +37,10 @@ class TagsRepository {
   }
 }
 
-final tagsRepositoryProvider = Provider<TagsRepository>((ref) => TagsRepository(ref.watch(dioProvider)));
+final accountTagsRepositoryProvider = Provider<TagsRepository>((ref) => TagsRepository(ref.watch(dioProvider)));
+
+/// The account's tags, or a guest's on the device.
+final tagsRepositoryProvider = Provider<TagsRepository>(
+  (ref) =>
+      ref.watch(isGuestProvider) ? ref.watch(localTagsRepositoryProvider) : ref.watch(accountTagsRepositoryProvider),
+);
