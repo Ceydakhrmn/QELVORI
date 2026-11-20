@@ -9,6 +9,7 @@ import com.qelvori.ai.provider.AiClient;
 import com.qelvori.ai.provider.AiCompletion;
 import com.qelvori.ai.provider.AiPrompt;
 import com.qelvori.ai.usage.AiUsageService;
+import com.qelvori.guest.service.GuestService;
 import com.qelvori.note.entity.Note;
 import com.qelvori.note.repository.NoteRepository;
 import com.qelvori.search.repository.SearchRepository;
@@ -78,14 +79,16 @@ public class KnowledgeAssistant {
     private final AiClient aiClient;
     private final AiUsageService usageService;
     private final AiProperties properties;
+    private final GuestService guestService;
 
     public KnowledgeAssistant(SearchRepository searchRepository, NoteRepository noteRepository, AiClient aiClient,
-            AiUsageService usageService, AiProperties properties) {
+            AiUsageService usageService, AiProperties properties, GuestService guestService) {
         this.searchRepository = searchRepository;
         this.noteRepository = noteRepository;
         this.aiClient = aiClient;
         this.usageService = usageService;
         this.properties = properties;
+        this.guestService = guestService;
     }
 
     public AskResponse ask(UUID userId, AskRequest request) {
@@ -96,6 +99,18 @@ public class KnowledgeAssistant {
             case MY_KNOWLEDGE -> answerFromNotes(userId, question);
             default -> throw new InvalidAiRequestException("scope must be MY_KNOWLEDGE or GENERAL.");
         };
+    }
+
+    /** A guest has no notes on the server, so a guest can only ask in general (GENERAL). */
+    public AskResponse askForGuest(UUID guestId, AskRequest request) {
+        if (request.scopeOrDefault() != AiScope.GENERAL) {
+            throw new InvalidAiRequestException("Create a free account to ask about your notes.");
+        }
+        AiPrompt prompt = new AiPrompt(SYSTEM_GENERAL, "Question: " + request.question().strip(),
+                properties.maxOutputTokens());
+        AiCompletion completion = guestService.withAiRequest(guestId, () -> aiClient.complete(prompt));
+        return new AskResponse(completion.content(), AiScope.GENERAL, List.of(), completion.provider(),
+                completion.model());
     }
 
     private AskResponse answerGenerally(UUID userId, String question) {

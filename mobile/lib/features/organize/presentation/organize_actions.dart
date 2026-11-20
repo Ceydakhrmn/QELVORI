@@ -7,6 +7,8 @@ import '../../notes/presentation/notes_list_controller.dart';
 import '../domain/folder.dart';
 import 'dialogs.dart';
 import 'organize_controllers.dart';
+import '../../guest/domain/guest_limits.dart';
+import '../../guest/presentation/guest_quota.dart';
 
 /// Creating, renaming and deleting folders and tags, with the dialogs and error messages around it.
 class OrganizeActions {
@@ -19,7 +21,8 @@ class OrganizeActions {
     try {
       return await action();
     } catch (e) {
-      if (context.mounted) {
+      // a guest limit already opened the upgrade prompt
+      if (context.mounted && e is! GuestLimitException) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiException.from(e).message)));
       }
       return null;
@@ -29,6 +32,9 @@ class OrganizeActions {
   void _notesChanged() => ref.read(notesChangedProvider.notifier).changed();
 
   Future<Folder?> createFolder() async {
+    if (await guestAtLimit(ref, GuestFeature.folders) || !context.mounted) {
+      return null;
+    }
     final name = await askName(context, title: 'New folder', action: 'Create', maxLength: folderNameMaxLength);
     if (name == null || !context.mounted) {
       return null;

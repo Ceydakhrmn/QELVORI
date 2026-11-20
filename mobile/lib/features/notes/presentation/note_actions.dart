@@ -7,6 +7,7 @@ import '../domain/note.dart';
 import '../domain/notes_view.dart';
 import 'note_navigation.dart';
 import 'notes_list_controller.dart';
+import '../../guest/domain/guest_limits.dart';
 
 /// Builds note cards for the list showing [view], with favorite, archive and trash actions
 /// that update that list right away and offer an undo.
@@ -43,6 +44,10 @@ class NoteActions {
   );
 
   void _showError(Object error) {
+    // a guest limit already opened the upgrade prompt
+    if (error is GuestLimitException) {
+      return;
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiException.from(error).message)));
     }

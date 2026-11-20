@@ -453,6 +453,7 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - POST /api/v1/auth/verify-reset-code
 - POST /api/v1/auth/reset-password (yeni şifre; bütün cihazlardan çıkış yapar, bu cihaza yeni oturum verir)
 - POST /api/v1/auth/verify-email
+- POST /api/v1/auth/guest (7 günlük anonim misafir; yalnızca AI uçlarında geçen `guestToken`, günde 3 AI isteği; aynı ağdan günde en fazla 3 yeni misafir, aşılınca 429 `GUEST_CREATION_LIMIT_EXCEEDED`; misafirin AI limiti dolunca 429 `GUEST_AI_LIMIT_EXCEEDED`, süre bitince 403 `GUEST_EXPIRED`)
 
 ## 13.2. Kullanıcı
 

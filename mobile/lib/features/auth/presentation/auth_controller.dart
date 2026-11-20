@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../guest/data/guest_api.dart';
+import '../../guest/data/guest_import.dart';
+import '../../guest/data/guest_store.dart';
+import '../../guest/domain/guest_limits.dart';
 import '../../onboarding/onboarding_controller.dart';
 import '../data/auth_repository.dart';
 import '../data/remember_me.dart';
 import '../domain/app_user.dart';
 
-/// The signed-in user; `null` means signed out.
+/// The signed-in user or guest; `null` means signed out.
 class AuthController extends AsyncNotifier<AppUser?> {
   @override
   Future<AppUser?> build() async {
@@ -15,22 +19,56 @@ class AuthController extends AsyncNotifier<AppUser?> {
       await repository.forgetSession();
       return null;
     }
+    // a guest is never let in automatically: being a guest is not remembered between starts
     return repository.currentUser();
   }
 
-  Future<void> login(String email, String password, {bool remember = true}) async {
+  /// Signs in and moves anything made as a guest on this device into the account. Returns how many
+  /// guest notes were moved.
+  Future<int> login(String email, String password, {bool remember = true}) async {
     final user = await ref.read(authRepositoryProvider).login(email, password);
     await RememberMe.write(remember);
     // someone who has signed in does not need the introduction after signing out
     await ref.read(onboardingProvider.notifier).complete();
+    final moved = await _importGuestNotes();
     state = AsyncData(user);
+    return moved;
   }
 
-  Future<void> register(String name, String email, String password) async {
+  /// Creates the account and moves the guest's notes into it. Returns how many were moved.
+  Future<int> register(String name, String email, String password) async {
     final user = await ref.read(authRepositoryProvider).register(name, email, password);
     await RememberMe.write(true);
     await ref.read(onboardingProvider.notifier).complete();
+    final moved = await _importGuestNotes();
     state = AsyncData(user);
+    return moved;
+  }
+
+  /// Enters the app as a guest. The first time on this device it starts the 7-day trial on the server;
+  /// after that the same trial (and its start date) is used again.
+  Future<void> continueAsGuest() async {
+    final store = ref.read(guestStoreProvider);
+    final status = GuestStatus(startedAt: await store.startedAt(), now: DateTime.now());
+    if (status.expired) {
+      throw GuestLimitException(GuestFeature.expired);
+    }
+    if (await store.token() == null) {
+      final guest = await ref.read(guestApiProvider).start();
+      await store.saveStart(guest.createdAt, guest.token);
+    }
+    await ref.read(onboardingProvider.notifier).complete();
+    ref.invalidate(guestStatusProvider);
+    state = const AsyncData(AppUser.guest());
+  }
+
+  Future<int> _importGuestNotes() async {
+    try {
+      return await ref.read(guestImportProvider).run();
+    } catch (_) {
+      // the notes stay on the device and are moved at the next sign-in
+      return 0;
+    }
   }
 
   /// Resets a forgotten password with the emailed code and signs in.
@@ -38,11 +76,15 @@ class AuthController extends AsyncNotifier<AppUser?> {
     final user = await ref.read(authRepositoryProvider).resetPassword(email, code, newPassword);
     await RememberMe.write(true);
     await ref.read(onboardingProvider.notifier).complete();
+    await _importGuestNotes();
     state = AsyncData(user);
   }
 
   Future<void> logout() async {
-    await ref.read(authRepositoryProvider).logout();
+    // a guest has nothing to sign out of on the server; the notes stay on the device
+    if (state.value?.isGuest != true) {
+      await ref.read(authRepositoryProvider).logout();
+    }
     state = const AsyncData(null);
   }
 

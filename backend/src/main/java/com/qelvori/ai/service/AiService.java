@@ -12,6 +12,7 @@ import com.qelvori.ai.provider.AiClient;
 import com.qelvori.ai.provider.AiCompletion;
 import com.qelvori.ai.provider.AiPrompt;
 import com.qelvori.ai.usage.AiUsageService;
+import com.qelvori.guest.service.GuestService;
 import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.note.service.NoteService;
 import java.util.UUID;
@@ -29,14 +30,16 @@ public class AiService {
     private final AiUsageService usageService;
     private final NoteService noteService;
     private final AiProperties properties;
+    private final GuestService guestService;
 
     public AiService(AiClient aiClient, PromptBuilder promptBuilder, AiUsageService usageService,
-            NoteService noteService, AiProperties properties) {
+            NoteService noteService, AiProperties properties, GuestService guestService) {
         this.aiClient = aiClient;
         this.promptBuilder = promptBuilder;
         this.usageService = usageService;
         this.noteService = noteService;
         this.properties = properties;
+        this.guestService = guestService;
     }
 
     public AiResponse execute(UUID userId, AiRequest request) {
@@ -76,6 +79,38 @@ public class AiService {
         usageService.record(userId, request.scope(), request.operation(), completion);
         return new AiResponse(completion.content(), request.scope(), request.operation(), completion.provider(),
                 completion.model());
+    }
+
+    /**
+     * The same operations for a guest, who has no notes on the server: the app sends the text itself
+     * (SELECTED_TEXT) and the guest's small daily quota is used.
+     */
+    public AiResponse executeForGuest(UUID guestId, AiRequest request) {
+        if (request.scope() != AiScope.SELECTED_TEXT || request.noteId() != null) {
+            throw new InvalidAiRequestException("As a guest, send the text itself (SELECTED_TEXT).");
+        }
+        if (request.operation() == AiOperation.ASK && isBlank(request.question())) {
+            throw new InvalidAiRequestException("question is required for ASK.");
+        }
+        String text = request.selectedText();
+        if (isBlank(text)) {
+            throw new InvalidAiRequestException("selectedText is required for SELECTED_TEXT.");
+        }
+        if (text.length() > properties.maxInputChars()) {
+            throw new InvalidAiRequestException(
+                    "The text is too long for AI (at most " + properties.maxInputChars() + " characters).");
+        }
+        AiPrompt prompt = promptBuilder.build(request.operation(), text, null, request.question(),
+                request.instruction(), properties.maxOutputTokens());
+        AiCompletion completion = guestService.withAiRequest(guestId, () -> aiClient.complete(prompt));
+        return new AiResponse(completion.content(), request.scope(), request.operation(), completion.provider(),
+                completion.model());
+    }
+
+    public AiUsageResponse guestUsage(UUID guestId) {
+        int used = guestService.aiUsedToday(guestId);
+        int limit = GuestService.DAILY_AI_LIMIT;
+        return new AiUsageResponse(aiClient.isAvailable(), used, limit, Math.max(0, limit - used));
     }
 
     public AiUsageResponse usage(UUID userId) {

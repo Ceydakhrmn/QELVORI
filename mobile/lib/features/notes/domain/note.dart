@@ -6,6 +6,8 @@ class NoteTag {
 
   factory NoteTag.fromJson(Map<String, dynamic> json) =>
       NoteTag(id: json['id'] as String, name: json['name'] as String);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
 }
 
 class Note {
@@ -49,6 +51,20 @@ class Note {
     updatedAt: DateTime.parse(json['updatedAt'] as String),
     deletedAt: json['deletedAt'] == null ? null : DateTime.parse(json['deletedAt'] as String),
   );
+
+  /// The same shape the server sends, so notes kept on the device read back with [Note.fromJson].
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'content': content,
+    'folderId': folderId,
+    'tags': [for (final tag in tags) tag.toJson()],
+    'favorite': favorite,
+    'archived': archived,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+    'deletedAt': deletedAt?.toUtc().toIso8601String(),
+  };
 
   Note copyWith({bool? favorite, bool? archived}) => Note(
     id: id,

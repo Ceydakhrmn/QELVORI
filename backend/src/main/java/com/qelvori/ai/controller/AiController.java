@@ -7,10 +7,12 @@ import com.qelvori.ai.dto.AiRequest;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
 import com.qelvori.ai.service.AiService;
-import com.qelvori.security.CurrentUserId;
+import com.qelvori.security.JwtService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,8 +35,9 @@ public class AiController {
             description = "Returns the result only; the note is never changed. The client shows it as a preview "
                     + "and the user decides whether to insert, replace, copy or discard it.")
     @PostMapping("/execute")
-    public AiResponse execute(@CurrentUserId UUID userId, @Valid @RequestBody AiRequest request) {
-        return aiService.execute(userId, request);
+    public AiResponse execute(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody AiRequest request) {
+        UUID id = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal) ? aiService.executeForGuest(id, request) : aiService.execute(id, request);
     }
 
     @Operation(summary = "Ask the assistant",
@@ -42,13 +45,15 @@ public class AiController {
                     + "used as sources; GENERAL answers without the notes. When no note matches, the answer says "
                     + "so and no AI request is made or counted.")
     @PostMapping("/ask")
-    public AskResponse ask(@CurrentUserId UUID userId, @Valid @RequestBody AskRequest request) {
-        return assistant.ask(userId, request);
+    public AskResponse ask(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody AskRequest request) {
+        UUID id = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal) ? assistant.askForGuest(id, request) : assistant.ask(id, request);
     }
 
-    @Operation(summary = "Today's AI usage and limit for the current user")
+    @Operation(summary = "Today's AI usage and limit for the current user or guest")
     @GetMapping("/usage")
-    public AiUsageResponse usage(@CurrentUserId UUID userId) {
-        return aiService.usage(userId);
+    public AiUsageResponse usage(@AuthenticationPrincipal Jwt principal) {
+        UUID id = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal) ? aiService.guestUsage(id) : aiService.usage(id);
     }
 }

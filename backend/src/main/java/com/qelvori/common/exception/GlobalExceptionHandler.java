@@ -9,6 +9,8 @@ import com.qelvori.auth.exception.InvalidRefreshTokenException;
 import com.qelvori.auth.exception.InvalidResetCodeException;
 import com.qelvori.auth.exception.WrongPasswordException;
 import com.qelvori.folder.exception.FolderNotFoundException;
+import com.qelvori.guest.exception.GuestExpiredException;
+import com.qelvori.guest.exception.GuestLimitException;
 import com.qelvori.note.exception.NoteNotFoundException;
 import com.qelvori.tag.exception.TagNotFoundException;
 import com.qelvori.user.exception.UserNotFoundException;
@@ -78,6 +80,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidAiRequestException.class)
     public ProblemDetail handleInvalidAiRequest(InvalidAiRequestException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid AI request", ex.getMessage());
+    }
+
+    @ExceptionHandler(GuestLimitException.class)
+    public ProblemDetail handleGuestLimit(GuestLimitException ex) {
+        ProblemDetail body = problem(HttpStatus.TOO_MANY_REQUESTS, "Guest limit reached", ex.getMessage());
+        body.setProperty("code", ex.getCode());
+        return body;
+    }
+
+    @ExceptionHandler(GuestExpiredException.class)
+    public ProblemDetail handleGuestExpired(GuestExpiredException ex) {
+        ProblemDetail body = problem(HttpStatus.FORBIDDEN, "Guest period ended", ex.getMessage());
+        body.setProperty("code", GuestExpiredException.CODE);
+        return body;
     }
 
     @ExceptionHandler(AiLimitExceededException.class)

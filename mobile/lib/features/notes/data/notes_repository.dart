@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../guest/data/guest_providers.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
 
@@ -122,4 +123,11 @@ class NotesRepository {
   }
 }
 
-final notesRepositoryProvider = Provider<NotesRepository>((ref) => NotesRepository(ref.watch(dioProvider)));
+/// The signed-in account's notes on the server.
+final accountNotesRepositoryProvider = Provider<NotesRepository>((ref) => NotesRepository(ref.watch(dioProvider)));
+
+/// The notes the app works with: the account's, or a guest's on the device.
+final notesRepositoryProvider = Provider<NotesRepository>(
+  (ref) =>
+      ref.watch(isGuestProvider) ? ref.watch(localNotesRepositoryProvider) : ref.watch(accountNotesRepositoryProvider),
+);

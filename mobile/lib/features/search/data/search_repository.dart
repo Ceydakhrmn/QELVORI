@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../domain/search_hit.dart';
+import '../../guest/data/guest_providers.dart';
 
 class SearchRepository {
   SearchRepository(this._dio);
@@ -24,4 +25,8 @@ class SearchRepository {
   }
 }
 
-final searchRepositoryProvider = Provider<SearchRepository>((ref) => SearchRepository(ref.watch(dioProvider)));
+/// Full-text search on the server, or a simple search of a guest's notes on the device.
+final searchRepositoryProvider = Provider<SearchRepository>(
+  (ref) =>
+      ref.watch(isGuestProvider) ? ref.watch(localSearchRepositoryProvider) : SearchRepository(ref.watch(dioProvider)),
+);

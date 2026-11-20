@@ -39,8 +39,9 @@ public final class AuthTestSupport {
                 JsonPath.read(authResponseBody, "$.user.id"));
     }
 
-    /** Removes all users and, through foreign keys, everything they own. */
+    /** Removes all users and, through foreign keys, everything they own, and all guests. */
     public static void cleanDatabase(JdbcTemplate jdbc) {
         jdbc.execute("TRUNCATE TABLE users CASCADE");
+        jdbc.execute("TRUNCATE TABLE guest_sessions");
     }
 }

@@ -472,6 +472,26 @@ Scaffold
    └─ 28 · "Sign out" ikincil buton
 ```
 
+**Misafirken:** profil kartında "Guest · Trying QELVORI without an account". Altında `GuestProfileCard`: "Guest mode: 5 days left • 4/15 notes • 2/3 AI today" satırı, not ve günlük AI için ince ilerleme çubukları (dolunca `error` rengi), notların yalnızca cihazda olduğunu söyleyen kısa not ve "Create a free account" / "Sign in" butonları. "Change password" yerine kilitli "Cloud sync & backup" satırı (yükseltme penceresini açar); "Sign out" yerine "Leave guest mode" (notlar cihazda kalır).
+
+### Misafir modu (7 günlük deneme)
+
+| Kural | Değer |
+|---|---|
+| Süre | İlk misafir girişinden (`guest_started_at`, cihazda kalıcı) itibaren 7 gün |
+| Oturum | Hatırlanmaz: her açılışta giriş ekranı gelir, kullanıcı misafir butonuna yeniden basar |
+| Notlar | Yalnızca cihazda (`SharedPreferences` içinde JSON); çöp kutusu hariç en fazla 15 |
+| Klasörler | En fazla 3 (etiketler serbest) |
+| Arama | Cihazdaki notlarda; büyük/küçük harf ve Türkçe harf farkı gözetmez |
+| Yapay zekâ | Günde 3 istek: sunucu sayar (cihazdaki sayaç eşitlenir); not metni seçili metin olarak gönderilir; asistanda yalnızca "General AI" |
+| Hesap gerektirir | 15 not ve 3 klasör üstü, günde 3 AI üstü, "My Knowledge", bulut eşitleme ve yedekleme |
+
+**Giriş ekranı:** formun altında "or" ayracı ve `OutlinedButton` "Continue as guest (7 days free)"; daha önce misafir olunduysa "Continue as guest (5 days left)"; süre dolunca kilit ikonlu pasif "Guest period ended — sign in or sign up" ve altında kısa açıklama.
+
+**Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Tilki (120 dp), başlık "This feature is for registered users" (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
+
+**Hesaba geçiş:** misafir giriş yaptığında ya da kayıt olduğunda cihazdaki notlar, klasörler ve etiketler hesaba aktarılır (klasör ve etiketler adıyla eşleştirilir; favori ve arşiv korunur), ardından "2 guest notes moved to your account" mesajı çıkar. Aktarılamayan notlar cihazda kalır ve sonraki girişte yeniden denenir.
+
 ### 5.14 Statistics
 
 ```
@@ -531,6 +551,7 @@ Kurallar:
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
 | Giriş ve kayıt (tilki maskot, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
 | Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
+| Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
 | Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Tablet ve web yerleşimleri | Yapılacak |

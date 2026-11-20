@@ -24,6 +24,9 @@ import '../../shared/widgets/app_shell.dart';
 
 const _publicRoutes = {'/login', '/register', '/forgot-password', '/onboarding'};
 
+/// The app's top navigator, for sheets that any part of the app can open (such as the upgrade prompt).
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   // re-run the redirect whenever the user signs in or out, or finishes the introduction
   final authChanges = ValueNotifier<int>(0);
@@ -32,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(authChanges.dispose);
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
     refreshListenable: authChanges,
     redirect: (context, state) {
@@ -50,7 +54,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return _publicRoutes.contains(location) && location != '/onboarding' ? null : '/login';
       }
       if (_publicRoutes.contains(location) || location == '/splash') {
-        return '/home';
+        // a guest may go to sign in or sign up from inside the app
+        final guestToAccount = auth.value!.isGuest && location != '/splash' && location != '/onboarding';
+        return guestToAccount ? null : '/home';
       }
       return null;
     },
