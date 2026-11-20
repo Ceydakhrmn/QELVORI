@@ -300,6 +300,7 @@ Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 | Durum | Tilki |
 |---|---|
 | Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
+| Fare / sürükleme | Giriş, kayıt ve şifremi unuttum ekranlarının tamamı (`FoxGazeArea`: `MouseRegion` + `Listener`) imleci izler. Her göz bebeği kendi göz merkezinden imlece doğru (`atan2`) bakar; kayma en fazla 4.5 px'tir (220 dp genişliğindeki tilki için; boyutla ölçeklenir), yakındaki imlece yalnızca hafifçe kayar. Hangisi en son hareket ettiyse o yönetir: fare oynayınca imleç, klavyeyle yazınca metin. İmleç pencereden çıkınca göz bebekleri 250 ms'de yumuşakça dinlenme yerine (ya da yazılan metnin sonuna) döner. Şifre gizliyken izlemez; şifre gösterilince yalnızca açık sağ göz izler |
 | E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms). Alan odakta olduğu sürece sağ pati bileğinden (üst ucu) -8° ile +8° arasında sürekli sallanır ve 2–3 px sıçrar (350 ms, `easeInOut`, `repeat(reverse: true)`); alandan çıkınca yumuşakça (300 ms) karta geri döner. Sol pati ve çene katmanı sabit kalır; "animasyonları azalt" açıkken sallanmaz |
 | Şifre alanında | Pati uçları bırakıp kaybolur; iki kol kartın arkasından `easeOutBack` (280 ms) ile yükselip gözleri tamamen kapatır |
 | "Show password" | Sol kol sol gözü kapatmaya devam eder, sağ kol iner ve sağ pati kartın kenarına tutunur; açık kalan göz bebeği şifre satırını izler |

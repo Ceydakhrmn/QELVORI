@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import 'mascot/fox_gaze.dart';
 import 'mascot/fox_mascot.dart';
 
 /// Shared layout of the login and register screens: the fox on top, the form in a card below it.
@@ -28,70 +29,73 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
-    return Scaffold(
-      backgroundColor: colors.primaryLight,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'QELVORI',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: colors.primaryText,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 3,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  // the card sits over the fox's chest; its paws hold on to the card's top edge
-                  FoxMascot(
-                    pose: pose,
-                    shakeKey: shakeKey,
-                    size: 220,
-                    card: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
+    // the whole screen: the fox looks at the mouse wherever it is
+    return FoxGazeArea(
+      child: Scaffold(
+        backgroundColor: colors.primaryLight,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: AppSpacing.lg),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'QELVORI',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: colors.primaryText,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
                       ),
-                      // a Material, so the checkbox and buttons can show their touch ripples
-                      child: Material(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg,
-                            AppSpacing.xxl, // room for the paws resting on the card
-                            AppSpacing.lg,
-                            AppSpacing.md,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (title != null) ...[
-                                Text(title!, style: theme.textTheme.headlineSmall),
-                                const SizedBox(height: AppSpacing.xxs),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    // the card sits over the fox's chest; its paws hold on to the card's top edge
+                    FoxMascot(
+                      pose: pose,
+                      shakeKey: shakeKey,
+                      size: 220,
+                      card: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
+                        ),
+                        // a Material, so the checkbox and buttons can show their touch ripples
+                        child: Material(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.xxl, // room for the paws resting on the card
+                              AppSpacing.lg,
+                              AppSpacing.md,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (title != null) ...[
+                                  Text(title!, style: theme.textTheme.headlineSmall),
+                                  const SizedBox(height: AppSpacing.xxs),
+                                ],
+                                if (subtitle != null) ...[
+                                  Text(
+                                    subtitle!,
+                                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+                                  ),
+                                  const SizedBox(height: AppSpacing.lg),
+                                ],
+                                child,
                               ],
-                              if (subtitle != null) ...[
-                                Text(
-                                  subtitle!,
-                                  style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
-                                ),
-                                const SizedBox(height: AppSpacing.lg),
-                              ],
-                              child,
-                            ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
