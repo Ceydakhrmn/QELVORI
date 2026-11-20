@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'fox_gaze.dart';
 
 /// What the fox is doing, driven by the sign-in form.
 @immutable
@@ -97,6 +100,10 @@ abstract final class FoxLayout {
   /// of the head's height, below the eyes), so the paws reach out from under the chin.
   static const chinTop = 0.76;
 
+  /// The farthest a pupil moves toward the mouse, in logical pixels for a 220-wide fox (it scales with
+  /// the fox's size); further and it would leave the white of the eye.
+  static const pupilReach = 4.5;
+
   /// How far the eyelid reaches past the eye, as a fraction of the eye's width, to cover its outline.
   static const lidOverhang = 0.14;
 
@@ -151,6 +158,15 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
 
   static const _pose = Duration(milliseconds: 280);
   static const _look = Duration(milliseconds: 120);
+  static const _lookBack = Duration(milliseconds: 250);
+
+  // the mouse (or a dragged finger) the eyes follow, when the screen has a FoxGazeArea
+  ValueListenable<Offset?>? _gaze;
+  Offset? _pointer;
+  // whichever moved last leads: the mouse, or the text being typed
+  bool _pointerLeads = false;
+  bool _lookingBack = false;
+  final _headKey = GlobalKey();
 
   @override
   void initState() {
@@ -189,9 +205,24 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     });
   }
 
+  void _onPointer() {
+    final pointer = _gaze?.value;
+    setState(() {
+      _pointer = pointer;
+      _pointerLeads = pointer != null;
+      // when the mouse leaves, the eyes glide back over a quarter of a second
+      _lookingBack = pointer == null;
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final gaze = FoxGaze.maybeOf(context);
+    if (gaze != _gaze) {
+      _gaze?.removeListener(_onPointer);
+      _gaze = gaze?..addListener(_onPointer);
+    }
     // load every layer up front, so a paw or the head never pops in late
     for (final name in _layers) {
       precacheImage(AssetImage('$_assets/$name.png'), context);
@@ -211,6 +242,12 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(FoxMascot old) {
     super.didUpdateWidget(old);
+    final pose = widget.pose;
+    if (pose.lookX != old.pose.lookX || pose.lookY != old.pose.lookY) {
+      // typing moved the eyes: the text leads until the mouse moves again
+      _pointerLeads = false;
+      _lookingBack = false;
+    }
     final tapping = _shouldTap(widget.pose);
     if (tapping != _shouldTap(old.pose)) {
       tapping ? _startTapping() : _stopTapping();
@@ -253,6 +290,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _gaze?.removeListener(_onPointer);
     _blinkTimer?.cancel();
     _breathTimer?.cancel();
     _blink.dispose();
@@ -279,7 +317,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     final head = Semantics(
       label: _label,
       image: true,
-      child: SizedBox(width: w, height: headHeight, child: _head(w, headHeight)),
+      child: SizedBox(key: _headKey, width: w, height: headHeight, child: _head(w, headHeight)),
     );
     if (card == null) {
       return head;
@@ -371,8 +409,8 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
       Stack(
         children: [
           Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
-          for (final eye in [FoxLayout.leftEye, FoxLayout.rightEye])
-            ..._eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3)),
+          for (final (index, eye) in [FoxLayout.leftEye, FoxLayout.rightEye].indexed)
+            ..._eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3), right: index == 1),
         ],
       ),
     );
@@ -399,14 +437,30 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
     );
   }
 
-  /// One eye: the pupil follows the text inside the eye's oval, and the lid comes down to blink.
-  List<Widget> _eye(double w, double h, Rect eye, {required double lid}) {
+  /// The pupil's shift toward the mouse, or `null` when this eye does not follow it: no mouse, the text
+  /// leads, or a paw covers the eye (both while the password is hidden, only the left one while it is
+  /// shown).
+  Offset? _pointerGaze(Rect box, double w, {required bool right}) {
+    final pointer = _pointer;
+    final pose = widget.pose;
+    final covered = pose.cover > 0.5 && (pose.peek < 0.5 || !right);
+    final head = _headKey.currentContext?.findRenderObject();
+    if (!_pointerLeads || pointer == null || covered || head is! RenderBox || !head.hasSize) {
+      return null;
+    }
+    return pupilTowards(head.localToGlobal(box.center), pointer, FoxLayout.pupilReach * w / 220);
+  }
+
+  /// One eye: the pupil follows the mouse or the text inside the eye's oval, and the lid comes down to
+  /// blink.
+  List<Widget> _eye(double w, double h, Rect eye, {required double lid, required bool right}) {
     final pose = widget.pose;
     final box = Rect.fromLTWH(eye.left * w, eye.top * h, eye.width * w, eye.height * h);
     final pupilW = FoxLayout.pupil.width * w;
     final pupilH = FoxLayout.pupil.height * h;
-    final dx = pose.lookX.clamp(-1.0, 1.0) * box.width * 0.2;
-    final dy = pose.lookY.clamp(-1.0, 1.0) * box.height * 0.14;
+    final pointer = _pointerGaze(box, w, right: right);
+    final dx = pointer?.dx ?? pose.lookX.clamp(-1.0, 1.0) * box.width * 0.2;
+    final dy = pointer?.dy ?? pose.lookY.clamp(-1.0, 1.0) * box.height * 0.14;
     // the lid reaches a little past the eye, so it also covers the drawn outline around it
     final lidBox = box.inflate(box.width * FoxLayout.lidOverhang);
     return [
@@ -417,7 +471,7 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
             clipBehavior: Clip.none,
             children: [
               AnimatedPositioned(
-                duration: _look,
+                duration: _lookingBack ? _lookBack : _look,
                 curve: Curves.easeOut,
                 left: (box.width - pupilW) / 2 + dx,
                 top: (box.height - pupilH) / 2 + dy,
