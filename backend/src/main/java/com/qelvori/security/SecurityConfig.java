@@ -9,10 +9,13 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -48,7 +51,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/logout",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/verify-reset-code",
-                                "/api/v1/auth/reset-password").permitAll()
+                                "/api/v1/auth/reset-password",
+                                "/api/v1/auth/guest").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
                         .permitAll()
@@ -56,7 +60,10 @@ public class SecurityConfig {
                         // the web version of the app, when it is served by this server (see the Dockerfile)
                         .requestMatchers(HttpMethod.GET, "/", "/*", "/assets/**", "/icons/**", "/canvaskit/**")
                         .permitAll()
-                        .anyRequest().authenticated())
+                        // guest tokens open the AI endpoints only; a guest's notes never reach the server
+                        .requestMatchers("/api/v1/ai/execute", "/api/v1/ai/ask", "/api/v1/ai/usage").authenticated()
+                        .anyRequest().access((authentication, context) -> new AuthorizationDecision(
+                                isSignedInUser(authentication.get()))))
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(problemHandler)
@@ -65,6 +72,15 @@ public class SecurityConfig {
                         .authenticationEntryPoint(problemHandler)
                         .accessDeniedHandler(problemHandler));
         return http.build();
+    }
+
+    /** Signed in with an account, not as a guest. */
+    private static boolean isSignedInUser(Authentication authentication) {
+        return authentication != null
+                && authentication.isAuthenticated()
+                && !(authentication instanceof AnonymousAuthenticationToken)
+                && authentication.getAuthorities().stream()
+                        .noneMatch(a -> a.getAuthority().equals("SCOPE_" + JwtService.GUEST_SCOPE));
     }
 
     /**
