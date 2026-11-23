@@ -35,6 +35,8 @@ CHIN_LINE = [
 ]
 # How soft the cut along the chin is, in pixels.
 CHIN_FEATHER = 1.5
+# How wide the dark outline around each eye is, in pixels; it is drawn again where it went missing.
+OUTLINE_WIDTH = 4
 # Rough centres of the eyes; the irises are found around them.
 EYES = [(373, 362), (560, 362)]
 # Where the left foreleg meets the body: (y, x) points along its inner side.
@@ -105,6 +107,38 @@ def luminance(rgba):
     return rgba[..., 0] * 0.299 + rgba[..., 1] * 0.587 + rgba[..., 2] * 0.114
 
 
+def restore_outline(head, eye, fill, lum_before):
+    """Where the iris touched the dark outline of the eye, painting the iris out also took the outline
+    away; draws it again along the edge of the eye, in the colour of the outline that is left."""
+    edge = eye & ~ndimage.binary_erosion(eye, iterations=OUTLINE_WIDTH)
+    # the outline that is still there, just outside the white of the eye
+    around = ndimage.binary_dilation(eye, iterations=OUTLINE_WIDTH) & ~eye
+    still_dark = around & (lum_before < 110)
+    if not still_dark.any():
+        return
+    outline_colour = np.median(head[still_dark][:, :3], axis=0)
+    # edge pixels that were dark (the outline, merged with the iris) and have been painted over
+    missing = edge & fill & (lum_before < 110)
+    amount = np.clip(ndimage.gaussian_filter(missing.astype(np.float32), 0.8) * 1.6, 0, 1)
+    amount[~ndimage.binary_dilation(missing, iterations=1)] = 0
+    head[..., :3] = head[..., :3] * (1 - amount[..., None]) + outline_colour[None, None, :] * amount[..., None]
+
+
+def clean_oval(mask):
+    """The ellipse that best fits [mask] (by its moments), without the bumps along its edge."""
+    core = ndimage.binary_opening(mask, iterations=4)
+    ys, xs = np.nonzero(core)
+    cy, cx = ys.mean(), xs.mean()
+    cov = np.cov(np.stack([xs - cx, ys - cy]))
+    # a filled ellipse has variance (radius^2)/4 along each axis
+    values, vectors = np.linalg.eigh(cov)
+    radii = 2 * np.sqrt(values)
+    h, w = mask.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.stack([xx - cx, yy - cy], axis=-1) @ vectors
+    return (d[..., 0] / radii[0]) ** 2 + (d[..., 1] / radii[1]) ** 2 <= 1
+
+
 def split_eyes(head):
     """Returns the head with the irises painted out, one pupil layer, and the eye ellipses."""
     lum = luminance(head)
@@ -129,19 +163,34 @@ def split_eyes(head):
         ellipses.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
         pupil = np.zeros_like(head)
-        soft = ndimage.gaussian_filter(iris.astype(np.float32), 0.8)
+        # the pupil layer is a clean oval: where the iris touched the eye's outline, the mask also took a
+        # bit of the outline, which would show as a notch when the pupil moves
+        oval = clean_oval(iris)
+        soft = ndimage.gaussian_filter(oval.astype(np.float32), 0.8)
         pupil[..., :3] = head[..., :3]
+        # where the oval reaches past the drawn iris, use the iris's own brown instead of the white or fur
+        inner = ndimage.binary_erosion(iris, iterations=2)
+        iris_colour = np.median(head[inner & (lum < 90)][:, :3], axis=0)
+        pupil[ndimage.binary_dilation(oval, iterations=2) & ~inner, :3] = iris_colour
         pupil[..., 3] = np.clip(soft * 255, 0, 255) * (head[..., 3] / 255)
         pupils.append((pupil, iris))
 
-        # paint the iris out with the white of the eye, shading it slightly toward the top lid
-        fill = ndimage.binary_dilation(iris, iterations=2) & eye
-        rows = np.arange(head.shape[0])[:, None].repeat(head.shape[1], axis=1)
-        top = ys.min()
-        shade = np.clip((rows - top) / max(1, ys.max() - top), 0, 1)
-        colour = sclera_colour[None, :] * (0.9 + 0.1 * shade[fill])[:, None]
+        # paint the iris out with the white of the eye: the colours of its own lightest pixels, picked at
+        # random and softened, so it has the same grain as the rest of the white instead of a flat tone
+        # one pixel past the iris, so its soft edge does not leave a faint ring
+        fill = ndimage.binary_dilation(iris, iterations=3) & eye
+        bright = sclera & (lum > np.percentile(lum[sclera], 40))
+        samples = head[bright][:, :3]
+        rng = np.random.default_rng(len(pupils))
+        texture = np.zeros_like(head[..., :3])
+        texture[fill] = samples[rng.integers(0, len(samples), int(fill.sum()))]
+        for c in range(3):
+            texture[..., c] = ndimage.gaussian_filter(texture[..., c], 0.7)
+        weight = ndimage.gaussian_filter(fill.astype(np.float32), 0.7)
+        texture[fill] /= np.maximum(weight[fill], 1e-3)[:, None]
         blend = ndimage.gaussian_filter(fill.astype(np.float32), 1.0)[fill][:, None]
-        head[fill, :3] = head[fill, :3] * (1 - blend) + colour * blend
+        head[fill, :3] = head[fill, :3] * (1 - blend) + texture[fill] * blend
+        restore_outline(head, eye, fill, lum)
     return head, pupils, ellipses
 
 

@@ -62,7 +62,7 @@ abstract final class FoxLayout {
 
   static const leftEye = Rect.fromLTWH(0.3069 - 0.1248 / 2, 0.6367 - 0.1615 / 2, 0.1248, 0.1615);
   static const rightEye = Rect.fromLTWH(0.6324 - 0.1349 / 2, 0.6541 - 0.1670 / 2, 0.1349, 0.1670);
-  static const pupil = Size(0.1113, 0.1450);
+  static const pupil = Size(0.1079, 0.1431);
 
   /// The arm images in source pixels, and where the paw's middle is inside them.
   static const coverArm = Size(125, 213);
