@@ -4,6 +4,7 @@ import 'package:qelvori/features/ai/domain/ai_operation.dart';
 import 'package:qelvori/features/ai/domain/ai_result.dart';
 import 'package:qelvori/features/ai/domain/ai_usage.dart';
 import 'package:qelvori/features/ai/domain/assistant_answer.dart';
+import 'package:qelvori/features/arena/domain/debate.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
@@ -384,6 +385,31 @@ class FakeAiRepository implements AiRepository {
       throw const ApiException('AI unavailable right now.');
     }
     return AiResult(content: answer, provider: 'groq');
+  }
+
+  /// The pairs of notes sent to the Idea Arena.
+  final List<(String, String)> debates = [];
+  Debate debateAnswer = const Debate(
+    noteATitle: 'Redis',
+    noteBTitle: 'Postgres',
+    noteAThesis: 'Use Redis for caching',
+    noteBCounter: 'Postgres alone is simpler',
+    rounds: [
+      DebateRound(speaker: 'A', argument: 'Memory is fast'),
+      DebateRound(speaker: 'B', argument: 'One less service to run'),
+    ],
+    foxVerdict: 'Start simple, add Redis when it hurts.',
+    synthesizedMarkdown: '# Caching plan\n\nStart with Postgres.',
+  );
+
+  @override
+  Future<Debate> debate(Note a, Note b) async {
+    debates.add((a.id, b.id));
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return debateAnswer;
   }
 
   /// Questions sent to the assistant, with their scope.

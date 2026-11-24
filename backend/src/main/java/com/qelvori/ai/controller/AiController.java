@@ -3,6 +3,9 @@ package com.qelvori.ai.controller;
 import com.qelvori.ai.assistant.AskRequest;
 import com.qelvori.ai.assistant.AskResponse;
 import com.qelvori.ai.assistant.KnowledgeAssistant;
+import com.qelvori.ai.debate.DebateRequest;
+import com.qelvori.ai.debate.DebateResponse;
+import com.qelvori.ai.debate.DebateService;
 import com.qelvori.ai.dto.AiRequest;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
@@ -25,10 +28,12 @@ public class AiController {
 
     private final AiService aiService;
     private final KnowledgeAssistant assistant;
+    private final DebateService debateService;
 
-    public AiController(AiService aiService, KnowledgeAssistant assistant) {
+    public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService) {
         this.aiService = aiService;
         this.assistant = assistant;
+        this.debateService = debateService;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -48,6 +53,18 @@ public class AiController {
     public AskResponse ask(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody AskRequest request) {
         UUID id = UUID.fromString(principal.getSubject());
         return JwtService.isGuest(principal) ? assistant.askForGuest(id, request) : assistant.ask(id, request);
+    }
+
+    @Operation(summary = "Idea Arena: let two notes debate",
+            description = "Signed-in users send noteAId and noteBId (their own notes); guests send the two "
+                    + "notes' text in noteA and noteB. Returns each note's position, the rounds of the debate, "
+                    + "the fox's verdict and a synthesis in Markdown. Nothing is saved. Counts as one AI request.")
+    @PostMapping("/notes/debate")
+    public DebateResponse debate(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody DebateRequest request) {
+        UUID id = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal)
+                ? debateService.debateForGuest(id, request)
+                : debateService.debate(id, request);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user or guest")

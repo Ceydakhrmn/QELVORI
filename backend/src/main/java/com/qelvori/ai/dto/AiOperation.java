@@ -14,6 +14,7 @@ public enum AiOperation {
             + "Return only the new continuation, not the original text."),
     EXPLAIN("Explain the text clearly, as if to someone learning the topic. If it is code, explain what "
             + "it does."),
+    DEBATE("Set two notes against each other and write a synthesis (the Idea Arena)."),
     ASK("Answer the question about the text. Base the answer on the text; if the text does not contain "
             + "the answer, say so briefly and then answer from general knowledge, making clear which is which.");
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/arena/presentation/arena_screen.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/change_password_screen.dart';
@@ -118,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/search', builder: (context, state) => const SearchScreen()),
       GoRoute(path: '/assistant', builder: (context, state) => const AssistantScreen()),
+      GoRoute(
+        path: '/arena',
+        builder: (context, state) =>
+            ArenaScreen(aId: state.uri.queryParameters['a']!, bId: state.uri.queryParameters['b']!),
+      ),
       GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),
       GoRoute(path: '/statistics', builder: (context, state) => const StatisticsScreen()),
     ],

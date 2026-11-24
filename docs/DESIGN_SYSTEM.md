@@ -508,6 +508,26 @@ Scaffold
 
 Yalnızca gerçek veriden hesaplanan sayılar gösterilir: sayılar sunucunun `totalElements` değerinden, günlük dağılım notların oluşturulma tarihinden (arşiv dahil). Aşağı çekince yenilenir.
 
+### 5.15 Idea Arena (iki notun tartışması)
+
+Editörün ⋮ menüsündeki ilk seçenek "Compare in Idea Arena". Bir sheet açılır ("\"<başlık>\" against which note?") ve diğer notlar listelenir; seçilen notla `/arena?a=..&b=..` açılır. Başka not yoksa snackbar gösterilir.
+
+```
+Scaffold
+├─ AppBar: Geri · "Idea Arena"
+├─ Yükleniyor: tilki (dinliyor) · "The fox is listening to both sides…" · StripedProgressBar
+├─ Hata: üzgün tilki · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
+└─ ListView(padding 20)
+   ├─ Tilki (110) + "Referee" hapı
+   ├─ İki tez kartı yan yana, ortada turuncu "vs": A primaryLight, B surfaceMuted
+   ├─ Tur balonları: A solda primaryLight + turuncu "A" rozeti; B sağda inverseSurface + "B" rozeti; köşe AppRadius
+   ├─ "The fox's verdict" kartı: turuncu kenarlık, solda tilki (56)
+   └─ "Synthesis": Markdown önizleme (koyu temada darkConfig)
+Alt bar: "Save synthesis note" (tam genişlik, turuncu) → not oluşturulur, "Synthesis note saved", yeni nota geçilir
+```
+
+Sentezin ilk `# ` satırı not başlığı olur; yoksa başlık "Synthesis: A × B". Ekran okuyucu balonları "Note A: …" diye okur. Her tartışma bir AI hakkı sayılır (misafirde günde 3).
+
 ---
 
 ## 6. Responsive tasarım
@@ -555,5 +575,6 @@ Kurallar:
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
 | Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
+| Idea Arena (iki not tartışır, tilki hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |
