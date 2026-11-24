@@ -9,6 +9,8 @@ import '../../ai/domain/ai_operation.dart';
 import '../../ai/domain/ai_result.dart';
 import '../../ai/domain/ai_usage.dart';
 import '../../ai/domain/assistant_answer.dart';
+import '../../arena/domain/debate.dart';
+import '../../notes/domain/note.dart';
 import '../domain/guest_limits.dart';
 import 'guest_store.dart';
 import 'local_repositories.dart';
@@ -137,6 +139,23 @@ class GuestAiRepository implements AiRepository {
       );
       await _countOne();
       return AssistantAnswer.fromJson(response.data!);
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  /// A guest's notes are only on the device, so their text is sent instead of their ids.
+  @override
+  Future<Debate> debate(Note a, Note b) async {
+    await _requireRequestLeft();
+    Map<String, String> text(Note note) => {'title': note.title, 'content': note.content};
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/debate',
+        data: {'noteA': text(a), 'noteB': text(b)},
+      );
+      await _countOne();
+      return Debate.fromJson(response.data!);
     } on DioException catch (e) {
       return _fail(e);
     }

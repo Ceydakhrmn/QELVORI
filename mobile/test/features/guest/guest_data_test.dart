@@ -202,6 +202,22 @@ void main() {
           return (429, {'detail': 'Limit', 'code': 'GUEST_AI_LIMIT_EXCEEDED'});
         }
         serverUsed++;
+        if (options.path.endsWith('/debate')) {
+          return (
+            200,
+            {
+              'noteATitle': 'Redis',
+              'noteBTitle': 'Postgres',
+              'noteAThesis': 'Fast',
+              'noteBCounter': 'Simple',
+              'rounds': [
+                {'speaker': 'A', 'argument': 'x'},
+              ],
+              'foxVerdict': 'Even',
+              'synthesizedMarkdown': '# Both',
+            },
+          );
+        }
         return options.path.endsWith('/ask')
             ? (200, {'answer': 'General answer', 'scope': 'GENERAL', 'sources': <Object>[]})
             : (200, {'content': 'Summary', 'scope': 'SELECTED_TEXT', 'operation': 'SUMMARIZE'});
@@ -241,6 +257,22 @@ void main() {
       await const GuestStore().setAiUsedToday(0);
       await expectLater(ai.ask('Hi?', AssistantScope.general), throwsA(isA<GuestLimitException>()));
       expect(await const GuestStore().aiUsedToday(), 3);
+    });
+
+    test('the Idea Arena sends both notes\' text and uses a daily request', () async {
+      final a = await notes.create(title: 'Redis', content: 'Fast in memory');
+      final b = await notes.create(title: 'Postgres', content: 'Simpler setup');
+
+      final debate = await ai.debate(a, b);
+
+      final sent = adapter.requests.single;
+      expect(sent.path, '/api/v1/ai/notes/debate');
+      expect(sent.data, {
+        'noteA': {'title': 'Redis', 'content': 'Fast in memory'},
+        'noteB': {'title': 'Postgres', 'content': 'Simpler setup'},
+      });
+      expect(debate.foxVerdict, 'Even');
+      expect(await const GuestStore().aiUsedToday(), 1);
     });
 
     test('asking about one\'s own notes needs an account', () async {

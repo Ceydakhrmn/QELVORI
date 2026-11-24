@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../arena/domain/debate.dart';
+import '../../notes/domain/note.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
 import '../domain/ai_usage.dart';
@@ -48,6 +50,19 @@ class AiRepository {
         data: {'question': question, 'scope': scope.apiName},
       );
       return AssistantAnswer.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// The Idea Arena: lets two of the user's notes debate. Counts as one AI request.
+  Future<Debate> debate(Note a, Note b) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/debate',
+        data: {'noteAId': a.id, 'noteBId': b.id},
+      );
+      return Debate.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
