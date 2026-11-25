@@ -21,10 +21,16 @@ Future<void> _openArena(WidgetTester tester, {FakeNotesRepository? notes, FakeAi
   await tester.pumpAndSettle();
 }
 
-/// Opens the picker from the home screen's top bar and chooses Redis (A) and Postgres (B).
-Future<void> _pickTwo(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Idea Arena'));
+/// Opens the Idea Arena card on My Knowledge.
+Future<void> _tapArenaCard(WidgetTester tester) async {
+  await goToTab(tester, 'Knowledge');
+  await tester.tap(find.text('Let two notes debate. Vori referees.'));
   await tester.pumpAndSettle();
+}
+
+/// Opens the picker from My Knowledge and chooses Redis (A) and Postgres (B).
+Future<void> _pickTwo(WidgetTester tester) async {
+  await _tapArenaCard(tester);
   expect(find.text('Pick the first note.'), findsOneWidget);
   await tester.tap(find.widgetWithText(ListTile, 'Redis'));
   await tester.pump();
@@ -106,14 +112,13 @@ void main() {
     expect(find.text('Use Redis for caching'), findsOneWidget);
   });
 
-  testWidgets('the arena needs two notes: the top bar button says so', (tester) async {
+  testWidgets('the arena needs two notes: the My Knowledge card says so', (tester) async {
     await pumpSignedInApp(
       tester,
       notes: FakeNotesRepository([testNote(id: 'a', title: 'Redis', content: 'Fast')]),
     );
 
-    await tester.tap(find.byTooltip('Idea Arena'));
-    await tester.pumpAndSettle();
+    await _tapArenaCard(tester);
 
     expect(find.text('You need at least two notes to start a debate.'), findsOneWidget);
     expect(find.text('Start debate'), findsNothing);
@@ -164,5 +169,25 @@ void main() {
 
     expect(find.text('Archive'), findsOneWidget);
     expect(find.text('Compare in Idea Arena'), findsNothing);
+  });
+
+  testWidgets('My Knowledge is the only way into the arena', (tester) async {
+    await pumpSignedInApp(
+      tester,
+      notes: FakeNotesRepository([
+        testNote(id: 'a', title: 'Redis', content: 'Fast'),
+        testNote(id: 'b', title: 'Postgres', content: 'Simple'),
+      ]),
+    );
+
+    // not on the home screen any more
+    expect(find.byTooltip('Idea Arena'), findsNothing);
+    expect(find.text('Idea Arena'), findsNothing);
+
+    await goToTab(tester, 'Knowledge');
+    final card = tester.getRect(find.text('Idea Arena'));
+    // under the search bar, above the "New folder" card
+    expect(card.top, greaterThan(tester.getRect(find.text('Search...')).bottom));
+    expect(card.bottom, lessThan(tester.getRect(find.text('New folder')).top));
   });
 }
