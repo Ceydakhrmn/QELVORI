@@ -503,7 +503,7 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - POST /api/v1/ai/rewrite
 - POST /api/v1/ai/extract-key-points
 - POST /api/v1/ai/ask-notes
-- POST /api/v1/ai/notes/debate — Idea Arena: hesapta `noteAId` ve `noteBId`, misafirde `noteA` ve `noteB` metinleri gönderilir; tezler, turlar, tilkinin kararı ve Markdown sentez döner
+- POST /api/v1/ai/notes/debate — Idea Arena: her not için hesapta ya kimliği (`noteAId`, `noteBId`) ya da sunucuda kayıtlı değilse başlık ve metni (`noteA`, `noteB`: `{title, content}`) gönderilir, ikisi birden gelirse kimlik kullanılır; misafir her zaman metin gönderir. Tezler, turlar, tilkinin kararı ve Markdown sentez döner
 
 ## 13.8. Araştırma
 
