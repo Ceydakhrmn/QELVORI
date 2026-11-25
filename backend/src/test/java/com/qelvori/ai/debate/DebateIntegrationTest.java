@@ -100,6 +100,48 @@ class DebateIntegrationTest {
     }
 
     @Test
+    void aSignedInUserCanSendTheNotesTextInsteadOfIds() throws Exception {
+        Tokens tokens = AuthTestSupport.register(mockMvc, "ceyda@example.com");
+
+        debate(tokens.bearer(), """
+                {"noteA": {"title": "Redis", "content": "Fast in memory"},
+                 "noteB": {"title": "", "content": "Fewer services"}}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.noteATitle").value("Redis"))
+                .andExpect(jsonPath("$.noteBTitle").value("Untitled"))
+                .andExpect(jsonPath("$.foxVerdict").value("Start simple, add Redis when it hurts."));
+
+        ArgumentCaptor<AiPrompt> prompt = ArgumentCaptor.forClass(AiPrompt.class);
+        verify(aiClient).complete(prompt.capture());
+        assertThat(prompt.getValue().user()).contains("<note_a>\n# Redis", "Fast in memory", "Fewer services");
+        assertThat(jdbc.queryForObject("SELECT operation FROM ai_usage", String.class)).isEqualTo("DEBATE");
+    }
+
+    @Test
+    void oneSavedNoteCanDebateASentText() throws Exception {
+        Tokens tokens = AuthTestSupport.register(mockMvc, "ceyda@example.com");
+        String saved = createNote(tokens, "Postgres", "Postgres can cache too");
+
+        debate(tokens.bearer(), """
+                {"noteA": {"title": "Redis", "content": "Fast in memory"}, "noteBId": "%s"}""".formatted(saved))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.noteATitle").value("Redis"))
+                .andExpect(jsonPath("$.noteBTitle").value("Postgres"));
+        // an id wins over a text sent for the same side
+        debate(tokens.bearer(), """
+                {"noteAId": "%s", "noteA": {"title": "Ignored", "content": "x"},
+                 "noteB": {"title": "Redis", "content": "Fast"}}""".formatted(saved))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.noteATitle").value("Postgres"));
+        // a side with neither, or with blank text, is a bad request
+        debate(tokens.bearer(), """
+                {"noteA": {"title": "Redis", "content": "Fast"}}""").andExpect(status().isBadRequest());
+        debate(tokens.bearer(), """
+                {"noteA": {"title": "Redis", "content": " "}, "noteBId": "%s"}""".formatted(saved))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void anUnreadableAnswerIsAnErrorAndNotCounted() throws Exception {
         Tokens tokens = AuthTestSupport.register(mockMvc, "ceyda@example.com");
         String a = createNote(tokens, "A", "One view");

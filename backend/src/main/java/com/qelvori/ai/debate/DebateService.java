@@ -54,16 +54,17 @@ public class DebateService {
         this.properties = properties;
     }
 
-    /** Two of the user's own notes; someone else's note, or one in the trash, is not found (404). */
+    /**
+     * Each side is either one of the user's own notes by id (someone else's note, or one in the trash, is
+     * not found: 404) or a note's text sent directly, e.g. one not saved on the server yet. An id wins
+     * when both are sent.
+     */
     public DebateResponse debate(UUID userId, DebateRequest request) {
-        if (request.noteAId() == null || request.noteBId() == null) {
-            throw new InvalidAiRequestException("noteAId and noteBId are required.");
-        }
-        if (request.noteAId().equals(request.noteBId())) {
+        if (request.noteAId() != null && request.noteAId().equals(request.noteBId())) {
             throw new InvalidAiRequestException("Choose two different notes.");
         }
-        NoteResponse a = noteService.get(userId, request.noteAId());
-        NoteResponse b = noteService.get(userId, request.noteBId());
+        Side a = side(userId, request.noteAId(), request.noteA(), "noteAId or noteA");
+        Side b = side(userId, request.noteBId(), request.noteB(), "noteBId or noteB");
         AiPrompt prompt = prompt(a.title(), a.content(), b.title(), b.content());
         usageService.requireWithinLimits(userId);
         AiCompletion completion = aiClient.complete(prompt);
@@ -71,6 +72,20 @@ public class DebateService {
         // counted only once the answer could be used
         usageService.record(userId, AiScope.CURRENT_NOTE, AiOperation.DEBATE, completion);
         return response(a.title(), b.title(), parsed, completion);
+    }
+
+    private record Side(String title, String content) {
+    }
+
+    private Side side(UUID userId, UUID id, DebateRequest.NoteText text, String expected) {
+        if (id != null) {
+            NoteResponse note = noteService.get(userId, id);
+            return new Side(title(note.title()), note.content());
+        }
+        if (text != null) {
+            return new Side(title(text.title()), text.content());
+        }
+        throw new InvalidAiRequestException("Send " + expected + " for each note.");
     }
 
     /** A guest sends the two notes' text; it uses one of the guest's daily AI requests. */

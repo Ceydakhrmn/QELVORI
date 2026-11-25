@@ -5,6 +5,7 @@ import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
 
 import '../../support/fake_http.dart';
+import '../../support/fakes.dart';
 
 void main() {
   late FakeHttpAdapter adapter;
@@ -43,6 +44,31 @@ void main() {
       'noteId': 'n1',
       'question': 'Why JWT?',
     });
+  });
+
+  test('the Idea Arena posts both note ids to the debate endpoint', () async {
+    answer(
+      (_) => jsonBody({
+        'noteATitle': 'Redis',
+        'noteBTitle': 'Postgres',
+        'noteAThesis': 'Fast',
+        'noteBCounter': 'Simple',
+        'rounds': [
+          {'speaker': 'A', 'argument': 'Memory'},
+        ],
+        'foxVerdict': 'Even',
+        'synthesizedMarkdown': '# Plan',
+      }),
+    );
+
+    final debate = await repository.debate(testNote(id: 'a'), testNote(id: 'b', title: 'Postgres'));
+
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/api/v1/ai/notes/debate');
+    expect(request.data, {'noteAId': 'a', 'noteBId': 'b'});
+    expect(debate.foxVerdict, 'Even');
+    expect(debate.rounds.single.isA, isTrue);
   });
 
   test('turns server errors into readable messages', () async {

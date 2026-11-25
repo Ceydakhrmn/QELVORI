@@ -17,7 +17,6 @@ import '../../../core/theme/app_spacing.dart';
 import 'markdown_format.dart';
 import 'note_autosaver.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../arena/presentation/arena_picker.dart';
 
 /// Writes and edits a note in Markdown. Changes are saved automatically.
 class NoteEditorScreen extends ConsumerStatefulWidget {
@@ -197,16 +196,6 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     }
   }
 
-  /// Saves what was typed, then lets this note debate another one in the Idea Arena.
-  Future<void> _compareInArena() async {
-    final autosaver = _autosaver;
-    await autosaver?.flush();
-    final note = autosaver?.note;
-    if (note != null && mounted) {
-      await openArena(context, ref, note);
-    }
-  }
-
   Future<void> _archiveOrTrash({required bool trash}) async {
     final id = await _savedNoteId();
     if (id == null || !mounted) {
@@ -290,13 +279,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               ),
               PopupMenuButton<String>(
                 tooltip: 'More options',
-                onSelected: (action) =>
-                    action == 'arena' ? _compareInArena() : _archiveOrTrash(trash: action == 'trash'),
+                onSelected: (action) => _archiveOrTrash(trash: action == 'trash'),
                 itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'arena',
-                    child: ListTile(leading: Icon(Icons.forum_outlined), title: Text('Compare in Idea Arena')),
-                  ),
                   PopupMenuItem(
                     value: 'archive',
                     child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Archive')),
