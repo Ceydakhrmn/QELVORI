@@ -515,7 +515,7 @@ Editörün ⋮ menüsündeki ilk seçenek "Compare in Idea Arena". Bir sheet aç
 ```
 Scaffold
 ├─ AppBar: Geri · "Idea Arena"
-├─ Yükleniyor: tilki (dinliyor) · "The fox is listening to both sides…" · StripedProgressBar
+├─ Yükleniyor: tilki (dinliyor) · "Vori is listening to both sides…" · StripedProgressBar
 ├─ Hata: üzgün tilki · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
 └─ ListView(padding 20)
    ├─ Tilki (110) + "Referee" hapı

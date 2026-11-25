@@ -66,7 +66,7 @@ class _Listening extends StatelessWidget {
           children: [
             const FoxMascot(pose: FoxPose(lookY: -0.3), size: 140),
             const SizedBox(height: AppSpacing.lg),
-            Text('The fox is listening to both sides…', style: Theme.of(context).textTheme.titleMedium),
+            Text('Vori is listening to both sides…', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: 200,
