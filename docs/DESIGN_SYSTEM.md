@@ -321,7 +321,7 @@ Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
 
 ```
 Scaffold → SafeArea(bottom: false) → RefreshIndicator → ListView(padding 20, 12, 20, 120)
-├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · Idea Arena ikonu (forum, tooltip "Idea Arena") · avatar 40 (antrasit, Profile'a gider)
+├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · avatar 40 (antrasit, Profile'a gider)
 ├─ 12 · "Good afternoon, Ceyda 👋" (titleMedium textSecondary)
 ├─ 4  · "What are we exploring today?" (headlineMedium 800)
 ├─ 20 · Arama çubuğu
@@ -342,7 +342,10 @@ Scaffold
 ├─ AppBar(64): "My Knowledge" · tune ikonu → Archive, Trash
 └─ RefreshIndicator → CustomScrollView
    ├─ Arama çubuğu (padding 20)
-   ├─ 2 sütunlu bento grid (maxCrossAxisExtent 240, aralık 12, oran 0.95):
+   ├─ Idea Arena kartı (tam genişlik, primaryLight, köşe AppRadius.md): Vori (56) · "Idea Arena" (titleSmall)
+   │  ve "Let two notes debate. Vori referees." (bodySmall), ikisi onPrimaryLight · sağda 36 dp turuncu
+   │  daire içinde forum ikonu; dokununca iki not seçme sheet'i açılır (bkz. 5.15)
+   ├─ 20 · 2 sütunlu bento grid (maxCrossAxisExtent 240, aralık 12, oran 0.95):
    │  "New folder" kartı (ilk) · klasör kartları
    ├─ "Tags" başlığı · yatay kaydırılan etiket hapları "#redis · 3" (dokun: aç, ⋯: Rename/Delete) · "New tag" hapı
    └─ "All notes (67)" · not kartları · alt boşluk 120
@@ -510,7 +513,7 @@ Yalnızca gerçek veriden hesaplanan sayılar gösterilir: sayılar sunucunun `t
 
 ### 5.15 Idea Arena (iki notun tartışması)
 
-Tek giriş noktası ana ekranın üst satırındaki Idea Arena ikonudur (editörde arena seçeneği yoktur). İkona basınca alt menünün üstünde bir sheet açılır:
+Tek giriş noktası My Knowledge ekranında, arama çubuğunun altındaki Idea Arena kartıdır (ana ekranda ve editörde arena girişi yoktur). Karta basınca alt menünün üstünde bir sheet açılır:
 
 ```
 Sheet (useRootNavigator, en fazla ekranın %75'i)

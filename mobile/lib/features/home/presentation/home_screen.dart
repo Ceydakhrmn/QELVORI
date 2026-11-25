@@ -7,7 +7,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/pill.dart';
 import '../../../shared/widgets/search_pill.dart';
-import '../../arena/presentation/arena_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/notes_view.dart';
@@ -71,12 +70,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       style: theme.textTheme.labelMedium?.copyWith(color: colors.textSecondary),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Idea Arena',
-                    icon: const Icon(Icons.forum_outlined),
-                    onPressed: () => openArena(context, ref),
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
                   _Avatar(name: user?.name ?? '', onTap: () => context.go('/profile')),
                 ],
               ),

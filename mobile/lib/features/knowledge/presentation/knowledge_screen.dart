@@ -6,6 +6,8 @@ import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/search_pill.dart';
 import '../../../shared/widgets/pill.dart';
 import '../../../shared/widgets/dashed_border.dart';
+import '../../arena/presentation/arena_picker.dart';
+import '../../auth/presentation/mascot/fox_mascot.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/notes_view.dart';
 import '../../notes/presentation/note_actions.dart';
@@ -64,6 +66,10 @@ class KnowledgeScreen extends ConsumerWidget {
             const SliverPadding(
               padding: EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xxs, AppSpacing.screen, AppSpacing.lg),
               sliver: SliverToBoxAdapter(child: SearchPill(hint: 'Search...')),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.lg),
+              sliver: SliverToBoxAdapter(child: _ArenaBanner(onTap: () => openArena(context, ref))),
             ),
             ...folders.when(
               skipLoadingOnRefresh: true,
@@ -303,6 +309,55 @@ class _NewFolderCard extends StatelessWidget {
                 Text('New folder', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: fg)),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The way into the Idea Arena: a wide card under the search bar, above the folders.
+class _ArenaBanner extends StatelessWidget {
+  const _ArenaBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    return Material(
+      color: colors.primaryLight,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
+          child: Row(
+            children: [
+              const ExcludeSemantics(child: FoxMascot(pose: FoxPose.idle, size: 56)),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Idea Arena', style: theme.textTheme.titleSmall?.copyWith(color: colors.onPrimaryLight)),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Let two notes debate. Vori referees.',
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onPrimaryLight),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                child: Icon(Icons.forum_outlined, size: 18, color: colors.onPrimary),
+              ),
+            ],
           ),
         ),
       ),
