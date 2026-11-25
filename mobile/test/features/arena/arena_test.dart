@@ -16,15 +16,22 @@ Future<void> _openArena(WidgetTester tester, {FakeNotesRepository? notes, FakeAi
         ]),
     ai: ai,
   );
-  await openNoteCard(tester, 'Redis');
-  await tester.tap(find.byTooltip('More options'));
+  await _pickTwo(tester);
+  await tester.tap(find.text('Start debate'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Compare in Idea Arena'));
+}
+
+/// Opens the picker from the home screen's top bar and chooses Redis (A) and Postgres (B).
+Future<void> _pickTwo(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Idea Arena'));
   await tester.pumpAndSettle();
-  // the sheet lists the other notes
-  expect(find.text('"Redis" against which note?'), findsOneWidget);
+  expect(find.text('Pick the first note.'), findsOneWidget);
+  await tester.tap(find.widgetWithText(ListTile, 'Redis'));
+  await tester.pump();
+  expect(find.text('Pick a note to debate "Redis".'), findsOneWidget);
   await tester.tap(find.widgetWithText(ListTile, 'Postgres'));
-  await tester.pumpAndSettle();
+  await tester.pump();
+  expect(find.text('"Redis" vs "Postgres"'), findsOneWidget);
 }
 
 void main() {
@@ -97,5 +104,65 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Use Redis for caching'), findsOneWidget);
+  });
+
+  testWidgets('the arena needs two notes: the top bar button says so', (tester) async {
+    await pumpSignedInApp(
+      tester,
+      notes: FakeNotesRepository([testNote(id: 'a', title: 'Redis', content: 'Fast')]),
+    );
+
+    await tester.tap(find.byTooltip('Idea Arena'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('You need at least two notes to start a debate.'), findsOneWidget);
+    expect(find.text('Start debate'), findsNothing);
+  });
+
+  testWidgets('the picker starts only with two notes and a chosen note can be dropped', (tester) async {
+    final ai = FakeAiRepository();
+    await pumpSignedInApp(
+      tester,
+      notes: FakeNotesRepository([
+        testNote(id: 'a', title: 'Redis', content: 'Fast'),
+        testNote(id: 'b', title: 'Postgres', content: 'Simple'),
+        testNote(id: 'c', title: 'SQLite', content: 'Tiny'),
+      ]),
+      ai: ai,
+    );
+    await _pickTwo(tester);
+
+    Finder start() => find.widgetWithText(FilledButton, 'Start debate');
+    expect(tester.widget<FilledButton>(start()).onPressed, isNotNull);
+    // a third note can't be added while two are chosen
+    expect(tester.widget<ListTile>(find.widgetWithText(ListTile, 'SQLite')).enabled, isFalse);
+
+    // dropping A frees its place: Postgres becomes A, SQLite becomes B
+    await tester.tap(find.widgetWithText(ListTile, 'Redis'));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(start()).onPressed, isNull);
+    await tester.tap(find.widgetWithText(ListTile, 'SQLite'));
+    await tester.pump();
+    expect(find.text('"Postgres" vs "SQLite"'), findsOneWidget);
+    await tester.tap(start());
+    await tester.pumpAndSettle();
+
+    expect(ai.debates, [('b', 'c')]);
+  });
+
+  testWidgets('the note editor no longer offers the arena', (tester) async {
+    await pumpSignedInApp(
+      tester,
+      notes: FakeNotesRepository([
+        testNote(id: 'a', title: 'Redis', content: 'Fast'),
+        testNote(id: 'b', title: 'Postgres', content: 'Simple'),
+      ]),
+    );
+    await openNoteCard(tester, 'Redis');
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Archive'), findsOneWidget);
+    expect(find.text('Compare in Idea Arena'), findsNothing);
   });
 }

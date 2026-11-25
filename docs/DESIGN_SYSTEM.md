@@ -321,7 +321,7 @@ Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
 
 ```
 Scaffold → SafeArea(bottom: false) → RefreshIndicator → ListView(padding 20, 12, 20, 120)
-├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · avatar 40 (antrasit, Profile'a gider)
+├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · Idea Arena ikonu (forum, tooltip "Idea Arena") · avatar 40 (antrasit, Profile'a gider)
 ├─ 12 · "Good afternoon, Ceyda 👋" (titleMedium textSecondary)
 ├─ 4  · "What are we exploring today?" (headlineMedium 800)
 ├─ 20 · Arama çubuğu
@@ -510,7 +510,17 @@ Yalnızca gerçek veriden hesaplanan sayılar gösterilir: sayılar sunucunun `t
 
 ### 5.15 Idea Arena (iki notun tartışması)
 
-Editörün ⋮ menüsündeki ilk seçenek "Compare in Idea Arena". Bir sheet açılır ("\"<başlık>\" against which note?") ve diğer notlar listelenir; seçilen notla `/arena?a=..&b=..` açılır. Başka not yoksa snackbar gösterilir.
+Tek giriş noktası ana ekranın üst satırındaki Idea Arena ikonudur (editörde arena seçeneği yoktur). İkona basınca alt menünün üstünde bir sheet açılır:
+
+```
+Sheet (useRootNavigator, en fazla ekranın %75'i)
+├─ "Idea Arena" (titleLarge) · ipucu: "Pick the first note." → "Pick a note to debate "<A>"." → ""<A>" vs "<B>""
+├─ Not listesi: ilk dokunulan A (turuncu daire), ikinci B (antrasit daire); seçili satır vurgulu,
+│  iki not seçiliyken diğerleri pasif; seçili nota tekrar dokunmak onu bırakır
+└─ "Start debate" (FilledButton, yalnızca iki not seçiliyken etkin) → `/arena?a=<id>&b=<id>`
+```
+
+2'den az not varsa sheet açılmaz, "You need at least two notes to start a debate." snackbar'ı gösterilir.
 
 ```
 Scaffold
