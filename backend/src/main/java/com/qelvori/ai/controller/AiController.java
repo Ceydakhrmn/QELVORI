@@ -56,8 +56,9 @@ public class AiController {
     }
 
     @Operation(summary = "Idea Arena: let two notes debate",
-            description = "Signed-in users send noteAId and noteBId (their own notes); guests send the two "
-                    + "notes' text in noteA and noteB. Returns each note's position, the rounds of the debate, "
+            description = "For each note, signed-in users send its id (noteAId, noteBId: their own notes) or "
+                    + "its title and text (noteA, noteB) when it is not saved on the server; guests always send "
+                    + "the text. Returns each note's position, the rounds of the debate, "
                     + "the fox's verdict and a synthesis in Markdown. Nothing is saved. Counts as one AI request.")
     @PostMapping("/notes/debate")
     public DebateResponse debate(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody DebateRequest request) {

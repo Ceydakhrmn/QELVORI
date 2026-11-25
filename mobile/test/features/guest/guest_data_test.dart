@@ -266,6 +266,7 @@ void main() {
       final debate = await ai.debate(a, b);
 
       final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
       expect(sent.path, '/api/v1/ai/notes/debate');
       expect(sent.data, {
         'noteA': {'title': 'Redis', 'content': 'Fast in memory'},
