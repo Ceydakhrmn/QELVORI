@@ -104,20 +104,17 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 150));
     }
-    expect(find.text('Vori is weighing your question…'), findsOneWidget);
-    expect(find.text('You asked'), findsOneWidget);
+    expect(find.text('Vori is putting your question to both sides…'), findsOneWidget);
+    expect(find.text('Your question · Moderator'), findsOneWidget);
     // the debate so far and the first synthesis go with the question
     expect(ai.debateQuestions.single.question, 'What if traffic doubles?');
-    expect(ai.debateQuestions.single.previousRounds.map((r) => r.argument), [
-      'Memory is fast',
-      'One less service to run',
-    ]);
+    expect(ai.debateQuestions.single.history.map((r) => r.argument), ['Memory is fast', 'One less service to run']);
     expect(ai.debateQuestions.single.synthesis, '# Caching plan\n\nStart with Postgres.');
 
     ai.debateGate!.complete();
     await tester.pumpAndSettle();
 
-    expect(find.text('Vori is weighing your question…'), findsNothing);
+    expect(find.text('Vori is putting your question to both sides…'), findsNothing);
     expect(find.text('Round 3 · Your question'), findsOneWidget);
     expect(find.text('Round 4 · Your question'), findsOneWidget);
     expect(find.text('A on "What if traffic doubles?"'), findsOneWidget);
@@ -146,8 +143,8 @@ void main() {
 
     final second = ai.debateQuestions.last;
     expect(second.question, 'What if the budget is tight?');
-    expect(second.previousRounds, hasLength(4));
-    expect(second.previousRounds.last.roundTitle, 'Question: What if traffic doubles?');
+    expect(second.history, hasLength(4));
+    expect(second.history.last.roundTitle, 'Question: What if traffic doubles?');
     expect(second.synthesis, '# Caching plan\n\nAnswered: What if traffic doubles?');
     expect(find.text('Updated with 2 answers'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
@@ -175,12 +172,93 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AI unavailable right now.'), findsOneWidget);
-    expect(find.text('You asked'), findsNothing);
-    expect(find.text('Vori is weighing your question…'), findsNothing);
+    expect(find.text('Your question · Moderator'), findsNothing);
+    expect(find.text('Vori is putting your question to both sides…'), findsNothing);
     // the debate is still there and was not loaded again
     expect(find.text('Synthesis'), findsOneWidget);
     expect(ai.debates, hasLength(1));
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'What if we skip caching?');
+  });
+
+  testWidgets('the question bar is there while the debate loads, and an early question waits for it', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository()..debateLoadGate = Completer<void>();
+    await pumpSignedInApp(
+      tester,
+      notes: FakeNotesRepository([
+        testNote(id: 'a', title: 'Redis', content: 'Redis keeps data in memory.'),
+        testNote(id: 'b', title: 'Postgres', content: 'Postgres can cache too.'),
+      ]),
+      ai: ai,
+    );
+    await _pickTwo(tester);
+    await tester.tap(find.text('Start debate'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Vori is listening to both sides…'), findsOneWidget);
+    final field = find.byType(TextField);
+    expect(tester.widget<TextField>(field).enabled, isTrue);
+
+    await tester.enterText(field, 'Which one is cheaper to run?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ask'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // shown at once as the moderator's question, sent only once the debate is there
+    expect(find.text('Your question · Moderator'), findsOneWidget);
+    expect(find.text('Vori will put this to both sides once the debate is ready'), findsOneWidget);
+    expect(ai.debateQuestions, isEmpty);
+
+    ai.debateLoadGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(ai.debateQuestions.single.question, 'Which one is cheaper to run?');
+    expect(ai.debateQuestions.single.history.map((r) => r.argument), ['Memory is fast', 'One less service to run']);
+    expect(find.text('A on "Which one is cheaper to run?"'), findsOneWidget);
+    expect(find.text('Vori on your question'), findsOneWidget);
+  });
+
+  testWidgets('questions can follow each other while one is being answered', (tester) async {
+    final ai = FakeAiRepository()..debateGate = Completer<void>();
+    await _openArena(tester, ai: ai);
+
+    await tester.tap(find.text('What if traffic doubles?'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // the field stays open while Vori is busy
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+    await tester.enterText(find.byType(TextField), 'And if the budget is tight?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ask'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Vori is putting your question to both sides…'), findsOneWidget);
+    expect(find.text('Waiting for its turn'), findsOneWidget);
+    expect(find.text('Your question · Moderator'), findsNWidgets(2));
+    expect(ai.debateQuestions, hasLength(1));
+
+    ai.debateGate!.complete();
+    await tester.pumpAndSettle();
+
+    // the second question went out after the first answer, and knew it
+    expect(ai.debateQuestions.map((q) => q.question), ['What if traffic doubles?', 'And if the budget is tight?']);
+    expect(ai.debateQuestions.last.history, hasLength(4));
+    expect(ai.debateQuestions.last.synthesis, '# Caching plan\n\nAnswered: What if traffic doubles?');
+    expect(find.text('Waiting for its turn'), findsNothing);
+    expect(find.text('Updated with 2 answers'), findsOneWidget);
+    expect(find.text('Round 5 · Your question'), findsOneWidget);
+    expect(find.text('Round 6 · Your question'), findsOneWidget);
+  });
+
+  testWidgets('when the debate fails the question bar stays but cannot send', (tester) async {
+    final ai = FakeAiRepository()..failuresLeft = 1;
+    await _openArena(tester, ai: ai);
+
+    expect(find.text('AI unavailable right now.'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
   });
 
   testWidgets('saving the synthesis creates a note and opens it', (tester) async {

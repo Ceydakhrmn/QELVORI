@@ -528,9 +528,12 @@ Sheet (useRootNavigator, en fazla ekranın %75'i)
 ```
 Scaffold
 ├─ AppBar: Geri · "Idea Arena" · sağda yer imi ikonu (tooltip "Save synthesis note")
-├─ Yükleniyor: Vori (dinliyor, 140) · "Vori is listening to both sides…" · StripedProgressBar
-├─ Hata: üzgün Vori · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
-└─ Column
+└─ Column (soru alanı her durumda en altta, klavyeyle birlikte yukarı çıkar)
+   ├─ Yükleniyor: Vori (dinliyor, 140) · "Vori is listening to both sides…" · StripedProgressBar;
+   │  bu sırada sorulan sorular altında balon olarak durur ("Vori will put this to both sides once the
+   │  debate is ready") ve tartışma gelince sırayla sorulur
+   ├─ Hata: üzgün Vori · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi
+   │  açılır); soru alanı görünür ama pasif
    ├─ Expanded → SingleChildScrollView(padding 20; tembel liste değil, yeni soruya tam kaydırılabilsin)
    │  ├─ Hakem kartı (surface, border, köşe AppRadius.lg): Vori (72) · "Referee · Vori" hapı (antrasit) ·
    │  │  "Core conflict" (titleSmall primaryText) + 2-3 cümle · altta "A <başlık> vs B <başlık>"
@@ -542,23 +545,28 @@ Scaffold
    │  │  Zayıf nokta rozeti (varsa): köşe AppRadius.sm; A'da surface, B'de onInverseSurface %12 zemin;
    │  │  gps_fixed ikonu (turuncu) · "Weak spot in B" (kalın, turuncu) + açıklama (bodySmall)
    │  ├─ "Vori's verdict" kartı: turuncu kenarlık 1.5, köşe AppRadius.lg, solda Vori (56)
-   │  ├─ Her soru için: "You asked" balonu (sağda, primary, sağ alt köşe 4) · iki yeni tur kartı
-   │  │  ("Round n · Your question", A ve B) · "Vori on your question" kartı (Vori 44)
-   │  ├─ Soru beklenirken: soru balonu · Vori (52) + "Vori is weighing your question…" + StripedProgressBar
+   │  ├─ Her soru için: moderatör balonu (sağda, primary, sağ alt köşe 4; campaign ikonu ve
+   │  │  "Your question · Moderator" etiketi) · iki yeni tur kartı ("Round n · Your question", A ve B) ·
+   │  │  "Vori on your question" kartı (Vori 44): hangi taraf net cevap verdi, hangisi kaçamak yaptı
+   │  ├─ Cevaplanan soru: moderatör balonu · Vori (52) + "Vori is putting your question to both sides…" +
+   │  │  StripedProgressBar
+   │  ├─ Sırada bekleyen sorular: moderatör balonu + italik "Waiting for its turn"
    │  ├─ "Synthesis" başlığı · soru cevaplandıysa sağda "Updated with n answers" hapı (primaryLight)
    │  ├─ Markdown kartı (koyu temada darkConfig), her zaman en güncel sentez
    │  └─ "Save synthesis note" (FilledButton, tam genişlik)
    └─ Soru alanı (surface, üstte border çizgisi, SafeArea)
-      ├─ Önerilen sorular: yatay kayan QelvoriPill'ler (auto_awesome ikonu, en fazla 300 dp, tek satır);
-      │  sorulan öneri listeden çıkar; dokunmak soruyu hemen gönderir
+      ├─ Önerilen sorular (tartışma gelince): yatay kayan QelvoriPill'ler (auto_awesome ikonu, en fazla
+      │  300 dp, tek satır); sorulan ya da sırada bekleyen öneri listeden çıkar; dokunmak soruyu gönderir
       └─ TextField (1-3 satır, en fazla 500 karakter) "Ask the debate a question (e.g. "What if the budget
-         is tight?")" · IconButton.filled yukarı ok (tooltip "Ask"; boşken ve beklerken pasif)
+         is tight?")" · IconButton.filled yukarı ok (tooltip "Ask"; yalnızca alan boşken pasif). Bir soru
+         cevaplanırken de yazılabilir: yeni soru sıraya girer
 ```
 
-- Soru gönderilince soru balonu ekranın üstüne kaydırılır; cevap gelince de cevap baştan okunsun diye aynı balona dönülür.
+- Kullanıcı tartışmanın her anında moderatör olarak araya girebilir: tartışma yüklenirken, turları okurken ya da sonrasında. Sorular sırayla, her biri o ana kadarki bütün tartışmayla (önceki cevaplar dahil) ve güncel sentezle birlikte sorulur.
+- Soru gönderilince ekran aşağı, yeni soru balonuna kaydırılır; cevap gelince de cevap baştan okunsun diye aynı balona dönülür.
 - Soru başarısız olursa snackbar gösterilir, tartışma olduğu gibi kalır, yazılan soru alana geri konur. Misafir limitindeyse yalnızca yükseltme penceresi açılır.
 - "Save synthesis note" (alttaki buton ya da üst bardaki ikon) her zaman en güncel sentezi kaydeder: ilk `# ` satırı not başlığı olur, yoksa başlık "Synthesis: A × B". Kayıttan sonra "Synthesis note saved" gösterilir ve yeni nota geçilir.
-- Ekran okuyucu tur kartlarını "Round n · …. Note A, <başlık>: … Weak spot in B: …" diye, soru balonunu "You asked: …" diye okur. Vori görselleri okunmaz.
+- Ekran okuyucu tur kartlarını "Round n · …. Note A, <başlık>: … Weak spot in B: …" diye, soru balonunu "Your question, as moderator: …" diye okur. Vori görselleri okunmaz.
 - İlk tartışma ve her soru birer AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
 
 ---

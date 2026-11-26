@@ -60,6 +60,7 @@ class AiRepository {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/v1/ai/notes/debate',
+        options: Options(receiveTimeout: debateTimeout),
         data: {'noteAId': a.id, 'noteBId': b.id},
       );
       return Debate.fromJson(response.data!);
@@ -73,17 +74,18 @@ class AiRepository {
   Future<DebateReply> askDebate({
     required Note a,
     required Note b,
-    required List<DebateRound> previousRounds,
+    required List<DebateRound> history,
     required String synthesis,
     required String question,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/v1/ai/notes/debate/ask',
+        options: Options(receiveTimeout: debateTimeout),
         data: debateAskBody(
           noteA: (title: a.title, content: a.content),
           noteB: (title: b.title, content: b.content),
-          previousRounds: previousRounds,
+          history: history,
           synthesis: synthesis,
           question: question,
         ),

@@ -119,7 +119,7 @@ class DebateExchange {
 Map<String, dynamic> debateAskBody({
   required ({String title, String content}) noteA,
   required ({String title, String content}) noteB,
-  required List<DebateRound> previousRounds,
+  required List<DebateRound> history,
   required String synthesis,
   required String question,
 }) => {
@@ -127,7 +127,10 @@ Map<String, dynamic> debateAskBody({
   'noteAContent': noteA.content,
   'noteBTitle': noteB.title,
   'noteBContent': noteB.content,
-  'previousRounds': [for (final round in previousRounds) round.toJson()],
+  'history': [for (final round in history) round.toJson()],
   'currentSynthesizedMarkdown': synthesis,
-  'userQuestion': question,
+  'question': question,
 };
+
+/// A deep debate can take a free model most of a minute, and the server may try a second one.
+const debateTimeout = Duration(minutes: 2);

@@ -89,7 +89,7 @@ void main() {
     final reply = await repository.askDebate(
       a: testNote(id: 'a', title: 'Redis', content: 'Fast'),
       b: testNote(id: 'b', title: 'Postgres', content: 'Simple'),
-      previousRounds: const [
+      history: const [
         DebateRound(roundTitle: 'Opening Thesis', speaker: 'A', argument: 'Memory', weaknessExposed: 'No load test'),
         DebateRound(roundTitle: 'Counter-Attack', speaker: 'B', argument: 'Simpler'),
       ],
@@ -105,12 +105,12 @@ void main() {
       'noteAContent': 'Fast',
       'noteBTitle': 'Postgres',
       'noteBContent': 'Simple',
-      'previousRounds': [
+      'history': [
         {'roundTitle': 'Opening Thesis', 'speaker': 'A', 'argument': 'Memory', 'weaknessExposed': 'No load test'},
         {'roundTitle': 'Counter-Attack', 'speaker': 'B', 'argument': 'Simpler'},
       ],
       'currentSynthesizedMarkdown': '# Plan',
-      'userQuestion': 'What if the budget is tight?',
+      'question': 'What if the budget is tight?',
     });
     expect(reply.voriComment, 'B wins this one');
     expect(reply.updatedSynthesizedMarkdown, '# Plan v2');
