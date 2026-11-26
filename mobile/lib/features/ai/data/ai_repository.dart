@@ -55,7 +55,7 @@ class AiRepository {
     }
   }
 
-  /// The Idea Arena: lets two of the user's notes debate. Counts as one AI request.
+  /// The Idea Arena: lets two of the user's notes debate in rounds. Counts as one AI request.
   Future<Debate> debate(Note a, Note b) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
@@ -63,6 +63,32 @@ class AiRepository {
         data: {'noteAId': a.id, 'noteBId': b.id},
       );
       return Debate.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// A question to a finished debate: both notes answer it and the synthesis is updated. Counts as one
+  /// AI request.
+  Future<DebateReply> askDebate({
+    required Note a,
+    required Note b,
+    required List<DebateRound> previousRounds,
+    required String synthesis,
+    required String question,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/debate/ask',
+        data: debateAskBody(
+          noteA: (title: a.title, content: a.content),
+          noteB: (title: b.title, content: b.content),
+          previousRounds: previousRounds,
+          synthesis: synthesis,
+          question: question,
+        ),
+      );
+      return DebateReply.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }

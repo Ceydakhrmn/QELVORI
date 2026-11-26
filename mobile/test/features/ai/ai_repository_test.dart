@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/core/network/api_exception.dart';
 import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
+import 'package:qelvori/features/arena/domain/debate.dart';
 
 import '../../support/fake_http.dart';
 import '../../support/fakes.dart';
@@ -51,12 +52,12 @@ void main() {
       (_) => jsonBody({
         'noteATitle': 'Redis',
         'noteBTitle': 'Postgres',
-        'noteAThesis': 'Fast',
-        'noteBCounter': 'Simple',
+        'coreConflict': 'Speed or simplicity',
         'rounds': [
-          {'speaker': 'A', 'argument': 'Memory'},
+          {'roundTitle': 'Opening Thesis', 'speaker': 'A', 'argument': 'Memory', 'weaknessExposed': 'B ignores load'},
         ],
-        'foxVerdict': 'Even',
+        'voriVerdict': 'Even',
+        'suggestedQuestions': ['What if traffic doubles?'],
         'synthesizedMarkdown': '# Plan',
       }),
     );
@@ -67,8 +68,52 @@ void main() {
     expect(request.method, 'POST');
     expect(request.path, '/api/v1/ai/notes/debate');
     expect(request.data, {'noteAId': 'a', 'noteBId': 'b'});
-    expect(debate.foxVerdict, 'Even');
+    expect(debate.coreConflict, 'Speed or simplicity');
+    expect(debate.voriVerdict, 'Even');
     expect(debate.rounds.single.isA, isTrue);
+    expect(debate.rounds.single.roundTitle, 'Opening Thesis');
+    expect(debate.rounds.single.weaknessExposed, 'B ignores load');
+    expect(debate.suggestedQuestions, ['What if traffic doubles?']);
+  });
+
+  test('a question to the debate posts both notes, the rounds so far and the synthesis', () async {
+    answer(
+      (_) => jsonBody({
+        'noteAResponse': 'A holds',
+        'noteBResponse': 'B holds',
+        'voriComment': 'B wins this one',
+        'updatedSynthesizedMarkdown': '# Plan v2',
+      }),
+    );
+
+    final reply = await repository.askDebate(
+      a: testNote(id: 'a', title: 'Redis', content: 'Fast'),
+      b: testNote(id: 'b', title: 'Postgres', content: 'Simple'),
+      previousRounds: const [
+        DebateRound(roundTitle: 'Opening Thesis', speaker: 'A', argument: 'Memory', weaknessExposed: 'No load test'),
+        DebateRound(roundTitle: 'Counter-Attack', speaker: 'B', argument: 'Simpler'),
+      ],
+      synthesis: '# Plan',
+      question: 'What if the budget is tight?',
+    );
+
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/api/v1/ai/notes/debate/ask');
+    expect(request.data, {
+      'noteATitle': 'Redis',
+      'noteAContent': 'Fast',
+      'noteBTitle': 'Postgres',
+      'noteBContent': 'Simple',
+      'previousRounds': [
+        {'roundTitle': 'Opening Thesis', 'speaker': 'A', 'argument': 'Memory', 'weaknessExposed': 'No load test'},
+        {'roundTitle': 'Counter-Attack', 'speaker': 'B', 'argument': 'Simpler'},
+      ],
+      'currentSynthesizedMarkdown': '# Plan',
+      'userQuestion': 'What if the budget is tight?',
+    });
+    expect(reply.voriComment, 'B wins this one');
+    expect(reply.updatedSynthesizedMarkdown, '# Plan v2');
   });
 
   test('turns server errors into readable messages', () async {

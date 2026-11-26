@@ -61,7 +61,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/", "/*", "/assets/**", "/icons/**", "/canvaskit/**")
                         .permitAll()
                         // guest tokens open the AI endpoints only; a guest's notes never reach the server
-                        .requestMatchers("/api/v1/ai/execute", "/api/v1/ai/ask", "/api/v1/ai/usage", "/api/v1/ai/notes/debate")
+                        .requestMatchers("/api/v1/ai/execute", "/api/v1/ai/ask", "/api/v1/ai/usage",
+                                "/api/v1/ai/notes/debate", "/api/v1/ai/notes/debate/ask")
                         .authenticated()
                         .anyRequest().access((authentication, context) -> new AuthorizationDecision(
                                 isSignedInUser(authentication.get()))))
