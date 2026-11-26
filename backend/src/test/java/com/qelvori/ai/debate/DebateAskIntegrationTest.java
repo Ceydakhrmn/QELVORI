@@ -44,12 +44,12 @@ class DebateAskIntegrationTest {
     private static final String BODY = """
             {"noteATitle": "Redis", "noteAContent": "Redis keeps data in memory.",
              "noteBTitle": "Postgres", "noteBContent": "Postgres can cache too.",
-             "previousRounds": [
+             "history": [
                {"roundTitle": "Opening Thesis", "speaker": "A", "argument": "Memory is fast",
                 "weaknessExposed": "B ignores peak load"},
                {"roundTitle": "Counter-Attack", "speaker": "b", "argument": "One less service"}],
              "currentSynthesizedMarkdown": "# Caching plan\\n\\n- Start with Postgres.",
-             "userQuestion": "What if the budget is tight?"}""";
+             "question": "What if the budget is tight?"}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -88,6 +88,32 @@ class DebateAskIntegrationTest {
                 "<synthesis>\n# Caching plan",
                 "<question>\nWhat if the budget is tight?\n</question>");
         assertThat(jdbc.queryForObject("SELECT operation FROM ai_usage", String.class)).isEqualTo("DEBATE_ASK");
+    }
+
+    @Test
+    void theEarlierFieldNamesStillWork() throws Exception {
+        Tokens tokens = AuthTestSupport.register(mockMvc, "ceyda@example.com");
+
+        ask(tokens.bearer(), BODY.replace("\"history\"", "\"previousRounds\"")
+                .replace("\"question\"", "\"userQuestion\""))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AiPrompt> prompt = ArgumentCaptor.forClass(AiPrompt.class);
+        verify(aiClient).complete(prompt.capture());
+        assertThat(prompt.getValue().user()).contains("[Opening Thesis] A: Memory is fast",
+                "<question>\nWhat if the budget is tight?\n</question>");
+    }
+
+    @Test
+    void voriJudgesWhoAnsweredAndWhoDodged() throws Exception {
+        Tokens tokens = AuthTestSupport.register(mockMvc, "ceyda@example.com");
+
+        ask(tokens.bearer(), BODY).andExpect(status().isOk());
+
+        ArgumentCaptor<AiPrompt> prompt = ArgumentCaptor.forClass(AiPrompt.class);
+        verify(aiClient).complete(prompt.capture());
+        assertThat(prompt.getValue().system()).contains("moderator", "answered the question clearly", "dodged",
+                "new insight");
     }
 
     @Test

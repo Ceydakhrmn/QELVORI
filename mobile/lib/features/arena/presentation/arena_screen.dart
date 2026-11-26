@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,101 +19,187 @@ import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../domain/debate.dart';
 
-/// Everything the arena shows: the two notes, the debate, the questions asked so far and the latest
-/// synthesis. [asking] is the question Vori is weighing right now, if any.
+/// Everything the arena shows. Until [debate] arrives (or [error] says it will not), the user can
+/// already ask questions: they wait in [waiting] and are put to both sides one at a time. [asking] is
+/// the question Vori is putting to both sides right now.
 class ArenaState {
   const ArenaState({
-    required this.a,
-    required this.b,
-    required this.debate,
+    this.a,
+    this.b,
+    this.debate,
+    this.error,
     this.exchanges = const [],
-    required this.synthesis,
+    this.synthesis = '',
     this.asking,
+    this.waiting = const [],
   });
 
-  final Note a;
-  final Note b;
-  final Debate debate;
+  final Note? a;
+  final Note? b;
+  final Debate? debate;
+
+  /// Why the debate could not be loaded.
+  final Object? error;
   final List<DebateExchange> exchanges;
   final String synthesis;
   final String? asking;
+  final List<String> waiting;
+
+  bool get loading => debate == null && error == null;
 
   /// The rounds so far, answers to earlier questions included, in the order they happened.
-  List<DebateRound> get history => [...debate.rounds, for (final exchange in exchanges) ...exchange.asRounds];
+  List<DebateRound> get history => [...?debate?.rounds, for (final exchange in exchanges) ...exchange.asRounds];
 
   /// The suggested questions not asked yet.
   List<String> get openQuestions => [
-    for (final q in debate.suggestedQuestions)
-      if (!exchanges.any((e) => e.question == q) && q != asking) q,
+    for (final q in debate?.suggestedQuestions ?? const <String>[])
+      if (!exchanges.any((e) => e.question == q) && q != asking && !waiting.contains(q)) q,
   ];
 
-  ArenaState copyWith({List<DebateExchange>? exchanges, String? synthesis, String? asking, bool clearAsking = false}) =>
-      ArenaState(
-        a: a,
-        b: b,
-        debate: debate,
-        exchanges: exchanges ?? this.exchanges,
-        synthesis: synthesis ?? this.synthesis,
-        asking: clearAsking ? null : asking ?? this.asking,
-      );
+  ArenaState copyWith({
+    Note? a,
+    Note? b,
+    Debate? debate,
+    Object? error,
+    bool clearError = false,
+    List<DebateExchange>? exchanges,
+    String? synthesis,
+    String? asking,
+    bool clearAsking = false,
+    List<String>? waiting,
+  }) => ArenaState(
+    a: a ?? this.a,
+    b: b ?? this.b,
+    debate: debate ?? this.debate,
+    error: clearError ? null : error ?? this.error,
+    exchanges: exchanges ?? this.exchanges,
+    synthesis: synthesis ?? this.synthesis,
+    asking: clearAsking ? null : asking ?? this.asking,
+    waiting: waiting ?? this.waiting,
+  );
 }
 
-/// Loads the notes [ids] and lets them debate, then takes the user's questions one at a time.
-class ArenaController extends AsyncNotifier<ArenaState> {
+/// A question that could not wait for the debate: it failed to load.
+class DebateNotLoaded implements Exception {
+  const DebateNotLoaded();
+}
+
+/// Loads the notes [ids] and lets them debate. Questions can be asked from the first moment; they are
+/// queued and put to both sides one at a time, each with the whole debate so far.
+class ArenaController extends Notifier<ArenaState> {
   ArenaController(this.ids);
 
   final (String, String) ids;
+  final _queue = <(String, Completer<void>)>[];
+  bool _draining = false;
 
   @override
-  Future<ArenaState> build() async {
-    final notes = ref.read(notesRepositoryProvider);
-    final a = await notes.get(ids.$1);
-    final b = await notes.get(ids.$2);
-    final debate = await ref.read(aiRepositoryProvider).debate(a, b);
-    return ArenaState(a: a, b: b, debate: debate, synthesis: debate.synthesizedMarkdown);
+  ArenaState build() {
+    Future.microtask(_load);
+    return const ArenaState();
   }
 
-  /// Puts [question] to the debate; the answer becomes a new round and the synthesis is replaced by the
-  /// updated one. Throws when the question could not be answered (the debate stays as it was).
-  Future<void> ask(String question) async {
-    final current = state.value;
-    if (current == null || current.asking != null) {
+  /// Loads the debate again after it failed.
+  Future<void> retry() async {
+    state = state.copyWith(clearError: true);
+    await _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final notes = ref.read(notesRepositoryProvider);
+      final a = await notes.get(ids.$1);
+      final b = await notes.get(ids.$2);
+      final debate = await ref.read(aiRepositoryProvider).debate(a, b);
+      if (!ref.mounted) {
+        return;
+      }
+      state = state.copyWith(a: a, b: b, debate: debate, synthesis: debate.synthesizedMarkdown);
+      unawaited(_drain());
+    } catch (e) {
+      if (!ref.mounted) {
+        return;
+      }
+      state = state.copyWith(error: e, waiting: const []);
+      _failAll(const DebateNotLoaded());
+    }
+  }
+
+  /// Puts [question] to both sides as soon as the debate and the questions before it allow. The answer
+  /// becomes a new round and replaces the synthesis. Throws when the question could not be answered;
+  /// the debate stays as it was.
+  Future<void> ask(String question) {
+    final answered = Completer<void>();
+    _queue.add((question, answered));
+    state = state.copyWith(waiting: [...state.waiting, question]);
+    unawaited(_drain());
+    return answered.future;
+  }
+
+  Future<void> _drain() async {
+    if (_draining || state.debate == null) {
       return;
     }
-    state = AsyncData(current.copyWith(asking: question));
+    _draining = true;
     try {
-      final reply = await ref
-          .read(aiRepositoryProvider)
-          .askDebate(
-            a: current.a,
-            b: current.b,
-            previousRounds: current.history,
-            synthesis: current.synthesis,
-            question: question,
+      while (_queue.isNotEmpty && ref.mounted) {
+        final (question, answered) = _queue.removeAt(0);
+        final current = state;
+        state = current.copyWith(waiting: [...current.waiting]..remove(question), asking: question);
+        try {
+          final reply = await ref
+              .read(aiRepositoryProvider)
+              .askDebate(
+                a: current.a!,
+                b: current.b!,
+                history: current.history,
+                synthesis: current.synthesis,
+                question: question,
+              );
+          if (!ref.mounted) {
+            return;
+          }
+          state = state.copyWith(
+            exchanges: [
+              ...state.exchanges,
+              DebateExchange(question: question, reply: reply),
+            ],
+            synthesis: reply.updatedSynthesizedMarkdown,
+            clearAsking: true,
           );
-      state = AsyncData(
-        current.copyWith(
-          exchanges: [
-            ...current.exchanges,
-            DebateExchange(question: question, reply: reply),
-          ],
-          synthesis: reply.updatedSynthesizedMarkdown,
-          clearAsking: true,
-        ),
-      );
-    } catch (_) {
-      state = AsyncData(current.copyWith(clearAsking: true));
-      rethrow;
+          answered.complete();
+        } catch (e) {
+          if (!ref.mounted) {
+            return;
+          }
+          state = state.copyWith(clearAsking: true);
+          answered.completeError(e);
+          // out of requests: the questions behind it would be refused too
+          if (e is GuestLimitException) {
+            state = state.copyWith(waiting: const []);
+            _failAll(e);
+          }
+        }
+      }
+    } finally {
+      _draining = false;
     }
+  }
+
+  void _failAll(Object error) {
+    for (final (_, answered) in _queue) {
+      answered.completeError(error);
+    }
+    _queue.clear();
   }
 }
 
-final arenaProvider = AsyncNotifierProvider.autoDispose.family<ArenaController, ArenaState, (String, String)>(
+final arenaProvider = NotifierProvider.autoDispose.family<ArenaController, ArenaState, (String, String)>(
   ArenaController.new,
 );
 
-/// The Idea Arena: Vori referees two notes debating in rounds, the user can put questions to the debate,
-/// and the latest synthesis can be saved as a note.
+/// The Idea Arena: Vori referees two notes debating in rounds. The question bar at the bottom is always
+/// there, so the user can step in as moderator at any moment, and the latest synthesis can be saved.
 class ArenaScreen extends ConsumerStatefulWidget {
   const ArenaScreen({super.key, required this.aId, required this.bId});
 
@@ -137,7 +225,7 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
     super.dispose();
   }
 
-  /// Brings the newest question to the top, so its answer is read from the start.
+  /// Scrolls down to the newest question, so its answer is read from the start.
   void _showLatestQuestion() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _latestQuestion.currentContext;
@@ -149,14 +237,15 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
 
   Future<bool> _ask(String question) async {
     final messenger = ScaffoldMessenger.of(context);
+    final answer = ref.read(arenaProvider(_ids).notifier).ask(question);
     _showLatestQuestion();
     try {
-      await ref.read(arenaProvider(_ids).notifier).ask(question);
+      await answer;
       _showLatestQuestion();
       return true;
     } catch (e) {
-      // a guest at the limit already sees the upgrade sheet
-      if (e is! GuestLimitException) {
+      // a guest at the limit already sees the upgrade sheet; a failed debate shows its own message
+      if (e is! GuestLimitException && e is! DebateNotLoaded) {
         messenger.showSnackBar(SnackBar(content: Text(ApiException.from(e).message)));
       }
       return false;
@@ -164,13 +253,14 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
   }
 
   Future<void> _save(ArenaState arena) async {
-    if (await guestAtLimit(ref, GuestFeature.notes) || !mounted) {
+    final debate = arena.debate;
+    if (debate == null || await guestAtLimit(ref, GuestFeature.notes) || !mounted) {
       return;
     }
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final synthesis = arena.debate.synthesisNoteOf(arena.synthesis);
+      final synthesis = debate.synthesisNoteOf(arena.synthesis);
       final note = await ref.read(notesRepositoryProvider).create(title: synthesis.title, content: synthesis.content);
       ref.read(notesChangedProvider.notifier).changed();
       messenger.showSnackBar(const SnackBar(content: Text('Synthesis note saved')));
@@ -191,65 +281,91 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
   @override
   Widget build(BuildContext context) {
     final arena = ref.watch(arenaProvider(_ids));
+    final error = arena.error;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Idea Arena'),
         actions: [
-          if (arena case AsyncData(:final value))
+          if (arena.debate != null)
             IconButton(
               tooltip: 'Save synthesis note',
               icon: const Icon(Icons.bookmark_add_outlined),
-              onPressed: _saving ? null : () => _save(value),
+              onPressed: _saving ? null : () => _save(arena),
             ),
         ],
       ),
-      body: switch (arena) {
-        AsyncData(:final value) => Column(
-          children: [
-            Expanded(
-              child: _Debate(
-                arena: value,
+      // the question bar sits under the debate in every state, and rises with the keyboard
+      body: Column(
+        children: [
+          Expanded(
+            child: switch (arena) {
+              ArenaState(debate: != null) => _Debate(
+                arena: arena,
                 controller: _scroll,
                 latestQuestion: _latestQuestion,
                 saving: _saving,
-                onSave: () => _save(value),
+                onSave: () => _save(arena),
               ),
-            ),
-            _AskBar(arena: value, onAsk: _ask),
-          ],
-        ),
-        AsyncError(:final error) => _Failed(
-          message: ApiException.from(error).message,
-          onRetry: error is GuestLimitException ? null : () => ref.invalidate(arenaProvider(_ids)),
-        ),
-        _ => const _Listening(),
-      },
+              ArenaState(error: != null) => _Failed(
+                message: ApiException.from(error!).message,
+                onRetry: error is GuestLimitException ? null : () => ref.read(arenaProvider(_ids).notifier).retry(),
+              ),
+              _ => _Listening(waiting: arena.waiting, latestQuestion: _latestQuestion, controller: _scroll),
+            },
+          ),
+          _AskBar(arena: arena, enabled: error == null, onAsk: _ask),
+        ],
+      ),
     );
   }
 }
 
-/// While the AI is thinking: Vori on the referee's chair, listening.
+/// While the AI is thinking: Vori on the referee's chair, listening. Questions asked meanwhile wait
+/// below.
 class _Listening extends StatelessWidget {
-  const _Listening();
+  const _Listening({required this.waiting, required this.latestQuestion, required this.controller});
+
+  final List<String> waiting;
+  final GlobalKey latestQuestion;
+  final ScrollController controller;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Center(
-      child: Padding(
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        controller: controller,
         padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const FoxMascot(pose: FoxPose(lookY: -0.3), size: 140),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Vori is listening to both sides…', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              width: 200,
-              child: StripedProgressBar(color: colors.primary, track: colors.primaryLight),
-            ),
-          ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 2 * AppSpacing.xl),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: FoxMascot(pose: FoxPose(lookY: -0.3), size: 140)),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'Vori is listening to both sides…',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Center(
+                child: SizedBox(
+                  width: 200,
+                  child: StripedProgressBar(color: colors.primary, track: colors.primaryLight),
+                ),
+              ),
+              for (final (i, question) in waiting.indexed) ...[
+                const SizedBox(height: AppSpacing.lg),
+                _Question(
+                  key: i == waiting.length - 1 ? latestQuestion : null,
+                  text: question,
+                  status: 'Vori will put this to both sides once the debate is ready',
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -264,7 +380,7 @@ class _Failed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -301,8 +417,14 @@ class _Debate extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
-    final debate = arena.debate;
+    final debate = arena.debate!;
     var number = 0;
+    // the newest question carries the key the screen scrolls to
+    final newest = arena.waiting.isNotEmpty
+        ? arena.waiting.length - 1
+        : arena.asking != null
+        ? -1
+        : null;
     // not a lazy list: every round is built, so a new question can be scrolled to exactly
     return SingleChildScrollView(
       controller: controller,
@@ -321,7 +443,7 @@ class _Debate extends StatelessWidget {
           for (final (i, exchange) in arena.exchanges.indexed) ...[
             const SizedBox(height: AppSpacing.lg),
             _Question(
-              key: arena.asking == null && i == arena.exchanges.length - 1 ? latestQuestion : null,
+              key: newest == null && i == arena.exchanges.length - 1 ? latestQuestion : null,
               text: exchange.question,
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -333,9 +455,13 @@ class _Debate extends StatelessWidget {
           ],
           if (arena.asking case final question?) ...[
             const SizedBox(height: AppSpacing.lg),
-            _Question(key: latestQuestion, text: question),
+            _Question(key: newest == -1 ? latestQuestion : null, text: question),
             const SizedBox(height: AppSpacing.md),
             const _Weighing(),
+          ],
+          for (final (i, question) in arena.waiting.indexed) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _Question(key: newest == i ? latestQuestion : null, text: question, status: 'Waiting for its turn'),
           ],
           const SizedBox(height: AppSpacing.xl),
           Row(
@@ -632,18 +758,20 @@ class _VoriCard extends StatelessWidget {
   }
 }
 
-/// The user's question, on the right like a sent message.
+/// The user's question as moderator, on the right like a sent message. [status] tells a question that
+/// is still waiting.
 class _Question extends StatelessWidget {
-  const _Question({super.key, required this.text});
+  const _Question({super.key, required this.text, this.status});
 
   final String text;
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
     return Semantics(
-      label: 'You asked: $text',
+      label: 'Your question, as moderator: $text${status == null ? '' : '. $status'}',
       excludeSemantics: true,
       child: Align(
         alignment: Alignment.centerRight,
@@ -662,12 +790,33 @@ class _Question extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'You asked',
-                style: theme.textTheme.labelSmall?.copyWith(color: colors.onPrimary.withValues(alpha: 0.8)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.campaign_outlined, size: 14, color: colors.onPrimary.withValues(alpha: 0.85)),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Flexible(
+                    child: Text(
+                      'Your question · Moderator',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(color: colors.onPrimary.withValues(alpha: 0.85)),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
               Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: colors.onPrimary)),
+              if (status case final status?) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  status,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.onPrimary.withValues(alpha: 0.85),
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -691,7 +840,7 @@ class _Weighing extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vori is weighing your question…', style: Theme.of(context).textTheme.titleSmall),
+              Text('Vori is putting your question to both sides…', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: AppSpacing.xs),
               StripedProgressBar(color: colors.primary, track: colors.primaryLight),
             ],
@@ -702,11 +851,15 @@ class _Weighing extends StatelessWidget {
   }
 }
 
-/// At the bottom: the suggested questions and a field to ask one's own.
+/// Always at the bottom: the suggested questions and a field to step in with one's own question at any
+/// moment. Questions asked while another is being answered wait for their turn.
 class _AskBar extends StatefulWidget {
-  const _AskBar({required this.arena, required this.onAsk});
+  const _AskBar({required this.arena, required this.enabled, required this.onAsk});
 
   final ArenaState arena;
+
+  /// False only when the debate failed to load.
+  final bool enabled;
 
   /// Asks the question; true when it was answered.
   final Future<bool> Function(String question) onAsk;
@@ -730,11 +883,9 @@ class _AskBarState extends State<_AskBar> {
     super.dispose();
   }
 
-  bool get _busy => widget.arena.asking != null;
-
   Future<void> _send(String text, {bool typed = false}) async {
     final question = text.trim();
-    if (question.isEmpty || _busy) {
+    if (question.isEmpty || !widget.enabled) {
       return;
     }
     FocusScope.of(context).unfocus();
@@ -778,7 +929,7 @@ class _AskBarState extends State<_AskBar> {
                         child: QelvoriPill(
                           label: questions[index],
                           icon: Icons.auto_awesome_outlined,
-                          onTap: _busy ? null : () => _send(questions[index]),
+                          onTap: widget.enabled ? () => _send(questions[index]) : null,
                         ),
                       ),
                     ),
@@ -793,7 +944,7 @@ class _AskBarState extends State<_AskBar> {
                       Expanded(
                         child: TextField(
                           controller: _field,
-                          enabled: !_busy,
+                          enabled: widget.enabled,
                           minLines: 1,
                           maxLines: 3,
                           maxLength: 500,
@@ -808,7 +959,9 @@ class _AskBarState extends State<_AskBar> {
                       const SizedBox(width: AppSpacing.xs),
                       IconButton.filled(
                         tooltip: 'Ask',
-                        onPressed: _busy || _field.text.trim().isEmpty ? null : () => _send(_field.text, typed: true),
+                        onPressed: !widget.enabled || _field.text.trim().isEmpty
+                            ? null
+                            : () => _send(_field.text, typed: true),
                         icon: const Icon(Icons.arrow_upward_rounded),
                       ),
                     ],

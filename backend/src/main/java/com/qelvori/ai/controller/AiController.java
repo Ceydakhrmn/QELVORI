@@ -71,10 +71,12 @@ public class AiController {
                 : debateService.debate(id, request);
     }
 
-    @Operation(summary = "Idea Arena: ask the debate a question",
-            description = "Send both notes' title and text, the rounds so far (earlier answers included), the "
-                    + "current synthesis (optional) and the question. Each note defends itself, Vori comments "
-                    + "and the synthesis comes back updated. Nothing is saved. Counts as one AI request.")
+    @Operation(summary = "Idea Arena: step in with a question",
+            description = "Can be asked at any moment of the debate. Send both notes' title and text, the debate "
+                    + "so far in history (earlier answers included), the current synthesis (optional) and the "
+                    + "question. Note A defends itself, note B answers it, Vori says which side answered clearly "
+                    + "and which dodged, and the synthesis comes back with the new insight. Nothing is saved. "
+                    + "Counts as one AI request.")
     @PostMapping("/notes/debate/ask")
     public DebateAskResponse askDebate(@AuthenticationPrincipal Jwt principal,
             @Valid @RequestBody DebateAskRequest request) {

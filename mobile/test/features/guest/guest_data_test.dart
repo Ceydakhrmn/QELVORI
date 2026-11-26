@@ -291,20 +291,20 @@ void main() {
       final a = await notes.create(title: 'Redis', content: 'Fast in memory');
       final b = await notes.create(title: 'Postgres', content: 'Simpler setup');
 
-      final reply = await ai.askDebate(a: a, b: b, previousRounds: const [], synthesis: '# Both', question: 'Why?');
+      final reply = await ai.askDebate(a: a, b: b, history: const [], synthesis: '# Both', question: 'Why?');
 
       final sent = adapter.requests.single;
       expect(sent.method, 'POST');
       expect(sent.path, '/api/v1/ai/notes/debate/ask');
       expect((sent.data as Map)['noteAContent'], 'Fast in memory');
-      expect((sent.data as Map)['userQuestion'], 'Why?');
+      expect((sent.data as Map)['question'], 'Why?');
       expect(reply.updatedSynthesizedMarkdown, '# Both v2');
       expect(await const GuestStore().aiUsedToday(), 1);
 
       // with the day's requests used up, nothing is sent and the upgrade sheet is asked for
       await const GuestStore().setAiUsedToday(3);
       await expectLater(
-        ai.askDebate(a: a, b: b, previousRounds: const [], synthesis: '# Both', question: 'Again?'),
+        ai.askDebate(a: a, b: b, history: const [], synthesis: '# Both', question: 'Again?'),
         throwsA(isA<GuestLimitException>()),
       );
       expect(adapter.requests, hasLength(1));

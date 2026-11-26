@@ -414,9 +414,13 @@ class FakeAiRepository implements AiRepository {
     synthesizedMarkdown: '# Caching plan\n\nStart with Postgres.',
   );
 
+  /// When set, the debate waits for it, so tests can act while it loads.
+  Completer<void>? debateLoadGate;
+
   @override
   Future<Debate> debate(Note a, Note b) async {
     debates.add((a.id, b.id));
+    await debateLoadGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
       throw const ApiException('AI unavailable right now.');
@@ -425,7 +429,7 @@ class FakeAiRepository implements AiRepository {
   }
 
   /// Questions put to a debate, with the rounds and the synthesis sent along.
-  final List<({String question, List<DebateRound> previousRounds, String synthesis})> debateQuestions = [];
+  final List<({String question, List<DebateRound> history, String synthesis})> debateQuestions = [];
 
   /// Answers to questions put to a debate; the question is in the synthesis so tests can tell them apart.
   DebateReply Function(String question) debateReply = (question) => DebateReply(
@@ -442,11 +446,11 @@ class FakeAiRepository implements AiRepository {
   Future<DebateReply> askDebate({
     required Note a,
     required Note b,
-    required List<DebateRound> previousRounds,
+    required List<DebateRound> history,
     required String synthesis,
     required String question,
   }) async {
-    debateQuestions.add((question: question, previousRounds: previousRounds, synthesis: synthesis));
+    debateQuestions.add((question: question, history: history, synthesis: synthesis));
     await debateGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
