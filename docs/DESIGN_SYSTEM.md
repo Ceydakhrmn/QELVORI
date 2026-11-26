@@ -527,19 +527,39 @@ Sheet (useRootNavigator, en fazla ekranın %75'i)
 
 ```
 Scaffold
-├─ AppBar: Geri · "Idea Arena"
-├─ Yükleniyor: tilki (dinliyor) · "Vori is listening to both sides…" · StripedProgressBar
-├─ Hata: üzgün tilki · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
-└─ ListView(padding 20)
-   ├─ Tilki (110) + "Referee" hapı
-   ├─ İki tez kartı yan yana, ortada turuncu "vs": A primaryLight, B surfaceMuted
-   ├─ Tur balonları: A solda primaryLight + turuncu "A" rozeti; B sağda inverseSurface + "B" rozeti; köşe AppRadius
-   ├─ "The fox's verdict" kartı: turuncu kenarlık, solda tilki (56)
-   └─ "Synthesis": Markdown önizleme (koyu temada darkConfig)
-Alt bar: "Save synthesis note" (tam genişlik, turuncu) → not oluşturulur, "Synthesis note saved", yeni nota geçilir
+├─ AppBar: Geri · "Idea Arena" · sağda yer imi ikonu (tooltip "Save synthesis note")
+├─ Yükleniyor: Vori (dinliyor, 140) · "Vori is listening to both sides…" · StripedProgressBar
+├─ Hata: üzgün Vori · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
+└─ Column
+   ├─ Expanded → SingleChildScrollView(padding 20; tembel liste değil, yeni soruya tam kaydırılabilsin)
+   │  ├─ Hakem kartı (surface, border, köşe AppRadius.lg): Vori (72) · "Referee · Vori" hapı (antrasit) ·
+   │  │  "Core conflict" (titleSmall primaryText) + 2-3 cümle · altta "A <başlık> vs B <başlık>"
+   │  ├─ Tur kartları, kronolojik: "Round 1 · Opening Thesis", "Round 2 · Counter-Attack",
+   │  │  "Round 3 · Blind Spots & Risks", "Round 4 · Final Defense" …
+   │  │  A: solda (sağ boşluk 24) primaryLight, yazı onPrimaryLight; B: sağda (sol boşluk 24) inverseSurface
+   │  │  Başlık satırı: A/B rozeti · "Round n · <başlık>" (labelLarge) · altında notun adı (labelSmall %75)
+   │  │  Gövde: argüman (bodyMedium)
+   │  │  Zayıf nokta rozeti (varsa): köşe AppRadius.sm; A'da surface, B'de onInverseSurface %12 zemin;
+   │  │  gps_fixed ikonu (turuncu) · "Weak spot in B" (kalın, turuncu) + açıklama (bodySmall)
+   │  ├─ "Vori's verdict" kartı: turuncu kenarlık 1.5, köşe AppRadius.lg, solda Vori (56)
+   │  ├─ Her soru için: "You asked" balonu (sağda, primary, sağ alt köşe 4) · iki yeni tur kartı
+   │  │  ("Round n · Your question", A ve B) · "Vori on your question" kartı (Vori 44)
+   │  ├─ Soru beklenirken: soru balonu · Vori (52) + "Vori is weighing your question…" + StripedProgressBar
+   │  ├─ "Synthesis" başlığı · soru cevaplandıysa sağda "Updated with n answers" hapı (primaryLight)
+   │  ├─ Markdown kartı (koyu temada darkConfig), her zaman en güncel sentez
+   │  └─ "Save synthesis note" (FilledButton, tam genişlik)
+   └─ Soru alanı (surface, üstte border çizgisi, SafeArea)
+      ├─ Önerilen sorular: yatay kayan QelvoriPill'ler (auto_awesome ikonu, en fazla 300 dp, tek satır);
+      │  sorulan öneri listeden çıkar; dokunmak soruyu hemen gönderir
+      └─ TextField (1-3 satır, en fazla 500 karakter) "Ask the debate a question (e.g. "What if the budget
+         is tight?")" · IconButton.filled yukarı ok (tooltip "Ask"; boşken ve beklerken pasif)
 ```
 
-Sentezin ilk `# ` satırı not başlığı olur; yoksa başlık "Synthesis: A × B". Ekran okuyucu balonları "Note A: …" diye okur. Her tartışma bir AI hakkı sayılır (misafirde günde 3).
+- Soru gönderilince soru balonu ekranın üstüne kaydırılır; cevap gelince de cevap baştan okunsun diye aynı balona dönülür.
+- Soru başarısız olursa snackbar gösterilir, tartışma olduğu gibi kalır, yazılan soru alana geri konur. Misafir limitindeyse yalnızca yükseltme penceresi açılır.
+- "Save synthesis note" (alttaki buton ya da üst bardaki ikon) her zaman en güncel sentezi kaydeder: ilk `# ` satırı not başlığı olur, yoksa başlık "Synthesis: A × B". Kayıttan sonra "Synthesis note saved" gösterilir ve yeni nota geçilir.
+- Ekran okuyucu tur kartlarını "Round n · …. Note A, <başlık>: … Weak spot in B: …" diye, soru balonunu "You asked: …" diye okur. Vori görselleri okunmaz.
+- İlk tartışma ve her soru birer AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
 
 ---
 

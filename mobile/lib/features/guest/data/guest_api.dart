@@ -162,6 +162,33 @@ class GuestAiRepository implements AiRepository {
   }
 
   @override
+  Future<DebateReply> askDebate({
+    required Note a,
+    required Note b,
+    required List<DebateRound> previousRounds,
+    required String synthesis,
+    required String question,
+  }) async {
+    await _requireRequestLeft();
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/debate/ask',
+        data: debateAskBody(
+          noteA: (title: a.title, content: a.content),
+          noteB: (title: b.title, content: b.content),
+          previousRounds: previousRounds,
+          synthesis: synthesis,
+          question: question,
+        ),
+      );
+      await _countOne();
+      return DebateReply.fromJson(response.data!);
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  @override
   Future<AiUsage> usage() async {
     try {
       final response = await _dio.get<Map<String, dynamic>>('/api/v1/ai/usage');

@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/features/arena/domain/debate.dart';
+import 'package:qelvori/shared/widgets/pill.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
 
 Future<void> _openArena(WidgetTester tester, {FakeNotesRepository? notes, FakeAiRepository? ai}) async {
+  // several Voris breathe out of step once answers arrive; keep them still so the screen can settle
+  reduceMotion(tester);
   await pumpSignedInApp(
     tester,
     notes:
@@ -45,41 +50,137 @@ void main() {
     const debate = Debate(
       noteATitle: 'A',
       noteBTitle: 'B',
-      noteAThesis: '',
-      noteBCounter: '',
+      coreConflict: '',
       rounds: [],
-      foxVerdict: '',
+      voriVerdict: '',
+      suggestedQuestions: [],
       synthesizedMarkdown: '# Caching plan\n\nStart with Postgres.',
     );
     expect(debate.synthesisNote, (title: 'Caching plan', content: 'Start with Postgres.'));
-    const untitled = Debate(
-      noteATitle: 'A',
-      noteBTitle: 'B',
-      noteAThesis: '',
-      noteBCounter: '',
-      rounds: [],
-      foxVerdict: '',
-      synthesizedMarkdown: 'Just text',
-    );
-    expect(untitled.synthesisNote.title, 'Synthesis: A × B');
+    expect(debate.synthesisNoteOf('Just text').title, 'Synthesis: A × B');
   });
 
-  testWidgets('two notes debate in the Idea Arena with the fox as referee', (tester) async {
+  test('an answer becomes two more rounds for the next question', () {
+    const exchange = DebateExchange(
+      question: 'Why?',
+      reply: DebateReply(noteAResponse: 'A', noteBResponse: 'B', voriComment: 'V', updatedSynthesizedMarkdown: '# S'),
+    );
+    expect(exchange.asRounds.map((r) => (r.roundTitle, r.speaker, r.argument)), [
+      ('Question: Why?', 'A', 'A'),
+      ('Question: Why?', 'B', 'B'),
+    ]);
+  });
+
+  testWidgets('the debate shows the core conflict, numbered rounds and the weak spots they expose', (tester) async {
     final ai = FakeAiRepository();
     await _openArena(tester, ai: ai);
 
     expect(ai.debates, [('a', 'b')]);
     expect(find.text('Idea Arena'), findsOneWidget);
-    expect(find.text('Referee'), findsOneWidget);
-    expect(find.text('Use Redis for caching'), findsOneWidget);
-    expect(find.text('Postgres alone is simpler'), findsOneWidget);
+    expect(find.text('Referee · Vori'), findsOneWidget);
+    expect(find.text('Core conflict'), findsOneWidget);
+    expect(find.text('Raw speed against operational simplicity.'), findsOneWidget);
+    expect(find.text('Round 1 · Opening Thesis'), findsOneWidget);
+    expect(find.text('Round 2 · Counter-Attack'), findsOneWidget);
+    expect(find.textContaining('B never measures peak load', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Weak spot in A', findRichText: true), findsOneWidget);
     // A speaks from the left, B from the right
-    final a = tester.getCenter(find.text('Memory is fast'));
-    final b = tester.getCenter(find.text('One less service to run'));
-    expect(a.dx, lessThan(b.dx));
-    expect(a.dy, lessThan(b.dy));
-    await scrollTo(tester, find.text("The fox's verdict"));
+    final a = tester.getRect(find.text('Memory is fast'));
+    final b = tester.getRect(find.text('One less service to run'));
+    expect(a.left, lessThan(b.left));
+    expect(a.top, lessThan(b.top));
+    await scrollTo(tester, find.text("Vori's verdict"));
     expect(find.text('Start simple, add Redis when it hurts.'), findsOneWidget);
+    // the suggested questions wait at the bottom
+    expect(find.text('What if traffic doubles?'), findsOneWidget);
+    expect(find.text('What if the team is one person?'), findsOneWidget);
+  });
+
+  testWidgets('a suggested question is answered as a new round and updates the synthesis', (tester) async {
+    final ai = FakeAiRepository()..debateGate = Completer<void>();
+    await _openArena(tester, ai: ai);
+
+    await tester.tap(find.text('What if traffic doubles?'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+    expect(find.text('Vori is weighing your question…'), findsOneWidget);
+    expect(find.text('You asked'), findsOneWidget);
+    // the debate so far and the first synthesis go with the question
+    expect(ai.debateQuestions.single.question, 'What if traffic doubles?');
+    expect(ai.debateQuestions.single.previousRounds.map((r) => r.argument), [
+      'Memory is fast',
+      'One less service to run',
+    ]);
+    expect(ai.debateQuestions.single.synthesis, '# Caching plan\n\nStart with Postgres.');
+
+    ai.debateGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vori is weighing your question…'), findsNothing);
+    expect(find.text('Round 3 · Your question'), findsOneWidget);
+    expect(find.text('Round 4 · Your question'), findsOneWidget);
+    expect(find.text('A on "What if traffic doubles?"'), findsOneWidget);
+    expect(find.text('B on "What if traffic doubles?"'), findsOneWidget);
+    expect(find.text('Vori on your question'), findsOneWidget);
+    expect(find.text('Updated with 1 answer'), findsOneWidget);
+    // an asked suggestion leaves the bar
+    expect(find.widgetWithText(QelvoriPill, 'What if traffic doubles?'), findsNothing);
+    expect(find.widgetWithText(QelvoriPill, 'What if the team is one person?'), findsOneWidget);
+  });
+
+  testWidgets('a typed question knows the earlier answers and the save keeps the latest synthesis', (tester) async {
+    final notes = FakeNotesRepository([
+      testNote(id: 'a', title: 'Redis', content: 'Fast'),
+      testNote(id: 'b', title: 'Postgres', content: 'Simple'),
+    ]);
+    final ai = FakeAiRepository();
+    await _openArena(tester, notes: notes, ai: ai);
+
+    await tester.tap(find.text('What if traffic doubles?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'What if the budget is tight?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ask'));
+    await tester.pumpAndSettle();
+
+    final second = ai.debateQuestions.last;
+    expect(second.question, 'What if the budget is tight?');
+    expect(second.previousRounds, hasLength(4));
+    expect(second.previousRounds.last.roundTitle, 'Question: What if traffic doubles?');
+    expect(second.synthesis, '# Caching plan\n\nAnswered: What if traffic doubles?');
+    expect(find.text('Updated with 2 answers'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+
+    await tester.tap(find.byTooltip('Save synthesis note'));
+    await tester.pumpAndSettle();
+
+    expect(notes.lastCreate, {
+      'title': 'Caching plan',
+      'content': 'Answered: What if the budget is tight?',
+      'folderId': null,
+      'tagIds': <String>[],
+    });
+    expect(find.text('Synthesis note saved'), findsOneWidget);
+  });
+
+  testWidgets('a failed question keeps the debate and gives the typed text back', (tester) async {
+    final ai = FakeAiRepository();
+    await _openArena(tester, ai: ai);
+    ai.failuresLeft = 1;
+
+    await tester.enterText(find.byType(TextField), 'What if we skip caching?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ask'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('AI unavailable right now.'), findsOneWidget);
+    expect(find.text('You asked'), findsNothing);
+    expect(find.text('Vori is weighing your question…'), findsNothing);
+    // the debate is still there and was not loaded again
+    expect(find.text('Synthesis'), findsOneWidget);
+    expect(ai.debates, hasLength(1));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'What if we skip caching?');
   });
 
   testWidgets('saving the synthesis creates a note and opens it', (tester) async {
@@ -89,7 +190,8 @@ void main() {
     ]);
     await _openArena(tester, notes: notes);
 
-    await tester.tap(find.text('Save synthesis note'));
+    await scrollTo(tester, find.widgetWithText(FilledButton, 'Save synthesis note'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Save synthesis note'));
     await tester.pumpAndSettle();
 
     expect(notes.lastCreate, {
@@ -109,7 +211,7 @@ void main() {
     expect(find.text('AI unavailable right now.'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
-    expect(find.text('Use Redis for caching'), findsOneWidget);
+    expect(find.text('Raw speed against operational simplicity.'), findsOneWidget);
   });
 
   testWidgets('the arena needs two notes: the My Knowledge card says so', (tester) async {

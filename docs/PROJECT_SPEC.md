@@ -503,7 +503,8 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - POST /api/v1/ai/rewrite
 - POST /api/v1/ai/extract-key-points
 - POST /api/v1/ai/ask-notes
-- POST /api/v1/ai/notes/debate — Idea Arena: her not için hesapta ya kimliği (`noteAId`, `noteBId`) ya da sunucuda kayıtlı değilse başlık ve metni (`noteA`, `noteB`: `{title, content}`) gönderilir, ikisi birden gelirse kimlik kullanılır; misafir her zaman metin gönderir. Tezler, turlar, tilkinin kararı ve Markdown sentez döner
+- POST /api/v1/ai/notes/debate — Idea Arena: her not için hesapta ya kimliği (`noteAId`, `noteBId`) ya da sunucuda kayıtlı değilse başlık ve metni (`noteA`, `noteB`: `{title, content}`) gönderilir, ikisi birden gelirse kimlik kullanılır; misafir her zaman metin gönderir. Temel çatışma (`coreConflict`), en az 4 tur (`rounds`: `roundTitle`, `speaker` A/B, `argument`, `weaknessExposed`), Vori'nin kararı (`voriVerdict`), 3 takip sorusu (`suggestedQuestions`) ve Markdown sentez (`synthesizedMarkdown`) döner
+- POST /api/v1/ai/notes/debate/ask — Idea Arena'ya soru: `noteATitle`, `noteAContent`, `noteBTitle`, `noteBContent`, `previousRounds` (önceki turlar ve cevaplar), isteğe bağlı `currentSynthesizedMarkdown` ve `userQuestion` (en fazla 500 karakter) gönderilir. `noteAResponse`, `noteBResponse`, `voriComment` ve `updatedSynthesizedMarkdown` döner. Sunucuda bir şey saklanmaz; her soru bir AI hakkı sayılır (misafirde günde 3)
 
 ## 13.8. Araştırma
 

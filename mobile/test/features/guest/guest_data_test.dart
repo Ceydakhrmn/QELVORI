@@ -208,13 +208,24 @@ void main() {
             {
               'noteATitle': 'Redis',
               'noteBTitle': 'Postgres',
-              'noteAThesis': 'Fast',
-              'noteBCounter': 'Simple',
+              'coreConflict': 'Speed or simplicity',
               'rounds': [
-                {'speaker': 'A', 'argument': 'x'},
+                {'roundTitle': 'Opening Thesis', 'speaker': 'A', 'argument': 'x'},
               ],
-              'foxVerdict': 'Even',
+              'voriVerdict': 'Even',
+              'suggestedQuestions': ['What if traffic doubles?'],
               'synthesizedMarkdown': '# Both',
+            },
+          );
+        }
+        if (options.path.endsWith('/debate/ask')) {
+          return (
+            200,
+            {
+              'noteAResponse': 'A holds',
+              'noteBResponse': 'B holds',
+              'voriComment': 'Close call',
+              'updatedSynthesizedMarkdown': '# Both v2',
             },
           );
         }
@@ -272,8 +283,32 @@ void main() {
         'noteA': {'title': 'Redis', 'content': 'Fast in memory'},
         'noteB': {'title': 'Postgres', 'content': 'Simpler setup'},
       });
-      expect(debate.foxVerdict, 'Even');
+      expect(debate.voriVerdict, 'Even');
       expect(await const GuestStore().aiUsedToday(), 1);
+    });
+
+    test('a question to the debate sends the text and uses a daily request too', () async {
+      final a = await notes.create(title: 'Redis', content: 'Fast in memory');
+      final b = await notes.create(title: 'Postgres', content: 'Simpler setup');
+
+      final reply = await ai.askDebate(a: a, b: b, previousRounds: const [], synthesis: '# Both', question: 'Why?');
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.path, '/api/v1/ai/notes/debate/ask');
+      expect((sent.data as Map)['noteAContent'], 'Fast in memory');
+      expect((sent.data as Map)['userQuestion'], 'Why?');
+      expect(reply.updatedSynthesizedMarkdown, '# Both v2');
+      expect(await const GuestStore().aiUsedToday(), 1);
+
+      // with the day's requests used up, nothing is sent and the upgrade sheet is asked for
+      await const GuestStore().setAiUsedToday(3);
+      await expectLater(
+        ai.askDebate(a: a, b: b, previousRounds: const [], synthesis: '# Both', question: 'Again?'),
+        throwsA(isA<GuestLimitException>()),
+      );
+      expect(adapter.requests, hasLength(1));
+      expect(limits, [GuestFeature.ai]);
     });
 
     test('asking about one\'s own notes needs an account', () async {

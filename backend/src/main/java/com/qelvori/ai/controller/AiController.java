@@ -3,6 +3,8 @@ package com.qelvori.ai.controller;
 import com.qelvori.ai.assistant.AskRequest;
 import com.qelvori.ai.assistant.AskResponse;
 import com.qelvori.ai.assistant.KnowledgeAssistant;
+import com.qelvori.ai.debate.DebateAskRequest;
+import com.qelvori.ai.debate.DebateAskResponse;
 import com.qelvori.ai.debate.DebateRequest;
 import com.qelvori.ai.debate.DebateResponse;
 import com.qelvori.ai.debate.DebateService;
@@ -58,14 +60,26 @@ public class AiController {
     @Operation(summary = "Idea Arena: let two notes debate",
             description = "For each note, signed-in users send its id (noteAId, noteBId: their own notes) or "
                     + "its title and text (noteA, noteB) when it is not saved on the server; guests always send "
-                    + "the text. Returns each note's position, the rounds of the debate, "
-                    + "the fox's verdict and a synthesis in Markdown. Nothing is saved. Counts as one AI request.")
+                    + "the text. Returns the core conflict, at least 4 rounds (each with the weakness it exposed), "
+                    + "Vori's verdict, 3 suggested follow-up questions and a synthesis in Markdown. Nothing is "
+                    + "saved. Counts as one AI request.")
     @PostMapping("/notes/debate")
     public DebateResponse debate(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody DebateRequest request) {
         UUID id = UUID.fromString(principal.getSubject());
         return JwtService.isGuest(principal)
                 ? debateService.debateForGuest(id, request)
                 : debateService.debate(id, request);
+    }
+
+    @Operation(summary = "Idea Arena: ask the debate a question",
+            description = "Send both notes' title and text, the rounds so far (earlier answers included), the "
+                    + "current synthesis (optional) and the question. Each note defends itself, Vori comments "
+                    + "and the synthesis comes back updated. Nothing is saved. Counts as one AI request.")
+    @PostMapping("/notes/debate/ask")
+    public DebateAskResponse askDebate(@AuthenticationPrincipal Jwt principal,
+            @Valid @RequestBody DebateAskRequest request) {
+        UUID id = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal) ? debateService.askForGuest(id, request) : debateService.ask(id, request);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user or guest")

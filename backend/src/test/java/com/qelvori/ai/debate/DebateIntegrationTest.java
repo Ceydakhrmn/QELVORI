@@ -38,10 +38,14 @@ class DebateIntegrationTest {
     private static final String DEBATE = "/api/v1/ai/notes/debate";
     private static final String ANSWER = """
             ```json
-            {"note_a_thesis": "Use Redis for caching", "note_b_counter": "Postgres alone is simpler",
-             "rounds": [{"speaker": "A", "argument": "Memory is fast"},
-                        {"speaker": "B", "argument": "One less service to run"}],
-             "fox_verdict": "Start simple, add Redis when it hurts.",
+            {"core_conflict": "Raw speed against operational simplicity.",
+             "rounds": [{"round_title": "Opening Thesis", "speaker": "A", "argument": "Memory is fast",
+                         "weakness_exposed": "B never measures peak load"},
+                        {"round_title": "Counter-Attack", "speaker": "B", "argument": "One less service to run",
+                         "weakness_exposed": "A adds a service before there is a problem"}],
+             "vori_verdict": "Start simple, add Redis when it hurts.",
+             "suggested_questions": ["What if traffic doubles?", "What if the team is one person?",
+                                     "What if memory costs twice as much?"],
              "synthesized_markdown": "# Caching plan\\n\\nStart with Postgres."}
             ```""";
 
@@ -71,16 +75,22 @@ class DebateIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.noteATitle").value("Redis"))
                 .andExpect(jsonPath("$.noteBTitle").value("Postgres"))
-                .andExpect(jsonPath("$.noteAThesis").value("Use Redis for caching"))
+                .andExpect(jsonPath("$.coreConflict").value("Raw speed against operational simplicity."))
                 .andExpect(jsonPath("$.rounds.length()").value(2))
+                .andExpect(jsonPath("$.rounds[0].roundTitle").value("Opening Thesis"))
                 .andExpect(jsonPath("$.rounds[1].speaker").value("B"))
-                .andExpect(jsonPath("$.foxVerdict").value("Start simple, add Redis when it hurts."))
+                .andExpect(jsonPath("$.rounds[1].weaknessExposed").value("A adds a service before there is a problem"))
+                .andExpect(jsonPath("$.voriVerdict").value("Start simple, add Redis when it hurts."))
+                .andExpect(jsonPath("$.suggestedQuestions.length()").value(3))
                 .andExpect(jsonPath("$.synthesizedMarkdown").value("# Caching plan\n\nStart with Postgres."));
 
         ArgumentCaptor<AiPrompt> prompt = ArgumentCaptor.forClass(AiPrompt.class);
         verify(aiClient).complete(prompt.capture());
         assertThat(prompt.getValue().user())
                 .contains("<note_a>\n# Redis", "reads are fast", "<note_b>\n# Postgres", "fewer services");
+        assertThat(prompt.getValue().system()).contains("Opening Thesis", "Blind Spots & Risks", "Final Defense");
+        // a deep debate needs room to finish its JSON
+        assertThat(prompt.getValue().maxOutputTokens()).isGreaterThanOrEqualTo(DebateService.DEBATE_OUTPUT_TOKENS);
         assertThat(jdbc.queryForObject("SELECT operation FROM ai_usage", String.class)).isEqualTo("DEBATE");
     }
 
@@ -109,7 +119,7 @@ class DebateIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.noteATitle").value("Redis"))
                 .andExpect(jsonPath("$.noteBTitle").value("Untitled"))
-                .andExpect(jsonPath("$.foxVerdict").value("Start simple, add Redis when it hurts."));
+                .andExpect(jsonPath("$.voriVerdict").value("Start simple, add Redis when it hurts."));
 
         ArgumentCaptor<AiPrompt> prompt = ArgumentCaptor.forClass(AiPrompt.class);
         verify(aiClient).complete(prompt.capture());

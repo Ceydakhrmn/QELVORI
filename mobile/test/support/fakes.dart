@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:qelvori/core/network/api_exception.dart';
 import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/ai/domain/ai_operation.dart';
@@ -392,13 +394,23 @@ class FakeAiRepository implements AiRepository {
   Debate debateAnswer = const Debate(
     noteATitle: 'Redis',
     noteBTitle: 'Postgres',
-    noteAThesis: 'Use Redis for caching',
-    noteBCounter: 'Postgres alone is simpler',
+    coreConflict: 'Raw speed against operational simplicity.',
     rounds: [
-      DebateRound(speaker: 'A', argument: 'Memory is fast'),
-      DebateRound(speaker: 'B', argument: 'One less service to run'),
+      DebateRound(
+        roundTitle: 'Opening Thesis',
+        speaker: 'A',
+        argument: 'Memory is fast',
+        weaknessExposed: 'B never measures peak load',
+      ),
+      DebateRound(
+        roundTitle: 'Counter-Attack',
+        speaker: 'B',
+        argument: 'One less service to run',
+        weaknessExposed: 'A adds a service before there is a problem',
+      ),
     ],
-    foxVerdict: 'Start simple, add Redis when it hurts.',
+    voriVerdict: 'Start simple, add Redis when it hurts.',
+    suggestedQuestions: ['What if traffic doubles?', 'What if the team is one person?'],
     synthesizedMarkdown: '# Caching plan\n\nStart with Postgres.',
   );
 
@@ -410,6 +422,37 @@ class FakeAiRepository implements AiRepository {
       throw const ApiException('AI unavailable right now.');
     }
     return debateAnswer;
+  }
+
+  /// Questions put to a debate, with the rounds and the synthesis sent along.
+  final List<({String question, List<DebateRound> previousRounds, String synthesis})> debateQuestions = [];
+
+  /// Answers to questions put to a debate; the question is in the synthesis so tests can tell them apart.
+  DebateReply Function(String question) debateReply = (question) => DebateReply(
+    noteAResponse: 'A on "$question"',
+    noteBResponse: 'B on "$question"',
+    voriComment: 'Vori on "$question"',
+    updatedSynthesizedMarkdown: '# Caching plan\n\nAnswered: $question',
+  );
+
+  /// When set, the next question waits for it.
+  Completer<void>? debateGate;
+
+  @override
+  Future<DebateReply> askDebate({
+    required Note a,
+    required Note b,
+    required List<DebateRound> previousRounds,
+    required String synthesis,
+    required String question,
+  }) async {
+    debateQuestions.add((question: question, previousRounds: previousRounds, synthesis: synthesis));
+    await debateGate?.future;
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return debateReply(question);
   }
 
   /// Questions sent to the assistant, with their scope.
