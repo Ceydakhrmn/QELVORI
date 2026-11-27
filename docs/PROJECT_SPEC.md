@@ -141,7 +141,7 @@ Google girişi backend tarafından doğrulanacaktır. İstemciden gelen kullanı
 
 Notlar başlık, Markdown içerik, sahip, etiketler, durum ve zaman damgalarıyla tutulacaktır.
 
-İlk sürümde Markdown metni esas alınacaktır. Zengin metin editörü ve gerçek zamanlı ortak düzenleme sonraki aşamalara bırakılabilir.
+İlk sürümde Markdown metni esas alınacaktır. Akıllı zaman blokları (`:::context[morning]` … `:::`) bu metnin içinde durur; uygulama okuma modunda yalnızca o anki saate ve güne uyan blokları açar (ayrıntı: `DESIGN_SYSTEM.md` 5.7). Zengin metin editörü ve gerçek zamanlı ortak düzenleme sonraki aşamalara bırakılabilir.
 
 # 6. Klasörler, Etiketler ve Bilgi Organizasyonu
 
