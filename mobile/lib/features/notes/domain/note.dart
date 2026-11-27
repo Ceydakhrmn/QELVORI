@@ -1,3 +1,5 @@
+import 'context_blocks.dart';
+
 class NoteTag {
   const NoteTag({required this.id, required this.name});
 
@@ -83,6 +85,8 @@ class Note {
   String get preview {
     final lines = content
         .split('\n')
+        // smart time block markers (:::context[morning] … :::) are not content
+        .where((line) => !isContextMarker(line))
         .map(
           (line) => line
               // list, heading and quote markers at the start of a line

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:markdown_widget/markdown_widget.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../ai/data/ai_repository.dart';
@@ -14,6 +13,8 @@ import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../domain/context_blocks.dart';
+import 'context_markdown.dart';
 import 'markdown_format.dart';
 import 'note_autosaver.dart';
 import '../../../core/theme/app_colors.dart';
@@ -236,6 +237,22 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     _content.value = change(_content.value);
   }
 
+  /// Asks which time the block is for, then puts the selection (or a placeholder) inside it.
+  Future<void> _insertTimeBlock() async {
+    final before = _content.value;
+    final chosen = await showModalBottomSheet<NoteContext>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => const _TimeBlockPicker(),
+    );
+    if (chosen == null || !mounted) {
+      return;
+    }
+    _content.value = insertContextBlock(before, chosen);
+    _contentFocus.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     final autosaver = _autosaver;
@@ -351,7 +368,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                                   padding: const EdgeInsets.only(top: 16),
                                   child: Text('Nothing to preview yet.', style: theme.textTheme.bodyMedium),
                                 )
-                              : MarkdownWidget(data: _content.text, padding: const EdgeInsets.symmetric(vertical: 16)))
+                              : ContextMarkdown(data: _content.text, padding: const EdgeInsets.symmetric(vertical: 16)))
                         : TextField(
                             controller: _content,
                             focusNode: _contentFocus,
@@ -378,7 +395,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
           ListenableBuilder(
             listenable: _contentFocus,
             builder: (context, _) => _contentFocus.hasFocus && !_preview
-                ? _MarkdownToolbar(onFormat: _format, onAi: _openAi)
+                ? _MarkdownToolbar(onFormat: _format, onTimeBlock: _insertTimeBlock, onAi: _openAi)
                 : _AiPanel(onAction: _openAi),
           ),
         ],
@@ -389,9 +406,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
 /// A floating pill above the keyboard with formatting buttons and the AI button.
 class _MarkdownToolbar extends StatelessWidget {
-  const _MarkdownToolbar({required this.onFormat, required this.onAi});
+  const _MarkdownToolbar({required this.onFormat, required this.onTimeBlock, required this.onAi});
 
   final void Function(TextEditingValue Function(TextEditingValue)) onFormat;
+  final VoidCallback onTimeBlock;
   final VoidCallback onAi;
 
   @override
@@ -436,6 +454,12 @@ class _MarkdownToolbar extends StatelessWidget {
                         (v) => toggleLinePrefix(v, '- '),
                       ),
                       tool('Code', const Icon(Icons.code_rounded), toggleCode),
+                      IconButton(
+                        tooltip: 'Insert smart time block',
+                        icon: const Icon(Icons.schedule_rounded),
+                        color: colors.textPrimary,
+                        onPressed: onTimeBlock,
+                      ),
                     ],
                   ),
                 ),
@@ -649,6 +673,54 @@ class _SaveErrorStrip extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "Insert smart time block": which time of day or week the new block is for.
+class _TimeBlockPicker extends StatelessWidget {
+  const _TimeBlockPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Insert smart time block', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    'In preview, the block is open only at this time; otherwise it is folded.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            for (final option in NoteContext.values)
+              ListTile(
+                leading: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: colors.primaryLight,
+                  child: Icon(contextIcon(option), size: 18, color: colors.onPrimaryLight),
+                ),
+                title: Text(option.label),
+                subtitle: Text(option.hours),
+                onTap: () => Navigator.of(context).pop(option),
+              ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+        ),
+      ),
     );
   }
 }

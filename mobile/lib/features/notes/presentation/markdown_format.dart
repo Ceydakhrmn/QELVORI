@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../domain/context_blocks.dart';
+
 /// Wraps the selection in [marker] (e.g. `**` for bold). With nothing selected, inserts
 /// [placeholder] between the markers and selects it so the user can type over it.
 TextEditingValue wrapSelection(TextEditingValue value, String marker, {String placeholder = 'text'}) {
@@ -49,3 +51,20 @@ TextEditingValue toggleCode(TextEditingValue value) {
 /// A field that was never focused has no selection; treat that as the end of the text.
 TextSelection _validSelection(TextEditingValue value) =>
     value.selection.isValid ? value.selection : TextSelection.collapsed(offset: value.text.length);
+
+/// Puts the selection (or [placeholder]) in a smart time block for [context], on lines of its own, and
+/// selects the inside so the user can type over it.
+TextEditingValue insertContextBlock(TextEditingValue value, NoteContext context, {String? placeholder}) {
+  final selection = _validSelection(value);
+  final text = value.text;
+  final inner = selection.isCollapsed ? placeholder ?? 'Shown ${context.when}' : selection.textInside(text).trim();
+  final before = selection.start > 0 && text[selection.start - 1] != '\n' ? '\n' : '';
+  final after = selection.end < text.length && text[selection.end] != '\n' ? '\n' : '';
+  final opening = '$before:::context[${context.name}]\n';
+  final block = '$opening$inner\n:::$after';
+  final innerStart = selection.start + opening.length;
+  return TextEditingValue(
+    text: text.replaceRange(selection.start, selection.end, block),
+    selection: TextSelection(baseOffset: innerStart, extentOffset: innerStart + inner.length),
+  );
+}

@@ -375,15 +375,45 @@ Scaffold (zemin surface)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
-   ├─ İçerik (bodyLarge 16/26) veya Markdown önizleme
+   ├─ İçerik (bodyLarge 16/26) veya Markdown önizleme (`ContextMarkdown`, akıllı zaman blokları dahil)
    └─ Alt alan:
       ├─ Yazarken: yüzen Markdown araç çubuğu (kapsül, yükseklik 52, kenarlık + soft gölge)
-      │  # · B · I · liste · kod (yatay kaydırılır) · turuncu "AI" hap düğmesi
+      │  # · B · I · liste · kod · saat ikonu "Insert smart time block" (yatay kaydırılır) · turuncu "AI" hap düğmesi
       │  (TextFieldTapRegion: dokunmak seçimi ve klavyeyi kapatmaz)
       └─ Yazmıyorken: AI paneli — primaryLight kutuda Summarize · Rewrite · Explain · More, altında "Edit with AI"
 ```
 
 Biçimlendirme kuralları: kalın/italik seçimi `**`/`*` ile sarar, seçim yoksa "text" yer tutucusunu seçili ekler; başlık ve liste satır başına eklenir, tekrar basınca kaldırılır; kod tek satırda `` ` ``, çok satırda ``` bloğu.
+
+#### Akıllı zaman blokları (Context-Aware Notes)
+
+Notun bir kısmı yalnızca belirli saatlerde ya da günlerde öne çıkar. Markdown içinde:
+
+```
+:::context[morning]
+- Review the day's plan
+:::
+```
+
+| Bağlam | Etiket | Aktif | İkon |
+|---|---|---|---|
+| `morning` | Morning | 06:00–12:00 | wb_twilight |
+| `afternoon` | Afternoon | 12:00–18:00 | wb_sunny |
+| `evening` | Evening | 18:00–02:00 (gece yarısını aşar) | nights_stay |
+| `night` | Night | 02:00–06:00 | bedtime |
+| `weekday` | Weekdays | Pazartesi–Cuma | work |
+| `weekend` | Weekend | Cumartesi–Pazar | weekend |
+
+- Birden çok bağlam virgülle birleşir: `:::context[weekend, morning]`; blok hepsi aynı anda tutunca aktiftir. Saat cihazın yerel saatidir.
+- Adlar büyük/küçük harfe ve boşluğa duyarsızdır. Tanınmayan bağlam, boş köşeli parantez ya da kapanmayan blok normal metin kalır: bir yazım hatası notu gizlemez. Kod bloğu içindeki `:::` işaretleri yok sayılır.
+- **Ekleme:** araç çubuğundaki saat ikonu alttan bir pencere açar ("Insert smart time block", açıklama "In preview, the block is open only at this time; otherwise it is folded."). Her satır: primaryLight daire içinde bağlam ikonu · etiket · saat aralığı. Seçim varsa bloğun içine alınır, yoksa "Shown in the morning" gibi bir yer tutucu seçili eklenir; blok her zaman kendi satırlarında durur.
+- **Preview:**
+  - Aktif blok: solda 3 dp primary çizgi, üstte primaryLight hap "☀ Morning · active now" (labelSmall, onPrimaryLight), altında içerik.
+  - Pasif blok: surfaceMuted zemin, köşe AppRadius.md; bağlam ikonu (textSecondary) · "This block is active in the evening" (bodySmall, textSecondary) · sağda "Show all". "Show all" bütün pasif blokları %50 opaklıkla açar ve düğme "Hide" olur.
+  - Ekran açıkken görünüm dakikada bir yenilenir; saat sınırı geçince (ör. 12:00) blok kendiliğinden katlanır ya da açılır.
+  - Ekran okuyucu aktif bloğu "Smart time block, Morning, active now", düğmeyi "Show all n blocks for other times" diye okur.
+- Edit modunda bloklar ham metin olarak görünür. Not kartlarındaki kısa önizlemede `:::context[...]` ve `:::` satırları gösterilmez.
+- Bloklar notun Markdown metninin parçasıdır: arama ve AI işlemleri notun tamamını görür, sunucu tarafında değişiklik yoktur.
 
 ### 5.8 AI işlem menüsü
 
@@ -615,6 +645,7 @@ Kurallar:
 | Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
 | Splash, Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
+| Akıllı zaman blokları (`:::context[...]`, araç çubuğundan ekleme, Preview'da aktif/katlanmış bloklar) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
