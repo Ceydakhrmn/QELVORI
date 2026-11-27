@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'fox_gaze.dart';
 
-/// What the fox is doing, driven by the sign-in form.
+/// What Vori is doing, driven by the sign-in form.
 @immutable
 class FoxPose {
   const FoxPose({this.lookX = 0, this.lookY = 0, this.cover = 0, this.peek = 0, this.mood = 0, this.typing = false});
@@ -24,7 +24,7 @@ class FoxPose {
   /// -1 sad, 0 calm, 1 happy.
   final double mood;
 
-  /// Whether a text field the fox reads along (email, name) has focus; the right paw taps along
+  /// Whether a text field Vori reads along (email, name) has focus; the right paw taps along
   /// for as long as it does.
   final bool typing;
 
@@ -101,7 +101,7 @@ abstract final class FoxLayout {
   static const chinTop = 0.76;
 
   /// The farthest a pupil moves toward the mouse, in logical pixels for a 220-wide fox (it scales with
-  /// the fox's size); further and it would leave the white of the eye.
+  /// Vori's size); further and it would leave the white of the eye.
   static const pupilReach = 4.5;
 
   /// How far the eyelid reaches past the eye, as a fraction of the eye's width, to cover its outline.
@@ -126,7 +126,7 @@ class FoxMascot extends StatefulWidget {
   /// The width of the head.
   final double size;
 
-  /// A card placed over the fox's chin; the paws hold on to its top edge, in front of it.
+  /// A card placed over Vori's chin; the paws hold on to its top edge, in front of it.
   final Widget? card;
 
   /// How far the card reaches up over the head; by default a little under the chin.
@@ -302,11 +302,11 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 
   String get _label => switch (widget.pose) {
-    FoxPose(cover: > 0.5, peek: > 0.5) => 'The fox is peeking',
-    FoxPose(cover: > 0.5) => 'The fox is covering its eyes',
-    FoxPose(mood: > 0.5) => 'The fox is happy',
-    FoxPose(mood: < -0.5) => 'The fox is sad',
-    _ => 'The QELVORI fox',
+    FoxPose(cover: > 0.5, peek: > 0.5) => 'Vori is peeking',
+    FoxPose(cover: > 0.5) => 'Vori is covering its eyes',
+    FoxPose(mood: > 0.5) => 'Vori is happy',
+    FoxPose(mood: < -0.5) => 'Vori is sad',
+    _ => 'Vori, the QELVORI mascot',
   };
 
   @override

@@ -13,7 +13,7 @@ import '../../support/fakes.dart';
 
 Future<FakeAuthRepository> _openForgotPassword(WidgetTester tester) async {
   final auth = FakeAuthRepository();
-  // the fox's paw taps along while the email and the code have focus; keep it still here
+  // Vori's paw taps along while the email and the code have focus; keep it still here
   reduceMotion(tester);
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -74,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a wrong code is shown and the fox is sad', (tester) async {
+  testWidgets('a wrong code is shown and Vori is sad', (tester) async {
     await _openForgotPassword(tester);
     await _tapButton(tester, 'Send code');
 
@@ -89,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the fox covers its eyes for the new password, and both must match', (tester) async {
+  testWidgets('Vori covers its eyes for the new password, and both must match', (tester) async {
     final auth = await _openForgotPassword(tester);
     await _tapButton(tester, 'Send code');
     await tester.enterText(_codeField, '123456');

@@ -14,7 +14,7 @@ class _Page {
   final String body;
   final FoxPose pose;
 
-  /// Small icons floating around the fox, telling what the page is about.
+  /// Small icons floating around Vori, telling what the page is about.
   final List<IconData> icons;
 }
 
@@ -150,7 +150,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
-/// The fox in a soft peach circle, with the page's icons around it.
+/// Vori in a soft peach circle, with the page's icons around it.
 class _Illustration extends StatelessWidget {
   const _Illustration({required this.pose, required this.icons});
 

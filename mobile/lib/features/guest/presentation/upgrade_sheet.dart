@@ -9,7 +9,7 @@ import '../../auth/presentation/mascot/fox_mascot.dart';
 import '../domain/guest_limits.dart';
 import 'upgrade_prompt.dart';
 
-/// Shown when a guest reaches a limit or a feature that needs an account: the fox, why, a reminder that
+/// Shown when a guest reaches a limit or a feature that needs an account: Vori, why, a reminder that
 /// the notes on the device come along, and the two ways forward.
 class UpgradeSheet extends StatelessWidget {
   const UpgradeSheet({super.key, required this.feature});

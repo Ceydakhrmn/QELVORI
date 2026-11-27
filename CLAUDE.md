@@ -50,7 +50,7 @@ cd mobile && flutter analyze && flutter test   # en az 97 test
 - Renk, boşluk ve köşe değerleri elle yazılmaz; `context.colors`, `AppSpacing`, `AppRadius`, `AppShadows`, `AppTypography` kullanılır.
 - Yeni ekran veya bileşen eklenince `docs/DESIGN_SYSTEM.md` de güncellenir.
 - Arayüz metinleri İngilizce, dokümanlar Türkçe. Arama Türkçe karakterleri desteklemeye devam eder.
-- Tilki maskotu giriş ekranlarının imzasıdır; e-postayı takip eder, şifrede gözlerini kapatır, şifre gösterilince yazılan yere bakar.
+- Tilki maskot Vori giriş ekranlarının imzasıdır; arayüzde ve dokümanlarda "the fox" / "tilki" yerine adıyla, Vori diye anılır; e-postayı takip eder, şifrede gözlerini kapatır, şifre gösterilince yazılan yere bakar.
 
 ## Çalışma akışı
 

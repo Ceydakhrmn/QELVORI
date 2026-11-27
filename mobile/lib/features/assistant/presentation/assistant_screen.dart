@@ -135,7 +135,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 }
 
-/// The empty chat: the fox, a greeting and a few questions made from the user's own tags and notes.
+/// The empty chat: Vori, a greeting and a few questions made from the user's own tags and notes.
 class _Welcome extends ConsumerWidget {
   const _Welcome({required this.scope, required this.onAsk});
 

@@ -78,7 +78,7 @@ Future<void> openNoteCard(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
 }
 
-/// Turns on the device's "reduce motion" setting for this test. The fox then keeps still: no blinking,
+/// Turns on the device's "reduce motion" setting for this test. Vori then keeps still: no blinking,
 /// breathing or tapping paw, so pumpAndSettle can settle while a text field it reads along has focus.
 void reduceMotion(WidgetTester tester) {
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
