@@ -100,7 +100,7 @@ void main() {
     expect(find.text('Confirm password'), findsNothing);
   });
 
-  testWidgets('the fox follows the email, hides for the password and peeks when it is shown', (tester) async {
+  testWidgets('Vori follows the email, hides for the password and peeks when it is shown', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
     FoxPose pose() => tester.widget<FoxMascot>(find.byType(FoxMascot)).pose;
 
@@ -133,7 +133,23 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the fox is built from layers: head, pupils, card, then the paws in front', (tester) async {
+  testWidgets('screen readers call the mascot Vori and say what Vori is doing', (tester) async {
+    reduceMotion(tester);
+    await _pumpApp(tester, FakeAuthRepository());
+
+    expect(find.bySemanticsLabel('Vori, the QELVORI mascot'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextFormField, 'Password'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Vori is covering its eyes'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Vori is peeking'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('fox', caseSensitive: false)), findsNothing);
+  });
+
+  testWidgets('Vori is built from layers: head, pupils, card, then the paws in front', (tester) async {
     await _pumpApp(tester, FakeAuthRepository());
     Finder layer(String name) => find.image(AssetImage('assets/images/fox/$name.png'));
     double opacityOf(String name) =>
@@ -244,7 +260,7 @@ void main() {
     expect(values.every((v) => v >= 0.99 && v <= 1.01), isTrue);
   });
 
-  testWidgets('the fox is sad after a failed sign-in', (tester) async {
+  testWidgets('Vori is sad after a failed sign-in', (tester) async {
     final auth = FakeAuthRepository()..loginError = 'Invalid email or password.';
     await _pumpApp(tester, auth);
 

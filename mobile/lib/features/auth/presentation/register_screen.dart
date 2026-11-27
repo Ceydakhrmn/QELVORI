@@ -47,7 +47,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
-  /// The fox is sad for a moment and shakes its head.
+  /// Vori is sad for a moment and shakes its head.
   void _disappoint() {
     _fox.mood = -1;
     _calmDown?.cancel();

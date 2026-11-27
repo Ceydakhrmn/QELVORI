@@ -5,7 +5,7 @@ import '../../../core/theme/app_spacing.dart';
 import 'mascot/fox_gaze.dart';
 import 'mascot/fox_mascot.dart';
 
-/// Shared layout of the login and register screens: the fox on top, the form in a card below it.
+/// Shared layout of the login and register screens: Vori on top, the form in a card below it.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
     super.key,
@@ -29,7 +29,7 @@ class AuthScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
-    // the whole screen: the fox looks at the mouse wherever it is
+    // the whole screen: Vori looks at the mouse wherever it is
     return FoxGazeArea(
       child: Scaffold(
         backgroundColor: colors.primaryLight,
@@ -52,7 +52,7 @@ class AuthScaffold extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
-                    // the card sits over the fox's chest; its paws hold on to the card's top edge
+                    // the card sits over Vori's chest; its paws hold on to the card's top edge
                     FoxMascot(
                       pose: pose,
                       shakeKey: shakeKey,
@@ -105,7 +105,7 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-/// Moves the fox with the form: following the email or name being typed, hiding its eyes for the
+/// Moves Vori with the form: following the email or name being typed, hiding its eyes for the
 /// password and peeking when the password is shown.
 class FoxFormTracker extends ChangeNotifier {
   FoxFormTracker({required this.watched, required this.secret}) {
@@ -115,7 +115,7 @@ class FoxFormTracker extends ChangeNotifier {
     }
   }
 
-  /// Fields the fox reads along: (controller, focus).
+  /// Fields Vori reads along: (controller, focus).
   final List<(TextEditingController, FocusNode)> watched;
 
   /// Password fields, during which it covers its eyes.

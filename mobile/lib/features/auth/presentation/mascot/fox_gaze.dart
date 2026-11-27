@@ -5,7 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 /// Where the pointer is on the screen (global coordinates), or `null` when it has left the window or
-/// a finger was lifted. The fox reads it to look at the mouse.
+/// a finger was lifted. Vori reads it to look at the mouse.
 class FoxGaze extends InheritedNotifier<ValueNotifier<Offset?>> {
   const FoxGaze({super.key, required ValueNotifier<Offset?> super.notifier, required super.child});
 
@@ -13,7 +13,7 @@ class FoxGaze extends InheritedNotifier<ValueNotifier<Offset?>> {
       context.dependOnInheritedWidgetOfExactType<FoxGaze>()?.notifier;
 }
 
-/// Wraps a screen so the fox on it can follow the mouse, or a finger dragged across the screen.
+/// Wraps a screen so Vori on it can follow the mouse, or a finger dragged across the screen.
 class FoxGazeArea extends StatefulWidget {
   const FoxGazeArea({super.key, required this.child});
 

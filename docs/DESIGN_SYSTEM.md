@@ -255,25 +255,25 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 
 ### 5.1 Splash
 
-`background` → `primaryLight` dikey gradyan zemin; ortada 170 dp tilki maskot, `displaySmall` "QELVORI" (`primaryText`, harf aralığı 3), altında "Your knowledge, always with you." ve 24 dp spinner.
+`background` → `primaryLight` dikey gradyan zemin; ortada 170 dp maskot Vori, `displaySmall` "QELVORI" (`primaryText`, harf aralığı 3), altında "Your knowledge, always with you." ve 24 dp spinner.
 Kayıtlı oturum ve onboarding bilgisi okunurken gösterilir. Oturum varsa Home, onboarding bu cihazda görülmediyse Onboarding, değilse Login.
 
 ### 5.2 Onboarding
 
-Üç kaydırmalı sayfa; her birinde 210 dp `primaryLight` daire içinde farklı pozda tilki (sola bakıyor, yana bakıyor, gülümsüyor) ve çevresinde sayfanın konusunu anlatan üç beyaz ikon baloncuğu, `headlineMedium` başlık ve kısa açıklama:
+Üç kaydırmalı sayfa; her birinde 210 dp `primaryLight` daire içinde farklı pozda Vori (sola bakıyor, yana bakıyor, gülümsüyor) ve çevresinde sayfanın konusunu anlatan üç beyaz ikon baloncuğu, `headlineMedium` başlık ve kısa açıklama:
 1) "Write it down" — notes, ideas and research in one place. 2) "Keep it organized" — folders, tags and search. 3) "Grow it with AI" — summarize, explain, rewrite and ask.
 Sağ üstte "Skip". Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Next" (son sayfada "Get started" → Register) ve metin buton "I already have an account" (→ Login).
 Hangi yolla çıkılırsa çıkılsın, ya da kullanıcı giriş yaparsa, bu cihazda bir daha gösterilmez (`onboarding_seen`).
 
 ### 5.3 Login / Register
 
-Zemin `primaryLight`. Üstte "QELVORI" (titleLarge 800, `primaryText`, harf aralığı 3), altında **tilki maskot**, onun alt kısmını örten beyaz form kartı (köşe 24, soft gölge, 26 dp yukarı kaydırılmış).
+Zemin `primaryLight`. Üstte "QELVORI" (titleLarge 800, `primaryText`, harf aralığı 3), altında **maskot Vori**, onun alt kısmını örten beyaz form kartı (köşe 24, soft gölge, 26 dp yukarı kaydırılmış).
 
 ```
 Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScrollView(padding 20) → ConstrainedBox(max 420)
 ├─ "QELVORI"
 └─ FoxMascot(size 220, card: …) → Stack
-   ├─ tilkinin arka katmanı (kafa, gövde, bacaklar) · altında 26 dp yukarı kaydırılmış kart
+   ├─ Vori'nin arka katmanı (kafa, gövde, bacaklar) · altında 26 dp yukarı kaydırılmış kart
    ├─ ön katman: patiler kartın üst kenarına tutunur (IgnorePointer)
    └─ Material kart(surface, köşe 24) → Padding(20, 24, 20, 16)
    ├─ Register: başlık (headlineSmall) "Create your account" · açıklama; Login: başlık ve açıklama yok, kart doğrudan alanlarla başlar
@@ -282,7 +282,7 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
    └─ Register: Name · Email · Password · "Create account" · "Already have an account? Sign in"
 ```
 
-**Tilki (`FoxMascot`)** çizim değil, şeffaf PNG katmanlarından oluşan bir illüstrasyondur. Kaynak görsel `mobile/assets/images/fox/raw/fox.png` (uygulamaya paketlenmez); katmanlar `mobile/tool/split_fox.py` ile üretilir (`python3 tool/split_fox.py`), kenarlarında hale bırakılmaz:
+**Vori (tilki maskot, `FoxMascot`)** çizim değil, şeffaf PNG katmanlarından oluşan bir illüstrasyondur. Kaynak görsel `mobile/assets/images/fox/raw/fox.png` (uygulamaya paketlenmez); katmanlar `mobile/tool/split_fox.py` ile üretilir (`python3 tool/split_fox.py`), kenarlarında hale bırakılmaz:
 
 | Dosya | Ne |
 |---|---|
@@ -297,25 +297,25 @@ Katman sırası (`Stack`): 1) baş, 2) gözler (göz bebeği gözün ovaline kı
 
 Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
-| Durum | Tilki |
+| Durum | Vori |
 |---|---|
 | Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
-| Fare / sürükleme | Giriş, kayıt ve şifremi unuttum ekranlarının tamamı (`FoxGazeArea`: `MouseRegion` + `Listener`) imleci izler. Her göz bebeği kendi göz merkezinden imlece doğru (`atan2`) bakar; kayma en fazla 4.5 px'tir (220 dp genişliğindeki tilki için; boyutla ölçeklenir), yakındaki imlece yalnızca hafifçe kayar. Hangisi en son hareket ettiyse o yönetir: fare oynayınca imleç, klavyeyle yazınca metin. İmleç pencereden çıkınca göz bebekleri 250 ms'de yumuşakça dinlenme yerine (ya da yazılan metnin sonuna) döner. Şifre gizliyken izlemez; şifre gösterilince yalnızca açık sağ göz izler |
+| Fare / sürükleme | Giriş, kayıt ve şifremi unuttum ekranlarının tamamı (`FoxGazeArea`: `MouseRegion` + `Listener`) imleci izler. Her göz bebeği kendi göz merkezinden imlece doğru (`atan2`) bakar; kayma en fazla 4.5 px'tir (220 dp genişliğindeki Vori için; boyutla ölçeklenir), yakındaki imlece yalnızca hafifçe kayar. Hangisi en son hareket ettiyse o yönetir: fare oynayınca imleç, klavyeyle yazınca metin. İmleç pencereden çıkınca göz bebekleri 250 ms'de yumuşakça dinlenme yerine (ya da yazılan metnin sonuna) döner. Şifre gizliyken izlemez; şifre gösterilince yalnızca açık sağ göz izler |
 | E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms). Alan odakta olduğu sürece sağ pati bileğinden (üst ucu) -8° ile +8° arasında sürekli sallanır ve 2–3 px sıçrar (350 ms, `easeInOut`, `repeat(reverse: true)`); alandan çıkınca yumuşakça (300 ms) karta geri döner. Sol pati ve çene katmanı sabit kalır; "animasyonları azalt" açıkken sallanmaz |
 | Şifre alanında | Pati uçları bırakıp kaybolur; iki kol kartın arkasından `easeOutBack` (280 ms) ile yükselip gözleri tamamen kapatır |
 | "Show password" | Sol kol sol gözü kapatmaya devam eder, sağ kol iner ve sağ pati kartın kenarına tutunur; açık kalan göz bebeği şifre satırını izler |
 | Giriş/kayıt gönderildi | Göz kapakları yarıya iner, baş hafifçe zıplar |
 | Hatalı form ya da sunucu hatası | Göz kapakları biraz iner, başını sallar; 2.5 sn sonra sakinleşir |
 
-"Reduce motion" açıkken göz kırpma ve nefes alma durur. Ekran okuyucu tilkiyi durumuyla birlikte okur ("The fox is covering its eyes").
+"Reduce motion" açıkken göz kırpma ve nefes alma durur. Ekran okuyucu Vori'yi durumuyla birlikte okur ("Vori is covering its eyes"); dinlenirken "Vori, the QELVORI mascot".
 
 **Remember me:** işaretli değilse oturum bu cihazda bir sonraki uygulama açılışında kapanır. Şifreler eşleşmezse "Passwords don't match".
 Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
 
-**Forgot password** (`/forgot-password`): aynı tilkili kart, üç adım; başlık ve açıklama adıma göre değişir.
+**Forgot password** (`/forgot-password`): aynı Vori'li kart, üç adım; başlık ve açıklama adıma göre değişir.
 1. "Forgot your password?" — Email (giriş ekranında yazılan e-posta gelir) · "Send code" · "Back to sign in".
-2. "Check your email" — ortalı, harf aralığı geniş 6 haneli kod alanı (yalnızca rakam); altı hane girilince kendiliğinden doğrulanır · "Verify code" · "Resend code" (60 sn geri sayımla pasif) · "Change email". Kod yanlışsa hata bandı ve üzgün tilki.
-3. "Choose a new password" — New password · Confirm new password (tilki gözlerini kapatır) · "Reset password" · "Back". Başarılı olunca giriş yapılmış olarak Home açılır, "Password reset. Welcome back!" mesajı çıkar.
+2. "Check your email" — ortalı, harf aralığı geniş 6 haneli kod alanı (yalnızca rakam); altı hane girilince kendiliğinden doğrulanır · "Verify code" · "Resend code" (60 sn geri sayımla pasif) · "Change email". Kod yanlışsa hata bandı ve üzgün Vori.
+3. "Choose a new password" — New password · Confirm new password (Vori gözlerini kapatır) · "Reset password" · "Back". Başarılı olunca giriş yapılmış olarak Home açılır, "Password reset. Welcome back!" mesajı çıkar.
 
 ### 5.4 Home
 
@@ -492,7 +492,7 @@ Scaffold
 
 **Giriş ekranı:** formun altında "or" ayracı ve `OutlinedButton` "Continue as guest (7 days free)"; daha önce misafir olunduysa "Continue as guest (5 days left)"; süre dolunca kilit ikonlu pasif "Guest period ended — sign in or sign up" ve altında kısa açıklama.
 
-**Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Tilki (120 dp), başlık "This feature is for registered users" (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
+**Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Vori (120 dp), başlık "This feature is for registered users" (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
 
 **Hesaba geçiş:** misafir giriş yaptığında ya da kayıt olduğunda cihazdaki notlar, klasörler ve etiketler hesaba aktarılır (klasör ve etiketler adıyla eşleştirilir; favori ve arşiv korunur), ardından "2 guest notes moved to your account" mesajı çıkar. Aktarılamayan notlar cihazda kalır ve sonraki girişte yeniden denenir.
 
@@ -611,11 +611,11 @@ Kurallar:
 | Editör (kayıt durumu, segment anahtar, Markdown araç çubuğu, AI paneli) | Uygulandı |
 | AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
 | Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
-| Giriş ve kayıt (tilki maskot, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
+| Giriş ve kayıt (maskot Vori, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
 | Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
-| Splash, Onboarding (tilki pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
+| Splash, Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
-| Idea Arena (iki not tartışır, tilki hakemlik eder, sentez notu kaydedilir) | Uygulandı |
+| Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |
