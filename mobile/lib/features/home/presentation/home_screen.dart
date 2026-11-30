@@ -216,10 +216,10 @@ class _Avatar extends StatelessWidget {
         onTap: onTap,
         child: CircleAvatar(
           radius: 20,
-          backgroundColor: colors.inverseSurface,
+          backgroundColor: colors.primary,
           child: Text(
             initial,
-            style: TextStyle(color: colors.onInverseSurface, fontWeight: FontWeight.w700),
+            style: TextStyle(color: colors.onPrimary, fontWeight: FontWeight.w700),
           ),
         ),
       ),
@@ -268,7 +268,7 @@ class _HeroCard extends StatelessWidget {
                       const SizedBox(height: 14),
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: colors.inverseSurface,
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Padding(
@@ -276,14 +276,14 @@ class _HeroCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.auto_awesome, size: 16, color: colors.onInverseSurface),
+                              Icon(Icons.auto_awesome, size: 16, color: colors.primaryText),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
                                   hasNotes ? 'Open latest note' : 'Write a note',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelMedium?.copyWith(color: colors.onInverseSurface),
+                                  style: theme.textTheme.labelMedium?.copyWith(color: colors.primaryText),
                                 ),
                               ),
                             ],
@@ -363,10 +363,13 @@ class AssistantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
-    final fg = colors.onInverseSurface;
+    final fg = colors.textPrimary;
     return Material(
-      color: colors.inverseSurface,
-      borderRadius: BorderRadius.circular(AppRadius.lg),
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.border),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push('/assistant'),
@@ -389,7 +392,7 @@ class AssistantCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '"What do I know about Spring Boot?"',
-                      style: theme.textTheme.bodySmall?.copyWith(color: fg.withValues(alpha: 0.7)),
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
                     ),
                   ],
                 ),

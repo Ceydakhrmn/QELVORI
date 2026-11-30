@@ -111,7 +111,7 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.colors;
-    final foreground = accent ? colors.onInverseSurface : colors.textPrimary;
+    final foreground = accent ? colors.onPrimary : colors.textPrimary;
     return Semantics(
       container: true,
       label: '$label: $value',
@@ -119,7 +119,7 @@ class _StatCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: accent ? colors.inverseSurface : colors.surface,
+          color: accent ? colors.primary : colors.surface,
           borderRadius: AppRadius.largeCard,
           boxShadow: theme.brightness == Brightness.light ? AppShadows.soft : null,
         ),
@@ -130,7 +130,7 @@ class _StatCard extends StatelessWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: accent ? colors.primary : colors.primaryLight,
+                color: accent ? colors.onPrimary.withValues(alpha: 0.2) : colors.primaryLight,
                 borderRadius: BorderRadius.circular(AppRadius.sm - 2),
               ),
               child: Icon(icon, size: 18, color: accent ? colors.onPrimary : colors.primaryText),

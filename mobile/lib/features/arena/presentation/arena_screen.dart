@@ -521,10 +521,10 @@ class _Side extends StatelessWidget {
     final a = side == 'A';
     return CircleAvatar(
       radius: 14,
-      backgroundColor: a ? colors.primary : colors.inverseSurface,
+      backgroundColor: a ? colors.primary : colors.primaryLight,
       child: Text(
         side,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: a ? colors.onPrimary : colors.onInverseSurface),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: a ? colors.onPrimary : colors.onPrimaryLight),
       ),
     );
   }
@@ -572,14 +572,14 @@ class _Referee extends StatelessWidget {
                   children: [
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: colors.inverseSurface,
+                        color: colors.primaryLight,
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
                         child: Text(
                           'Referee · Vori',
-                          style: theme.textTheme.labelSmall?.copyWith(color: colors.onInverseSurface),
+                          style: theme.textTheme.labelSmall?.copyWith(color: colors.onPrimaryLight),
                         ),
                       ),
                     ),
@@ -626,7 +626,7 @@ class _RoundCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.colors;
     final a = round.isA;
-    final fg = a ? colors.onPrimaryLight : colors.onInverseSurface;
+    final fg = a ? colors.onPrimaryLight : colors.textPrimary;
     final speakerTitle = a ? debate.noteATitle : debate.noteBTitle;
     final other = a ? 'B' : 'A';
     final heading = 'Round $number · ${title ?? round.roundTitle}';
@@ -641,7 +641,8 @@ class _RoundCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.sm),
           decoration: BoxDecoration(
-            color: a ? colors.primaryLight : colors.inverseSurface,
+            color: a ? colors.primaryLight : colors.surface,
+            border: a ? null : Border.all(color: colors.border),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(a ? 4 : AppRadius.md),
               topRight: Radius.circular(a ? AppRadius.md : 4),
@@ -679,7 +680,7 @@ class _RoundCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                   decoration: BoxDecoration(
-                    color: a ? colors.surface : colors.onInverseSurface.withValues(alpha: 0.12),
+                    color: a ? colors.surface : colors.surfaceMuted,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
                   child: Row(
@@ -693,10 +694,7 @@ class _RoundCard extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: 'Weak spot in $other  ',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: a ? colors.primaryText : colors.primary,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.w700, color: colors.primaryText),
                               ),
                               TextSpan(text: round.weaknessExposed),
                             ],

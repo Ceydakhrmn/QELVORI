@@ -175,12 +175,12 @@ class QelvoriBottomBar extends StatelessWidget {
                 message: centerTooltip ?? '',
                 excludeFromSemantics: centerTooltip == null,
                 child: Material(
-                  color: colors.inverseSurface,
+                  color: colors.primary,
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: onCenterTap,
-                    child: Center(child: Icon(centerIcon, size: 30, color: colors.primary)),
+                    child: Center(child: Icon(centerIcon, size: 30, color: colors.onPrimary)),
                   ),
                 ),
               ),
