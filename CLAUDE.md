@@ -46,7 +46,7 @@ cd mobile && flutter analyze && flutter test   # en az 97 test
 ## Tasarım
 
 - Bütün arayüz kuralları `docs/DESIGN_SYSTEM.md` içindedir: renkler (mercan/turuncu `#F26430` ve antrasit), Plus Jakarta Sans, boşluk ve köşe ölçüleri, ekranların widget yapısı.
-- Her ekran hem açık hem koyu temada doğru görünmelidir.
+- Her ekran hem açık hem koyu temada doğru görünmelidir. Yüzeyler temaya uyar: açık temada antrasit, koyu temada beyaz kart/buton kullanılmaz (`inverseSurface` yalnızca snackbar ve tooltip içindir); vurgu için `primary` ya da `primaryLight` kullanılır.
 - Renk, boşluk ve köşe değerleri elle yazılmaz; `context.colors`, `AppSpacing`, `AppRadius`, `AppShadows`, `AppTypography` kullanılır.
 - Yeni ekran veya bileşen eklenince `docs/DESIGN_SYSTEM.md` de güncellenir.
 - Arayüz metinleri İngilizce, dokümanlar Türkçe. Arama Türkçe karakterleri desteklemeye devam eder.

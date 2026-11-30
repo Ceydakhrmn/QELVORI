@@ -277,7 +277,7 @@ class _FolderCard extends ConsumerWidget {
   }
 }
 
-/// The first card of the grid: anthracite with a dashed outline.
+/// The first card of the grid: like the folder cards, with a coral dashed outline.
 class _NewFolderCard extends StatelessWidget {
   const _NewFolderCard({required this.onTap});
 
@@ -286,15 +286,15 @@ class _NewFolderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final fg = colors.onInverseSurface;
+    final fg = colors.textPrimary;
     return Material(
-      color: colors.inverseSurface,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(AppRadius.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: CustomPaint(
-          painter: DashedBorderPainter(color: fg.withValues(alpha: 0.6), radius: AppRadius.md),
+          painter: DashedBorderPainter(color: colors.primary.withValues(alpha: 0.6), radius: AppRadius.md),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

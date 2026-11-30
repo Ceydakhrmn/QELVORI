@@ -147,11 +147,7 @@ class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
                   children: [
                     if (operation.canReplace) ...[
                       Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: colors.inverseSurface,
-                            foregroundColor: colors.onInverseSurface,
-                          ),
+                        child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(AiDecision(AiApply.replace, result.content)),
                           child: const Text('Replace'),
                         ),

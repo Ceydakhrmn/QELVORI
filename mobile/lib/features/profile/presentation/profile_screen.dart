@@ -33,8 +33,9 @@ class ProfileScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
-              color: context.colors.inverseSurface,
+              color: context.colors.surface,
               borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(color: context.colors.border),
             ),
             child: Row(
               children: [
@@ -55,16 +56,14 @@ class ProfileScreen extends ConsumerWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(color: context.colors.onInverseSurface),
+                        style: theme.textTheme.titleLarge?.copyWith(color: context.colors.textPrimary),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         guest ? 'Trying QELVORI without an account' : user?.email ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: context.colors.onInverseSurface.withValues(alpha: 0.7),
-                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: context.colors.textSecondary),
                       ),
                     ],
                   ),

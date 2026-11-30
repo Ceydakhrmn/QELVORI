@@ -112,12 +112,12 @@ class _ArenaPickerState extends State<ArenaPicker> {
       selected: chosen,
       leading: CircleAvatar(
         radius: 14,
-        backgroundColor: chosen ? (place == 0 ? colors.primary : colors.inverseSurface) : colors.surfaceMuted,
+        backgroundColor: chosen ? (place == 0 ? colors.primary : colors.primaryLight) : colors.surfaceMuted,
         child: chosen
             ? Text(
                 place == 0 ? 'A' : 'B',
                 style: TextStyle(
-                  color: place == 0 ? colors.onPrimary : colors.onInverseSurface,
+                  color: place == 0 ? colors.onPrimary : colors.onPrimaryLight,
                   fontWeight: FontWeight.w700,
                 ),
               )

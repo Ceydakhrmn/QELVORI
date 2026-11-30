@@ -4,9 +4,11 @@
 **Kapsam:** Flutter istemcisinin görsel dili, bileşenleri ve ekranları (Android, iOS, Web)
 **Arayüz dili:** İngilizce. Doküman Türkçe; token, widget ve ekran adları İngilizce.
 
-QELVORİ'nin görsel dili: sıcak **mercan-turuncu** vurgular, **antrasit** yüksek kontrast kartlar,
+QELVORİ'nin görsel dili: sıcak **mercan-turuncu** vurgular, temaya uyan sade kartlar,
 kırık beyaz zemin, geniş köşe yuvarlatmaları (16–24 dp, haplarda tam yuvarlak), yüzen alt menü,
 editoryal çizimler ve sade, nefes alan yerleşim. Açık ve koyu tema `Profile → Appearance` ile seçilir.
+
+**Tema kuralı:** her yüzey içinde bulunduğu temaya uyar: açık temada açık, koyu temada koyu. Açık temada antrasit, koyu temada beyaz kart, buton ya da rozet kullanılmaz; vurgu gerekiyorsa `primary` (dolu mercan) ya da `primaryLight` (açık mercan) kullanılır. `inverseSurface` yalnızca temanın kendisinde, snackbar ve tooltip için durur (Material kuralı: geçici bildirimler bilerek ters renklidir). Bunu `test/core/theme_consistency_test.dart` denetler.
 
 Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widget'lara yazılmaz; `core/theme` altındaki tokenlardan gelir:
 
@@ -36,8 +38,8 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `onPrimary` | `#FFFFFF` | `primary` üzerindeki metin ve ikon |
 | `onPrimaryLight` | `#8F3412` | `primaryLight` üzerindeki metin |
 | `secondary` | `#F79C6E` | İkincil vurgu, snackbar aksiyonu, grafik |
-| `inverseSurface` | `#1C1C1E` | Antrasit yüksek kontrast kart ve buton ("Ask your AI assistant", "New folder", Replace, profil kartı) |
-| `onInverseSurface` | `#FFFFFF` | Antrasit üzerindeki metin |
+| `inverseSurface` | `#1C1C1E` | Yalnızca snackbar ve tooltip (ekranlarda kullanılmaz, bkz. tema kuralı) |
+| `onInverseSurface` | `#FFFFFF` | Snackbar ve tooltip metni |
 | `surfaceMuted` | `#F1F1F2` | Kod bloğu, ikincil yüzey |
 | `border` | `#E7E7EA` | İnce kart ve input kenarlığı |
 | `divider` | `#EFEFF1` | Liste ayırıcıları |
@@ -68,7 +70,7 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `onPrimary` | `#121214` (koyu zeminde turuncu üzerine koyu metin) |
 | `onPrimaryLight` | `#FFD3C2` |
 | `secondary` | `#FF9A73` |
-| `inverseSurface` / `onInverseSurface` | `#F7F7F7` / `#18181B` (ters kontrast kart) |
+| `inverseSurface` / `onInverseSurface` | `#F7F7F7` / `#18181B` (yalnızca snackbar ve tooltip) |
 | `surfaceMuted` | `#26262B` |
 | `border` / `divider` | `#2F2F35` / `#26262B` |
 | `textPrimary` / `textSecondary` / `textDisabled` | `#F4F4F5` / `#A1A1AA` / `#5E5E66` |
@@ -182,8 +184,7 @@ Dokunma alanı ≥ 48 · ana buton 52 · ikincil buton 48 · input ve arama 52 �
 | Bileşen | Görünüm |
 |---|---|
 | Ana buton (`FilledButton`) | Yükseklik 52, köşe 16, `primary`, metin `labelLarge` |
-| Antrasit buton | Ana butonla aynı ölçü, zemin `inverseSurface`, metin `onInverseSurface` (AI'da Replace) |
-| İkincil (`OutlinedButton`) | Yükseklik 48, köşe 16, 1 dp `border`, metin `primaryText` |
+| İkincil (`OutlinedButton`) | Yükseklik 48, köşe 16, 1 dp `border`, metin `primaryText` (AI'da Replace) |
 | Metin buton | `primaryText`, `labelLarge` |
 | İkon buton | 48 × 48, tooltip zorunlu |
 
@@ -204,11 +205,11 @@ Dokununca Search ekranı açılır. Sonuçlarda eşleşen kelimeler `primaryLigh
 
 **Klasör kartı:** köşe 16, grid'de en-boy oranı 0.95. Ortada 64 dp daire (klasör rengi %14) içinde 30 dp ikon, altında ad (`titleSmall`, ortalı) ve `primaryLight` not sayısı hapı ("3 notes"). Sağ üstte ⋯ (Rename / Delete).
 
-**"New folder" kartı:** grid'in ilk kartı; `inverseSurface` zemin, %60 opak `onInverseSurface` kesikli kenarlık, ortada 52 dp turuncu daire içinde +, altında "New folder".
+**"New folder" kartı:** grid'in ilk kartı; klasör kartları gibi `surface` zemin, %60 opak `primary` kesikli kenarlık, ortada 52 dp turuncu daire içinde +, altında "New folder" (`textPrimary`).
 
-**AI kartı (Home):** köşe 24, AI gradient'i, iç boşluk 20; başlık "Your knowledge is growing" (`titleLarge` 800), açıklama, antrasit "Open latest note" hapı; sağda 96 dp not çizimi. Dokununca son not açılır.
+**AI kartı (Home):** köşe 24, AI gradient'i, iç boşluk 20; başlık "Your knowledge is growing" (`titleLarge` 800), açıklama, `surface` zeminli, `primaryText` yazılı "Open latest note" hapı; sağda 96 dp not çizimi. Dokununca son not açılır.
 
-**Asistan kartı (Home):** köşe 24, `inverseSurface`, 44 dp turuncu daire ikon, "Ask your AI assistant", örnek soru, sağda ok; AI Assistant ekranını açar.
+**Asistan kartı (Home):** köşe 24, `surface` zemin ve 1 dp `border`, 44 dp turuncu daire ikon, "Ask your AI assistant", örnek soru, sağda ok; AI Assistant ekranını açar.
 
 **İstatistik kartı:** köşe 16, `surface`, 36 dp `primaryLight` ikon kutusu, değer `headlineSmall` 800, etiket `bodySmall`.
 
@@ -227,7 +228,7 @@ Scaffold(extendBody: true)
       │  her sekme: ikon 26 + 4 + yazı 12 sp; seçili: dolu ikon `primary`, yazı `primaryText` 600;
       │  seçili değil: ince ikon ve yazı `textSecondary`; ikon değişimi 150 ms
       └─ Orta düğme (18 dp yukarı taşar): 74 dp `surface` halka (1 dp border, açık temada gölge 0 6 16)
-         içinde 60 dp `inverseSurface` (antrasit) daire, ortada 30 dp turuncu `add_rounded`, tooltip "New note"
+         içinde 60 dp `primary` (mercan) daire, ortada 30 dp `onPrimary` `add_rounded`, tooltip "New note"
 ```
 
 İçerik çubuğun arkasından kayar; sekme listelerinin sonunda 120 dp boşluk bırakılır (`navClearance`). Seçili sekmeye tekrar dokunmak o sekmenin başına döner.
@@ -241,7 +242,7 @@ Zemin `background`, gölgesiz, başlık sola hizalı. Sekmelerde yükseklik 64 v
 - **Bottom sheet:** `surface`, üst köşe 28, tutamaç 32 × 4.
 - **Dialog:** köşe 24.
 - **Snackbar:** floating, köşe 14, `snackbar` zemin; "Undo" varsa 4 sn sonra kapanır.
-- **AI hakkı rozeti** (`AiUsageBadge`): kapsül, `inverseSurface` zemin, ⚡ ikon, "47 / 50 left"; 5 ve altında `errorLight` zemin + `error` metin. Değer `GET /api/v1/ai/usage`'dan gelir, her AI isteğinden sonra yenilenir.
+- **AI hakkı rozeti** (`AiUsageBadge`): kapsül, `primaryLight` zemin ve `onPrimaryLight` metin, ⚡ ikon, "47 / 50 left"; 5 ve altında `errorLight` zemin + `error` metin. Değer `GET /api/v1/ai/usage`'dan gelir, her AI isteğinden sonra yenilenir.
 
 ### 4.8 Durum ekranları
 
@@ -321,13 +322,13 @@ Google ile giriş ve "Forgot password" backend hazır olunca eklenir.
 
 ```
 Scaffold → SafeArea(bottom: false) → RefreshIndicator → ListView(padding 20, 12, 20, 120)
-├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · avatar 40 (antrasit, Profile'a gider)
+├─ Row: tarih "Friday, 13 November" (labelMedium textSecondary) · Spacer · avatar 40 (`primary` daire, `onPrimary` harf; Profile'a gider)
 ├─ 12 · "Good afternoon, Ceyda 👋" (titleMedium textSecondary)
 ├─ 4  · "What are we exploring today?" (headlineMedium 800)
 ├─ 20 · Arama çubuğu
 ├─ 20 · Haftalık şerit: son 7 gün; not yazılan günler dolu turuncu daire (34 dp), bugün turuncu halka
 ├─ 20 · AI kartı (turuncu)
-├─ 12 · Asistan kartı (antrasit)
+├─ 12 · Asistan kartı (`surface`, border)
 ├─ 24 · "Recent notes" + "See all →"
 ├─ 8  · Yatay haplar: All · Recently edited (son 7 gün) · Favorites
 └─ 12 · En fazla 5 not kartı, aralık 12
@@ -436,7 +437,7 @@ BottomSheet (en fazla %80)
 ├─ Hata: hata kutusu + "Try again"
 └─ Sonuç:
    ├─ primaryLight zeminli, %35 turuncu kenarlıklı, köşe 24 kutu içinde Markdown
-   ├─ Row: Replace (antrasit, değiştirebiliyorsa) · Insert (turuncu ana buton)
+   ├─ Row: Replace (OutlinedButton, değiştirebiliyorsa) · Insert (turuncu ana buton)
    └─ Copy · Regenerate · Cancel (metin butonlar)
 ```
 
@@ -497,7 +498,7 @@ Her öğe: başlık, "Deleted 2 h ago", Restore ve "Delete for good" ikon butonl
 Scaffold
 ├─ AppBar(64): "Profile"
 └─ ListView(padding 20, 4, 20, 120)
-   ├─ Profil kartı: inverseSurface, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge) · e-posta
+   ├─ Profil kartı: `surface`, 1 dp `border`, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge, textPrimary) · e-posta (textSecondary)
    ├─ 28 · Card: Statistics · Archive · Trash ("30 days" hapı)
    ├─ 16 · Card: Appearance — System / Light / Dark segment
    ├─ 16 · Card: Change password → ayrı ekran: Current password · New password · Confirm new password · "Save new password"
@@ -532,7 +533,7 @@ Scaffold
 Scaffold
 ├─ AppBar: Geri · "Statistics"
 └─ ListView(padding 20)
-   ├─ 2 × 2 istatistik kartları: Notes (antrasit, vurgulu) · Folders · Favorites · Archived
+   ├─ 2 × 2 istatistik kartları: Notes (vurgulu: `primary` zemin, `onPrimary` metin) · Folders · Favorites · Archived
    ├─ Card "Last 7 days" (sağda "N new"): gün başına oluşturulan not; 26 dp barlar köşe 8, geçmiş günler taralı turuncu, bugün dolu turuncu, boş gün gri kısa çubuk
    ├─ Card "Activity" (sağda "N-day streak"): son 16 hafta, her sütun bir hafta (Pazartesi üstte), hücre en fazla 18 dp köşe 3;
    │  boş gün surfaceMuted, not sayısına göre primaryLight → primary; bugün kenarlıklı; altta "Less ▪▪▪▪ More"
@@ -548,7 +549,7 @@ Tek giriş noktası My Knowledge ekranında, arama çubuğunun altındaki Idea A
 ```
 Sheet (useRootNavigator, en fazla ekranın %75'i)
 ├─ "Idea Arena" (titleLarge) · ipucu: "Pick the first note." → "Pick a note to debate "<A>"." → ""<A>" vs "<B>""
-├─ Not listesi: ilk dokunulan A (turuncu daire), ikinci B (antrasit daire); seçili satır vurgulu,
+├─ Not listesi: ilk dokunulan A (turuncu daire), ikinci B (`primaryLight` daire, `onPrimaryLight` harf); seçili satır vurgulu,
 │  iki not seçiliyken diğerleri pasif; seçili nota tekrar dokunmak onu bırakır
 └─ "Start debate" (FilledButton, yalnızca iki not seçiliyken etkin) → `/arena?a=<id>&b=<id>`
 ```
@@ -565,15 +566,15 @@ Scaffold
    ├─ Hata: üzgün Vori · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi
    │  açılır); soru alanı görünür ama pasif
    ├─ Expanded → SingleChildScrollView(padding 20; tembel liste değil, yeni soruya tam kaydırılabilsin)
-   │  ├─ Hakem kartı (surface, border, köşe AppRadius.lg): Vori (72) · "Referee · Vori" hapı (antrasit) ·
+   │  ├─ Hakem kartı (surface, border, köşe AppRadius.lg): Vori (72) · "Referee · Vori" hapı (primaryLight) ·
    │  │  "Core conflict" (titleSmall primaryText) + 2-3 cümle · altta "A <başlık> vs B <başlık>"
    │  ├─ Tur kartları, kronolojik: "Round 1 · Opening Thesis", "Round 2 · Counter-Attack",
    │  │  "Round 3 · Blind Spots & Risks", "Round 4 · Final Defense" …
-   │  │  A: solda (sağ boşluk 24) primaryLight, yazı onPrimaryLight; B: sağda (sol boşluk 24) inverseSurface
+   │  │  A: solda (sağ boşluk 24) primaryLight, yazı onPrimaryLight; B: sağda (sol boşluk 24) surface + 1 dp border, yazı textPrimary
    │  │  Başlık satırı: A/B rozeti · "Round n · <başlık>" (labelLarge) · altında notun adı (labelSmall %75)
    │  │  Gövde: argüman (bodyMedium)
-   │  │  Zayıf nokta rozeti (varsa): köşe AppRadius.sm; A'da surface, B'de onInverseSurface %12 zemin;
-   │  │  gps_fixed ikonu (turuncu) · "Weak spot in B" (kalın, turuncu) + açıklama (bodySmall)
+   │  │  Zayıf nokta rozeti (varsa): köşe AppRadius.sm; A'da surface, B'de surfaceMuted zemin;
+   │  │  gps_fixed ikonu (turuncu) · "Weak spot in B" (kalın, primaryText) + açıklama (bodySmall)
    │  ├─ "Vori's verdict" kartı: turuncu kenarlık 1.5, köşe AppRadius.lg, solda Vori (56)
    │  ├─ Her soru için: moderatör balonu (sağda, primary, sağ alt köşe 4; campaign ikonu ve
    │  │  "Your question · Moderator" etiketi) · iki yeni tur kartı ("Round n · Your question", A ve B) ·
@@ -639,8 +640,9 @@ Kurallar:
 | Home (tarih, haftalık şerit, AI kartı, asistan kartı, filtreler) | Uygulandı |
 | My Knowledge (bento grid, "New folder", klasör çizimleri, etiket hapları) | Uygulandı |
 | Editör (kayıt durumu, segment anahtar, Markdown araç çubuğu, AI paneli) | Uygulandı |
-| AI menüsü (bölümlü haplar) ve sonuç önizlemesi (antrasit Replace, AI hakkı rozeti) | Uygulandı |
-| Profile (antrasit profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
+| AI menüsü (bölümlü haplar) ve sonuç önizlemesi (Replace ikincil buton, AI hakkı rozeti) | Uygulandı |
+| Profile (profil kartı, Appearance, "30 days" rozeti) | Uygulandı |
+| Tema tutarlılığı: ekranlarda ters renkli (antrasit/beyaz) yüzey yok, koruma testiyle | Uygulandı |
 | Giriş ve kayıt (maskot Vori, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
 | Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |

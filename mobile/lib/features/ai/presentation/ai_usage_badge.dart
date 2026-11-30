@@ -21,7 +21,7 @@ class AiUsageBadge extends ConsumerWidget {
       message: 'AI requests left today',
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: low ? colors.errorLight : colors.inverseSurface,
+          color: low ? colors.errorLight : colors.primaryLight,
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Padding(
@@ -29,12 +29,12 @@ class AiUsageBadge extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.bolt_rounded, size: 14, color: low ? colors.error : colors.onInverseSurface),
+              Icon(Icons.bolt_rounded, size: 14, color: low ? colors.error : colors.onPrimaryLight),
               const SizedBox(width: 4),
               Text(
                 '${usage.remainingToday} / ${usage.dailyLimit} left',
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: low ? colors.error : colors.onInverseSurface, fontWeight: FontWeight.w700),
+                    ?.copyWith(color: low ? colors.error : colors.onPrimaryLight, fontWeight: FontWeight.w700),
               ),
             ],
           ),
