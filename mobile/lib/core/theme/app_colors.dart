@@ -15,8 +15,6 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onPrimaryLight,
     required this.secondary,
     required this.accentSoft,
-    required this.inverseSurface,
-    required this.onInverseSurface,
     required this.background,
     required this.surface,
     required this.surfaceMuted,
@@ -46,8 +44,6 @@ class AppColors extends ThemeExtension<AppColors> {
     onPrimaryLight: Color(0xFF8F3412),
     secondary: Color(0xFFF79C6E),
     accentSoft: Color(0xFFFCE6DB),
-    inverseSurface: Color(0xFF1C1C1E),
-    onInverseSurface: Color(0xFFFFFFFF),
     background: Color(0xFFF7F7F7),
     surface: Color(0xFFFFFFFF),
     surfaceMuted: Color(0xFFF1F1F2),
@@ -62,7 +58,7 @@ class AppColors extends ThemeExtension<AppColors> {
     error: Color(0xFFC43D55),
     errorLight: Color(0xFFFBE9EC),
     favorite: Color(0xFFF5B301),
-    snackbar: Color(0xFF1C1C1E),
+    snackbar: Color(0xFFFFFFFF),
     aiGradient: [Color(0xFFF26430), Color(0xFFD9501E)],
   );
 
@@ -77,8 +73,6 @@ class AppColors extends ThemeExtension<AppColors> {
     onPrimaryLight: Color(0xFFFFD3C2),
     secondary: Color(0xFFFF9A73),
     accentSoft: Color(0xFF2E1D17),
-    inverseSurface: Color(0xFFF7F7F7),
-    onInverseSurface: Color(0xFF18181B),
     background: Color(0xFF121214),
     surface: Color(0xFF1E1E22),
     surfaceMuted: Color(0xFF26262B),
@@ -121,8 +115,6 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color accentSoft;
 
   /// High-contrast cards and buttons: anthracite in the light theme, off-white in the dark one.
-  final Color inverseSurface;
-  final Color onInverseSurface;
   final Color background;
   final Color surface;
   final Color surfaceMuted;
