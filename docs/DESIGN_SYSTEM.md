@@ -8,7 +8,7 @@ QELVORİ'nin görsel dili: sıcak **mercan-turuncu** vurgular, temaya uyan sade 
 kırık beyaz zemin, geniş köşe yuvarlatmaları (16–24 dp, haplarda tam yuvarlak), yüzen alt menü,
 editoryal çizimler ve sade, nefes alan yerleşim. Açık ve koyu tema `Profile → Appearance` ile seçilir.
 
-**Tema kuralı:** her yüzey içinde bulunduğu temaya uyar: açık temada açık, koyu temada koyu. Açık temada antrasit, koyu temada beyaz kart, buton ya da rozet kullanılmaz; vurgu gerekiyorsa `primary` (dolu mercan) ya da `primaryLight` (açık mercan) kullanılır. `inverseSurface` yalnızca temanın kendisinde, snackbar ve tooltip için durur (Material kuralı: geçici bildirimler bilerek ters renklidir). Bunu `test/core/theme_consistency_test.dart` denetler.
+**Tema kuralı:** her yüzey içinde bulunduğu temaya uyar: açık temada açık, koyu temada koyu. Açık temada antrasit, koyu temada beyaz kart, buton ya da rozet kullanılmaz; vurgu gerekiyorsa `primary` (dolu mercan) ya da `primaryLight` (açık mercan) kullanılır. Snackbar ve tooltip de buna dahildir: açık temada beyaz, koyu temada koyu kart. Renk paletinde ters renk tokenı (`inverseSurface`) yoktur; Material'ın `colorScheme.inverseSurface` değeri de temaya uyan `snackbar` rengidir. Bunu `test/core/theme_consistency_test.dart` denetler.
 
 Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widget'lara yazılmaz; `core/theme` altındaki tokenlardan gelir:
 
@@ -37,9 +37,7 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `primaryDark` | `#8F3412` | Koyu turuncu vurgu |
 | `onPrimary` | `#FFFFFF` | `primary` üzerindeki metin ve ikon |
 | `onPrimaryLight` | `#8F3412` | `primaryLight` üzerindeki metin |
-| `secondary` | `#F79C6E` | İkincil vurgu, snackbar aksiyonu, grafik |
-| `inverseSurface` | `#1C1C1E` | Yalnızca snackbar ve tooltip (ekranlarda kullanılmaz, bkz. tema kuralı) |
-| `onInverseSurface` | `#FFFFFF` | Snackbar ve tooltip metni |
+| `secondary` | `#F79C6E` | İkincil vurgu, grafik |
 | `surfaceMuted` | `#F1F1F2` | Kod bloğu, ikincil yüzey |
 | `border` | `#E7E7EA` | İnce kart ve input kenarlığı |
 | `divider` | `#EFEFF1` | Liste ayırıcıları |
@@ -50,7 +48,7 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `success` / `warning` / `error` | `#23865B` / `#B7791F` / `#C43D55` | Durumlar |
 | `errorLight` | `#FBE9EC` | Hata kutusu, kaydırarak silme arka planı, azalan AI hakkı rozeti |
 | `favorite` | `#F5B301` | Dolu favori yıldızı |
-| `snackbar` | `#1C1C1E` | Snackbar zemini |
+| `snackbar` | `#FFFFFF` | Snackbar ve tooltip zemini (metin `textPrimary`, 1 dp `border`) |
 
 **AI gradient'i:** 135°, `#F26430` → `#D9501E` (Home'daki turuncu AI kartı).
 
@@ -70,14 +68,13 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `onPrimary` | `#121214` (koyu zeminde turuncu üzerine koyu metin) |
 | `onPrimaryLight` | `#FFD3C2` |
 | `secondary` | `#FF9A73` |
-| `inverseSurface` / `onInverseSurface` | `#F7F7F7` / `#18181B` (yalnızca snackbar ve tooltip) |
 | `surfaceMuted` | `#26262B` |
 | `border` / `divider` | `#2F2F35` / `#26262B` |
 | `textPrimary` / `textSecondary` / `textDisabled` | `#F4F4F5` / `#A1A1AA` / `#5E5E66` |
 | `disabledSurface` | `#27272A` |
 | `success` / `warning` / `error` / `errorLight` | `#5CC497` / `#E5B05C` / `#F08A9C` / `#4A1E2A` |
 | `favorite` | `#F5B301` |
-| `snackbar` | `#27272A` |
+| `snackbar` | `#27272A` (snackbar ve tooltip zemini, metin `textPrimary`) |
 | AI gradient | `#FF703D` → `#F05F2C` |
 
 Koyu temada kartlar gölge yerine `border` kenarlığı kullanır; yüzen alt menü de kenarlıklıdır.
@@ -88,7 +85,7 @@ Koyu temada kartlar gölge yerine `border` kenarlığı kullanır; yüzen alt me
 |---|---|---|
 | `textPrimary` / `background` | 17:1 | ✓ |
 | `textSecondary` / `background` | 4.5:1 | ✓ |
-| beyaz / `inverseSurface` | 17:1 | ✓ |
+| `textPrimary` / `snackbar` | 17:1 | ✓ |
 | `primaryText` / beyaz | 5.5:1 | ✓ turuncu metin bu tonda yazılır |
 | `primaryText` / `primaryLight` | 4.5:1 | ✓ arama vurgusu |
 | beyaz / `primary` | 3.2:1 | Butonlar: 16 sp kalın (700) metin ve ikonlarla kullanılır |
@@ -241,7 +238,8 @@ Zemin `background`, gölgesiz, başlık sola hizalı. Sekmelerde yükseklik 64 v
 
 - **Bottom sheet:** `surface`, üst köşe 28, tutamaç 32 × 4.
 - **Dialog:** köşe 24.
-- **Snackbar:** floating, köşe 14, `snackbar` zemin; "Undo" varsa 4 sn sonra kapanır.
+- **Snackbar:** floating, köşe 14, `snackbar` zemin, 1 dp `border`, metin `textPrimary`, aksiyon `primaryText`; açık temada hafif gölge (elevation 6). "Undo" varsa 4 sn sonra kapanır.
+- **Tooltip:** `snackbar` zemin, köşe 8, 1 dp `border`, açık temada `AppShadows.soft`; metin `labelSmall` `textPrimary`.
 - **AI hakkı rozeti** (`AiUsageBadge`): kapsül, `primaryLight` zemin ve `onPrimaryLight` metin, ⚡ ikon, "47 / 50 left"; 5 ve altında `errorLight` zemin + `error` metin. Değer `GET /api/v1/ai/usage`'dan gelir, her AI isteğinden sonra yenilenir.
 
 ### 4.8 Durum ekranları

@@ -37,8 +37,9 @@ abstract final class AppTheme {
       surfaceContainerHighest: c.surfaceMuted,
       outline: c.border,
       outlineVariant: c.border,
+      // snackbars and tooltips follow the theme: a white card in light, a dark one in dark
       inverseSurface: c.snackbar,
-      onInverseSurface: Colors.white,
+      onInverseSurface: c.textPrimary,
       inversePrimary: c.accentSoft,
       shadow: const Color(0xFF21163B),
       scrim: const Color(0xFF21163B),
@@ -190,9 +191,23 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: c.snackbar,
-        contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
-        actionTextColor: c.secondary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        contentTextStyle: text.bodyMedium?.copyWith(color: c.textPrimary),
+        actionTextColor: c.primaryText,
+        closeIconColor: c.textSecondary,
+        elevation: brightness == Brightness.light ? 6 : 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: c.border),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: c.snackbar,
+          borderRadius: BorderRadius.circular(AppRadius.sm - 4),
+          border: Border.all(color: c.border),
+          boxShadow: brightness == Brightness.light ? AppShadows.soft : null,
+        ),
+        textStyle: text.labelSmall?.copyWith(color: c.textPrimary),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary, linearTrackColor: c.primaryLight),
       segmentedButtonTheme: SegmentedButtonThemeData(
