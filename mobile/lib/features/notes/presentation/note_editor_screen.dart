@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +16,9 @@ import '../domain/note.dart';
 import '../domain/notes_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/context_blocks.dart';
+import '../../telemetry/data/telemetry_store.dart';
+import '../../telemetry/domain/writing_tracker.dart';
+import '../../telemetry/presentation/writing_xray.dart';
 import 'context_markdown.dart';
 import 'markdown_format.dart';
 import 'note_autosaver.dart';
@@ -39,8 +44,20 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   final _contentFocus = FocusNode();
   NoteAutosaver? _autosaver;
   String? _loadError;
-  bool _preview = false;
+  _Mode _mode = _Mode.edit;
   bool _favorite = false;
+
+  /// The writing X-ray of this note: kept on the device only.
+  WritingTracker? _tracker;
+  TelemetryStore _telemetry = const TelemetryStore();
+  Timer? _telemetrySave;
+  AppLifecycleListener? _lifecycle;
+
+  /// Set while the app itself changes the text (an AI result, an inserted block), which is not
+  /// hesitation or rewriting by the writer.
+  bool _programmaticEdit = false;
+
+  bool get _preview => _mode != _Mode.edit;
 
   @override
   void initState() {
@@ -82,8 +99,27 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       folderId: startIn?.kind == NotesViewKind.folder ? startIn!.id : null,
       tags: startTag == null ? const [] : [startTag],
     );
+    _telemetry = ref.read(telemetryStoreProvider);
+    final stored = note == null ? const <LineStats>[] : await _telemetry.load(note.id);
+    if (!mounted) {
+      return;
+    }
+    _tracker = WritingTracker(_content.text, stored: stored, now: ref.read(telemetryClockProvider));
     _title.addListener(_onChanged);
     _content.addListener(_onChanged);
+    _content.addListener(_onContentChanged);
+    // time spent outside the editor is not hesitation
+    _contentFocus.addListener(() {
+      if (!_contentFocus.hasFocus) {
+        _tracker?.pause();
+      }
+    });
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _tracker?.pause();
+        _saveTelemetry();
+      },
+    );
     setState(() {
       _autosaver = autosaver;
       _favorite = note?.favorite ?? false;
@@ -91,6 +127,60 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   }
 
   void _onChanged() => _autosaver?.changed(title: _title.text, content: _content.text);
+
+  void _onContentChanged() {
+    final tracker = _tracker;
+    if (tracker == null) {
+      return;
+    }
+    if (_programmaticEdit) {
+      tracker.sync(_content.text);
+      return;
+    }
+    tracker.onChanged(_content.text);
+    if (tracker.hasChanges) {
+      // written to the device at most every two seconds, not on every key
+      _telemetrySave?.cancel();
+      _telemetrySave = Timer(const Duration(seconds: 2), _saveTelemetry);
+    }
+  }
+
+  /// Changes the text on the writer's behalf, without counting it in the X-ray.
+  void _setContent(TextEditingValue value) {
+    _programmaticEdit = true;
+    _content.value = value;
+    _programmaticEdit = false;
+  }
+
+  /// Stores the X-ray once the note has an id (a new note gets one with its first save).
+  Future<void> _saveTelemetry() async {
+    _telemetrySave?.cancel();
+    final tracker = _tracker;
+    final id = _autosaver?.note?.id;
+    if (tracker == null || id == null || !tracker.hasChanges) {
+      return;
+    }
+    tracker.markSaved();
+    await _telemetry.save(id, tracker.recorded);
+  }
+
+  /// The "Writing X-ray" switch in the menu: shows the heat map, or goes back to editing.
+  void _toggleXray() {
+    FocusScope.of(context).unfocus();
+    _saveTelemetry();
+    setState(() => _mode = _mode == _Mode.xray ? _Mode.edit : _Mode.xray);
+  }
+
+  Future<void> _clearXray() async {
+    final id = _autosaver?.note?.id;
+    setState(() => _tracker = WritingTracker(_content.text, now: ref.read(telemetryClockProvider)));
+    if (id != null) {
+      await _telemetry.delete(id);
+    }
+    if (mounted) {
+      _showMessage('X-ray data cleared');
+    }
+  }
 
   void _showMessage(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
@@ -154,7 +244,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       return;
     }
     // the sheet is modal, so the text cannot have changed while it was open
-    _content.value = applyAiResult(_content.value, hasSelection ? selection : null, decision);
+    _setContent(applyAiResult(_content.value, hasSelection ? selection : null, decision));
     if (_preview) {
       setState(() {});
     }
@@ -219,6 +309,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   Future<void> _close() async {
     await _autosaver?.flush();
+    await _saveTelemetry();
     if (mounted) {
       Navigator.of(context).pop();
     }
@@ -226,6 +317,15 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    _telemetrySave?.cancel();
+    _tracker?.pause();
+    // a last save; the store survives the screen
+    final tracker = _tracker;
+    final id = _autosaver?.note?.id;
+    if (tracker != null && id != null && tracker.hasChanges) {
+      _telemetry.save(id, tracker.recorded);
+    }
     _autosaver?.dispose();
     _title.dispose();
     _content.dispose();
@@ -249,7 +349,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (chosen == null || !mounted) {
       return;
     }
-    _content.value = insertContextBlock(before, chosen);
+    _setContent(insertContextBlock(before, chosen));
     _contentFocus.requestFocus();
   }
 
@@ -281,28 +381,55 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 ),
                 onPressed: _toggleFavorite,
               ),
-              SegmentedButton<bool>(
+              SegmentedButton<_Mode>(
                 showSelectedIcon: false,
                 style: const ButtonStyle(visualDensity: VisualDensity.compact),
                 segments: const [
-                  ButtonSegment(value: false, icon: Icon(Icons.edit_outlined, size: 18), tooltip: 'Edit'),
-                  ButtonSegment(value: true, icon: Icon(Icons.visibility_outlined, size: 18), tooltip: 'Preview'),
+                  ButtonSegment(value: _Mode.edit, icon: Icon(Icons.edit_outlined, size: 18), tooltip: 'Edit'),
+                  ButtonSegment(
+                    value: _Mode.preview,
+                    icon: Icon(Icons.visibility_outlined, size: 18),
+                    tooltip: 'Preview',
+                  ),
                 ],
-                selected: {_preview},
+                // the X-ray is switched on from the menu; then neither side is selected
+                emptySelectionAllowed: true,
+                selected: {if (_mode != _Mode.xray) _mode},
                 onSelectionChanged: (selection) {
+                  if (selection.isEmpty) {
+                    return;
+                  }
                   FocusScope.of(context).unfocus();
-                  setState(() => _preview = selection.first);
+                  _saveTelemetry();
+                  setState(() => _mode = selection.first);
                 },
               ),
               PopupMenuButton<String>(
                 tooltip: 'More options',
-                onSelected: (action) => _archiveOrTrash(trash: action == 'trash'),
-                itemBuilder: (context) => const [
+                // wide enough for "Writing X-ray" and its switch on one line
+                constraints: const BoxConstraints(minWidth: 264),
+                onSelected: (action) => switch (action) {
+                  'xray' => _toggleXray(),
+                  _ => _archiveOrTrash(trash: action == 'trash'),
+                },
+                itemBuilder: (context) => [
                   PopupMenuItem(
+                    value: 'xray',
+                    child: ListTile(
+                      leading: const Icon(Icons.thermostat_rounded),
+                      title: const Text('Writing X-ray', maxLines: 1, softWrap: false),
+                      // shows the state; the whole row is the switch
+                      trailing: IgnorePointer(
+                        child: Switch(value: _mode == _Mode.xray, onChanged: (_) {}),
+                      ),
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
                     value: 'archive',
                     child: ListTile(leading: Icon(Icons.archive_outlined), title: Text('Archive')),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'trash',
                     child: ListTile(leading: Icon(Icons.delete_outline), title: Text('Move to trash')),
                   ),
@@ -362,7 +489,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   ),
                   const Divider(height: 1),
                   Expanded(
-                    child: _preview
+                    child: _mode == _Mode.xray
+                        ? WritingXray(lines: _tracker?.lines ?? const [], onClear: _clearXray)
+                        : _preview
                         ? (_content.text.trim().isEmpty
                               ? Padding(
                                   padding: const EdgeInsets.only(top: 16),
@@ -724,3 +853,6 @@ class _TimeBlockPicker extends StatelessWidget {
     );
   }
 }
+
+/// What the note screen shows: the text to edit, the rendered note, or the writing X-ray.
+enum _Mode { edit, preview, xray }
