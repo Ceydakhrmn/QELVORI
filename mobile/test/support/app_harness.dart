@@ -19,6 +19,7 @@ Future<void> pumpSignedInApp(
   FakeTagsRepository? tags,
   FakeSearchRepository? search,
   FakeAiRepository? ai,
+  List overrides = const [],
 }) async {
   // a phone-sized screen
   tester.view.physicalSize = const Size(1170, 2532);
@@ -34,6 +35,7 @@ Future<void> pumpSignedInApp(
         tagsRepositoryProvider.overrideWithValue(tags ?? FakeTagsRepository()),
         searchRepositoryProvider.overrideWithValue(search ?? FakeSearchRepository()),
         aiRepositoryProvider.overrideWithValue(ai ?? FakeAiRepository()),
+        ...overrides,
       ],
       child: const QelvoriApp(),
     ),

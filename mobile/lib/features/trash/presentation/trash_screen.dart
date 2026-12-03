@@ -7,6 +7,7 @@ import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../../organize/presentation/dialogs.dart';
+import '../../telemetry/data/telemetry_store.dart';
 
 class TrashController extends AsyncNotifier<List<Note>> {
   @override
@@ -17,12 +18,17 @@ class TrashController extends AsyncNotifier<List<Note>> {
     ref.read(notesChangedProvider.notifier).changed();
   }
 
-  Future<void> deleteForever(Note note) =>
-      _remove(note, () => ref.read(notesRepositoryProvider).deleteForever(note.id));
+  /// A note deleted for good takes its writing X-ray with it.
+  Future<void> deleteForever(Note note) async {
+    await _remove(note, () => ref.read(notesRepositoryProvider).deleteForever(note.id));
+    await ref.read(telemetryStoreProvider).delete(note.id);
+  }
 
   Future<void> empty() async {
+    final ids = [for (final note in state.value ?? const <Note>[]) note.id];
     await ref.read(notesRepositoryProvider).emptyTrash();
     state = const AsyncData([]);
+    await ref.read(telemetryStoreProvider).deleteAll(ids);
   }
 
   Future<void> _remove(Note note, Future<void> Function() request) async {

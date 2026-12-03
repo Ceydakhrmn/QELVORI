@@ -370,7 +370,7 @@ Scaffold (zemin surface)
 ├─ AppBar(56)
 │  ├─ Geri
 │  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
-│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Archive, Move to trash)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Archive, Move to trash)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
@@ -413,6 +413,38 @@ Notun bir kısmı yalnızca belirli saatlerde ya da günlerde öne çıkar. Mark
   - Ekran okuyucu aktif bloğu "Smart time block, Morning, active now", düğmeyi "Show all n blocks for other times" diye okur.
 - Edit modunda bloklar ham metin olarak görünür. Not kartlarındaki kısa önizlemede `:::context[...]` ve `:::` satırları gösterilmez.
 - Bloklar notun Markdown metninin parçasıdır: arama ve AI işlemleri notun tamamını görür, sunucu tarafında değişiklik yoktur.
+
+#### Yazma Röntgeni (Writing X-ray)
+
+Not yazılırken her satır için cihazda üç ölçü tutulur; sunucuya hiçbir şey gitmez:
+
+| Ölçü | Nasıl |
+|---|---|
+| `pause_duration_ms` | İki düzenleme arasında **5 sn veya daha uzun** ara, sonra yazılan satıra eklenir (imlecin vardığı satır; Enter'dan sonra yeni satır). Tek bir ara en fazla **2 dk** sayılır. Yazı alanından çıkınca ya da uygulama arka plana geçince saat durur. |
+| `backspace_count` | Satırdan silinen karakter sayısı. Metnin önceki ve sonraki hâli karşılaştırılarak bulunur, her klavyede çalışır. |
+| `rewrite_count` | Art arda **en az 5 karakter** silip yeniden yazmak ya da en az 5 karakterlik seçili bir ifadenin üzerine yazmak. Küçük yazım düzeltmeleri sayılmaz. |
+
+- Satırlar düzenlemeyle kayınca (üste satır eklenince) ölçüler satırla birlikte gider; not yeniden açılınca satır metnine göre eşlenir.
+- AI sonucu ya da akıllı zaman bloğu gibi uygulamanın kendi yaptığı değişiklikler sayılmaz.
+- **Saklama:** `shared_preferences`, not başına `telemetry_<noteId>` anahtarında küçük bir JSON (`{"v":1,"lines":[{"t":metin,"p":ms,"b":silme,"r":yeniden}]}`); yalnızca ölçüsü olan satırlar tutulur. Yazarken her tuşta değil, son değişiklikten 2 sn sonra, moddan ya da nottan çıkınca ve uygulama arka plana geçince yazılır. Mobil, masaüstü ve web'de aynı çalışır.
+- **Silme:** not çöp kutusundan kalıcı silinince ya da çöp kutusu boşaltılınca ilgili anahtarlar da silinir; "Clear X-ray data" o notun verisini siler.
+
+**Açma:** ⋮ menüsünün ilk satırı "Writing X-ray" (termometre ikonu + `Switch`; menü en az 264 dp). Açıkken Edit/Preview anahtarında hiçbiri seçili değildir; birine basmak röntgenden çıkar.
+
+```
+WritingXray (içerik alanının yerine)
+├─ Üst satır: "Tap a line to see how it was written." (bodySmall textSecondary) · "Less ▪▪▪▪ More" (12 dp kareler)
+├─ Satırlar (salt okunur, bodyLarge, köşe 6, dikey 3 dp boşluk); zemin ısı seviyesine göre:
+│  0 boş · 1 warning %16 · 2 warning %32 · 3 primary %30 · 4 primary %52
+│  seviye = satır puanı / en yüksek puan × 4 (yukarı yuvarlanır); puan = sn düşünme + 10 × yeniden yazma + 0,5 × silinen karakter
+├─ Seçili satır: 1,5 dp primary çerçeve; altta bilgi kartı (surface, primary çerçeve, termometre ikonu):
+│  "You thought for 38 s on this line and rewrote it 4 times." · varsa "12 characters deleted"
+│  (yalnız düşünme / yalnız yeniden yazma / yalnız silme / "You wrote this line in one go.")
+└─ Sağda "Clear X-ray data" metin butonu → "X-ray data cleared"
+Veri yoksa: primaryLight daire içinde termometre · "No writing data yet" · açıklama
+```
+
+Ekran okuyucu her satırı metni ve bilgi cümlesiyle okur.
 
 ### 5.8 AI işlem menüsü
 
@@ -646,6 +678,7 @@ Kurallar:
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
 | Splash, Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | Akıllı zaman blokları (`:::context[...]`, araç çubuğundan ekleme, Preview'da aktif/katlanmış bloklar) | Uygulandı |
+| Yazma Röntgeni (satır bazında duraksama/silme/yeniden yazma, cihazda; ısı haritası ve satır bilgisi) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
