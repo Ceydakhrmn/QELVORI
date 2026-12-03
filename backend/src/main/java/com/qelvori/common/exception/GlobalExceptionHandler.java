@@ -1,5 +1,6 @@
 package com.qelvori.common.exception;
 
+import com.qelvori.ai.incubation.IncubationConflictException;
 import com.qelvori.ai.exception.AiLimitExceededException;
 import com.qelvori.ai.exception.AiUnavailableException;
 import com.qelvori.ai.exception.InvalidAiRequestException;
@@ -47,7 +48,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage());
     }
 
-    @ExceptionHandler({EmailAlreadyUsedException.class, DuplicateNameException.class})
+    @ExceptionHandler({EmailAlreadyUsedException.class, DuplicateNameException.class, IncubationConflictException.class})
     public ProblemDetail handleConflict(RuntimeException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }

@@ -198,7 +198,7 @@ Dokununca Search ekranı açılır. Sonuçlarda eşleşen kelimeler `primaryLigh
 
 ### 4.4 Kartlar
 
-**Not kartı:** köşe 16, 1 dp kenarlık, iç boşluk 14/12; solda 40 dp `primaryLight` kutu içinde `primaryText` belge ikonu; başlık `titleSmall`, önizleme 2 satır, zaman ve etiketler; sağda yıldız ve ⋮ (Archive / Move to trash). Sola kaydırınca çöp kutusu + "Undo".
+**Not kartı:** köşe 16, 1 dp kenarlık, iç boşluk 14/12; solda 40 dp `primaryLight` kutu içinde `primaryText` belge ikonu; başlık `titleSmall`, önizleme 2 satır, kuluçkadaysa Vori'li rozet ("Incubating · 1/3"), zaman ve etiketler; sağda yıldız ve ⋮ (Archive / Move to trash). Sola kaydırınca çöp kutusu + "Undo".
 
 **Klasör kartı:** köşe 16, grid'de en-boy oranı 0.95. Ortada 64 dp daire (klasör rengi %14) içinde 30 dp ikon, altında ad (`titleSmall`, ortalı) ve `primaryLight` not sayısı hapı ("3 notes"). Sağ üstte ⋯ (Rename / Delete).
 
@@ -370,7 +370,7 @@ Scaffold (zemin surface)
 ├─ AppBar(56)
 │  ├─ Geri
 │  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
-│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Archive, Move to trash)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Incubate (3 days) / Stop incubation, Archive, Move to trash)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
@@ -445,6 +445,25 @@ Veri yoksa: primaryLight daire içinde termometre · "No writing data yet" · a�
 ```
 
 Ekran okuyucu her satırı metni ve bilgi cümlesiyle okur.
+
+#### Fikir Kuluçkası (Idea Incubator)
+
+Tek cümlelik ham bir fikir üç günde olgunlaşır: notun sonuna her gün `---` ayırıcıyla yeni bir AI katmanı eklenir.
+
+| Aşama | Ne zaman | Başlık |
+|---|---|---|
+| 1/3 | "Incubate (3 days)"a basınca hemen | `## Day 1 · Problem & audience` |
+| 2/3 | 24 saat sonra | `## Day 2 · Technical & operational challenges` |
+| 3/3 | 48 saat sonra → "Incubated · 3/3" | `## Day 3 · First 3 steps` |
+
+- **Başlatma:** ⋮ menüsünde "Incubate (3 days)" (egg ikonu; not hiç kuluçkaya alınmadıysa). Not önce kaydedilir; boşsa "Write the idea first, then let it incubate." Beklerken diyalog: Vori (96) · "Vori is thinking about your idea…" · "Day 1: the problem and who it is for." · ilerleme çubuğu. Gelince içerik güncellenir ve "Day 1 is in. Vori adds the next layer tomorrow." gösterilir.
+- **Durdurma:** kuluçka sürerken menüde "Stop incubation" → "Incubation stopped. The layers so far stay in the note." Eklenen katmanlar notta kalır; durdurulan not yeniden başlatılabilir, tamamlanmış (3/3) not başlatılamaz.
+- **Sonraki katmanlar:** sunucudaki saatlik iş (açılıştan 2 dk sonra, sonra saatte bir) ve uygulama: not listesi yüklenince ya da aşağı çekilip yenilenince, sırası gelmiş notlar için `incubate-step` bir kez istenir (sunucu her zaman açık olmadığı için). Son 15 dakikada düzenlenmiş nota katman eklenmez; bir sonraki saate kalır.
+- **Sınırlar:** her katman 1 AI isteği sayılır; günlük limit doluysa katman bir sonraki saate ertelenir. Aynı anda en fazla 5 not kuluçkada olabilir (409 "Up to 5 notes can incubate at a time…"). Misafirde menü yükseltme penceresini açar ("Letting ideas incubate needs an account…").
+
+**Rozet (`IncubationBadge`):** kapsül, `primaryLight` zemin, solda 18 dp hareketsiz Vori yüzü (`VoriFace`: baş + göz bebekleri, animasyonsuz; listelerde hafif), "Incubating · 1/3" (`labelSmall` 700, `onPrimaryLight`, gerekirse kısalır). Tamamlanınca `primary` zemin, `onPrimary` yazı, "Incubated · 3/3" ve ✓. Ekran okuyucu: "Idea incubating, 1 of 3 layers".
+
+**Şerit (`IncubationStrip`, editörde başlık ve klasör/etiket satırının altında):** rozet · üç 8 dp nokta (dolu `primary`, boş `border`) · "Next layer in 18 h" / "Next layer in 12 min" / "Next layer any moment" / "All 3 layers are in" (`labelSmall`, `textSecondary`).
 
 ### 5.8 AI işlem menüsü
 
@@ -679,6 +698,7 @@ Kurallar:
 | Splash, Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | Akıllı zaman blokları (`:::context[...]`, araç çubuğundan ekleme, Preview'da aktif/katlanmış bloklar) | Uygulandı |
 | Yazma Röntgeni (satır bazında duraksama/silme/yeniden yazma, cihazda; ısı haritası ve satır bilgisi) | Uygulandı |
+| Fikir Kuluçkası (3 günde 3 AI katmanı, Vori'li ilerleme rozeti, saatlik iş + uygulama tetiklemesi) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |

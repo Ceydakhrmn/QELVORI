@@ -164,6 +164,16 @@ class LocalNotesRepository implements NotesRepository {
   }
 
   @override
+  @override
+  Future<Note> startIncubation(String id) async => _limit(GuestFeature.incubator);
+
+  @override
+  Future<Note> stopIncubation(String id) async => _limit(GuestFeature.incubator);
+
+  @override
+  Future<Note> incubateStep(String id) async => _limit(GuestFeature.incubator);
+
+  @override
   Future<void> moveToTrash(String id) async {
     await _data.load();
     final note = _data.notes.removeAt(_index(id));

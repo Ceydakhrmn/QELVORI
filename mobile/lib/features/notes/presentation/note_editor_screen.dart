@@ -16,10 +16,14 @@ import '../domain/note.dart';
 import '../domain/notes_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/context_blocks.dart';
+import '../../auth/presentation/mascot/fox_mascot.dart';
+import '../../guest/domain/guest_limits.dart';
+import '../../incubation/presentation/incubation_badge.dart';
 import '../../telemetry/data/telemetry_store.dart';
 import '../../telemetry/domain/writing_tracker.dart';
 import '../../telemetry/presentation/writing_xray.dart';
 import 'context_markdown.dart';
+import 'notes_list_controller.dart';
 import 'markdown_format.dart';
 import 'note_autosaver.dart';
 import '../../../core/theme/app_colors.dart';
@@ -58,6 +62,9 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   bool _programmaticEdit = false;
 
   bool get _preview => _mode != _Mode.edit;
+
+  /// The note as the server last described its incubation (stage, next layer).
+  Note? _incubation;
 
   @override
   void initState() {
@@ -123,6 +130,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     setState(() {
       _autosaver = autosaver;
       _favorite = note?.favorite ?? false;
+      _incubation = note;
     });
   }
 
@@ -162,6 +170,67 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     }
     tracker.markSaved();
     await _telemetry.save(id, tracker.recorded);
+  }
+
+  /// "Incubate (3 days)": Vori writes the first layer now; the next two come a day apart.
+  Future<void> _startIncubation() async {
+    final id = await _savedNoteId();
+    if (id == null || !mounted) {
+      return;
+    }
+    if (_content.text.trim().isEmpty) {
+      _showMessage('Write the idea first, then let it incubate.');
+      return;
+    }
+    final navigator = Navigator.of(context, rootNavigator: true);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useRootNavigator: true,
+      builder: (context) => const _Incubating(),
+    );
+    try {
+      final note = await ref.read(notesRepositoryProvider).startIncubation(id);
+      navigator.pop();
+      if (!mounted) {
+        return;
+      }
+      _setContent(
+        TextEditingValue(
+          text: note.content,
+          selection: TextSelection.collapsed(offset: note.content.length),
+        ),
+      );
+      setState(() => _incubation = note);
+      ref.read(notesChangedProvider.notifier).changed();
+      _showMessage('Day 1 is in. Vori adds the next layer tomorrow.');
+    } catch (e) {
+      navigator.pop();
+      // a guest sees the upgrade sheet instead
+      if (e is! GuestLimitException && mounted) {
+        _showMessage(ApiException.from(e).message);
+      }
+    }
+  }
+
+  Future<void> _stopIncubation() async {
+    final id = _autosaver?.note?.id;
+    if (id == null) {
+      return;
+    }
+    try {
+      final note = await ref.read(notesRepositoryProvider).stopIncubation(id);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _incubation = note);
+      ref.read(notesChangedProvider.notifier).changed();
+      _showMessage('Incubation stopped. The layers so far stay in the note.');
+    } catch (e) {
+      if (e is! GuestLimitException && mounted) {
+        _showMessage(ApiException.from(e).message);
+      }
+    }
   }
 
   /// The "Writing X-ray" switch in the menu: shows the heat map, or goes back to editing.
@@ -410,6 +479,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 constraints: const BoxConstraints(minWidth: 264),
                 onSelected: (action) => switch (action) {
                   'xray' => _toggleXray(),
+                  'incubate' => _startIncubation(),
+                  'stop-incubation' => _stopIncubation(),
                   _ => _archiveOrTrash(trash: action == 'trash'),
                 },
                 itemBuilder: (context) => [
@@ -424,6 +495,16 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                       ),
                     ),
                   ),
+                  if (_incubation?.incubationStage == null)
+                    const PopupMenuItem(
+                      value: 'incubate',
+                      child: ListTile(leading: Icon(Icons.egg_outlined), title: Text('Incubate (3 days)')),
+                    )
+                  else if (_incubation!.isIncubating)
+                    const PopupMenuItem(
+                      value: 'stop-incubation',
+                      child: ListTile(leading: Icon(Icons.egg_alt_outlined), title: Text('Stop incubation')),
+                    ),
                   const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'archive',
@@ -487,6 +568,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                     listenable: _autosaver!,
                     builder: (context, _) => _OrganizeBar(autosaver: _autosaver!, onTap: _organize),
                   ),
+                  if (_incubation case final note? when note.incubationStage != null)
+                    IncubationStrip(note: note, now: DateTime.now()),
                   const Divider(height: 1),
                   Expanded(
                     child: _mode == _Mode.xray
@@ -856,3 +939,30 @@ class _TimeBlockPicker extends StatelessWidget {
 
 /// What the note screen shows: the text to edit, the rendered note, or the writing X-ray.
 enum _Mode { edit, preview, xray }
+
+/// While Vori writes the first incubation layer.
+class _Incubating extends StatelessWidget {
+  const _Incubating();
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const FoxMascot(pose: FoxPose(lookY: -0.3), size: 96),
+          const SizedBox(height: AppSpacing.md),
+          Text('Vori is thinking about your idea…', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Day 1: the problem and who it is for.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.colors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const LinearProgressIndicator(),
+        ],
+      ),
+    ),
+  );
+}

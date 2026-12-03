@@ -102,6 +102,31 @@ class NotesRepository {
 
   Future<void> moveToTrash(String id) => _call(() => _dio.delete<void>('/api/v1/notes/$id'));
 
+  /// Lets the idea incubate: the first layer comes back right away, the next two a day apart.
+  Future<Note> startIncubation(String id) => _call(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/notes/$id/incubation',
+      // the AI writes the first layer while the request waits
+      options: Options(receiveTimeout: const Duration(minutes: 2)),
+    );
+    return Note.fromJson(response.data!);
+  });
+
+  /// Stops incubating; the layers already added stay.
+  Future<Note> stopIncubation(String id) => _call(() async {
+    final response = await _dio.delete<Map<String, dynamic>>('/api/v1/notes/$id/incubation');
+    return Note.fromJson(response.data!);
+  });
+
+  /// Adds the next layer if it is due (and the note was not edited in the last minutes).
+  Future<Note> incubateStep(String id) => _call(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/ai/notes/$id/incubate-step',
+      options: Options(receiveTimeout: const Duration(minutes: 2)),
+    );
+    return Note.fromJson(response.data!);
+  });
+
   Future<Note> restore(String id) => _call(() async {
     final response = await _dio.post<Map<String, dynamic>>('/api/v1/notes/trash/$id/restore');
     return Note.fromJson(response.data!);

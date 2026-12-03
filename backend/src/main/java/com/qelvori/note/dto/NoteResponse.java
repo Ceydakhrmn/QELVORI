@@ -18,7 +18,11 @@ public record NoteResponse(
         boolean archived,
         Instant createdAt,
         Instant updatedAt,
-        Instant deletedAt) {
+        Instant deletedAt,
+        // the idea incubator: null when the note is not incubating, 0..3 otherwise (3 = done)
+        Integer incubationStage,
+        Instant lastIncubatedAt,
+        Instant nextIncubationAt) {
 
     public static NoteResponse from(Note note) {
         return new NoteResponse(
@@ -34,6 +38,9 @@ public record NoteResponse(
                 note.isArchived(),
                 note.getCreatedAt(),
                 note.getUpdatedAt(),
-                note.getDeletedAt());
+                note.getDeletedAt(),
+                note.getIncubationStage(),
+                note.getLastIncubatedAt(),
+                note.getNextIncubationAt());
     }
 }

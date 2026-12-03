@@ -24,7 +24,24 @@ class Note {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    this.incubationStage,
+    this.nextIncubationAt,
   });
+
+  /// How many layers an incubation adds.
+  static const incubationStages = 3;
+
+  /// The idea incubator: null when the note is not incubating, otherwise how many layers it has.
+  final int? incubationStage;
+
+  /// When the next incubation layer is due; null when none is.
+  final DateTime? nextIncubationAt;
+
+  bool get isIncubating => incubationStage != null && incubationStage! < incubationStages;
+  bool get incubationDone => incubationStage != null && incubationStage! >= incubationStages;
+
+  /// Whether the next layer can be asked for now.
+  bool incubationDueAt(DateTime now) => isIncubating && nextIncubationAt != null && !nextIncubationAt!.isAfter(now);
 
   final String id;
   final String title;
@@ -52,6 +69,8 @@ class Note {
     createdAt: DateTime.parse(json['createdAt'] as String),
     updatedAt: DateTime.parse(json['updatedAt'] as String),
     deletedAt: json['deletedAt'] == null ? null : DateTime.parse(json['deletedAt'] as String),
+    incubationStage: (json['incubationStage'] as num?)?.toInt(),
+    nextIncubationAt: json['nextIncubationAt'] == null ? null : DateTime.parse(json['nextIncubationAt'] as String),
   );
 
   /// The same shape the server sends, so notes kept on the device read back with [Note.fromJson].
@@ -66,6 +85,8 @@ class Note {
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
     'deletedAt': deletedAt?.toUtc().toIso8601String(),
+    'incubationStage': incubationStage,
+    'nextIncubationAt': nextIncubationAt?.toUtc().toIso8601String(),
   };
 
   Note copyWith({bool? favorite, bool? archived}) => Note(
@@ -79,6 +100,8 @@ class Note {
     createdAt: createdAt,
     updatedAt: updatedAt,
     deletedAt: deletedAt,
+    incubationStage: incubationStage,
+    nextIncubationAt: nextIncubationAt,
   );
 
   /// A short plain-text preview of the content for lists.

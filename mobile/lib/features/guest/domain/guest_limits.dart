@@ -15,6 +15,7 @@ enum GuestFeature {
   ai('You have used your ${GuestLimits.aiPerDay} AI requests for today.'),
   myKnowledge('Asking about your own notes needs an account.'),
   cloudBackup('Cloud sync and backup need an account.'),
+  incubator('Letting ideas incubate needs an account: Vori works on them on the server.'),
   expired('Your ${GuestLimits.days}-day guest period has ended.');
 
   const GuestFeature(this.reason);

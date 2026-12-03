@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
@@ -71,6 +72,20 @@ public class Note {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** {@code null} when the note is not incubating; otherwise how many layers it has (3 = done). */
+    @Column(name = "incubation_stage")
+    private Integer incubationStage;
+
+    @Column(name = "last_incubated_at")
+    private Instant lastIncubatedAt;
+
+    /** When the next layer is due; {@code null} when none is (not incubating, or done). */
+    @Column(name = "next_incubation_at")
+    private Instant nextIncubationAt;
+
+    /** How many layers an incubation adds. */
+    public static final int INCUBATION_STAGES = 3;
+
     protected Note() {
         // for JPA
     }
@@ -106,6 +121,26 @@ public class Note {
 
     public void restoreFromTrash() {
         this.deletedAt = null;
+    }
+
+    /** Appends an incubation layer to the content and moves to the next stage. */
+    public void addIncubationLayer(String layer, Instant now, Duration interval) {
+        int stage = incubationStage == null ? 1 : incubationStage + 1;
+        this.content = (content == null ? "" : content.stripTrailing()) + "\n\n---\n\n" + layer.strip() + "\n";
+        this.incubationStage = stage;
+        this.lastIncubatedAt = now;
+        this.nextIncubationAt = stage >= INCUBATION_STAGES ? null : now.plus(interval);
+    }
+
+    /** Stops incubating; the layers added so far stay in the content. */
+    public void stopIncubation() {
+        this.incubationStage = null;
+        this.lastIncubatedAt = null;
+        this.nextIncubationAt = null;
+    }
+
+    public boolean isIncubating() {
+        return incubationStage != null && incubationStage < INCUBATION_STAGES;
     }
 
     public UUID getId() {
@@ -150,5 +185,17 @@ public class Note {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Integer getIncubationStage() {
+        return incubationStage;
+    }
+
+    public Instant getLastIncubatedAt() {
+        return lastIncubatedAt;
+    }
+
+    public Instant getNextIncubationAt() {
+        return nextIncubationAt;
     }
 }

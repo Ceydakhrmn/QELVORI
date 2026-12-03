@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../incubation/data/incubation_runner.dart';
 
 import '../data/notes_repository.dart';
 import '../domain/note.dart';
@@ -18,11 +22,20 @@ class NotesListController extends AsyncNotifier<List<Note>> {
         refresh();
       }
     });
-    return ref.read(notesRepositoryProvider).list(view: view);
+    return _load();
+  }
+
+  Future<List<Note>> _load() async {
+    final notes = await ref.read(notesRepositoryProvider).list(view: view);
+    // layers that came due while the server was off are asked for once the notes are in
+    if (view == NotesView.all) {
+      unawaited(ref.read(incubationRunnerProvider).runDue(notes));
+    }
+    return notes;
   }
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(() => ref.read(notesRepositoryProvider).list(view: view));
+    state = await AsyncValue.guard(_load);
   }
 
   /// Updates the star right away and reverts it if the server call fails.
