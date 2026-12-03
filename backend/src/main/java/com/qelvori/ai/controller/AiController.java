@@ -8,10 +8,12 @@ import com.qelvori.ai.debate.DebateAskResponse;
 import com.qelvori.ai.debate.DebateRequest;
 import com.qelvori.ai.debate.DebateResponse;
 import com.qelvori.ai.debate.DebateService;
+import com.qelvori.ai.incubation.IncubationService;
 import com.qelvori.ai.dto.AiRequest;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
 import com.qelvori.ai.service.AiService;
+import com.qelvori.note.dto.NoteResponse;
 import com.qelvori.security.JwtService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -19,6 +21,7 @@ import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,11 +34,14 @@ public class AiController {
     private final AiService aiService;
     private final KnowledgeAssistant assistant;
     private final DebateService debateService;
+    private final IncubationService incubation;
 
-    public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService) {
+    public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService,
+            IncubationService incubation) {
         this.aiService = aiService;
         this.assistant = assistant;
         this.debateService = debateService;
+        this.incubation = incubation;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -82,6 +88,15 @@ public class AiController {
             @Valid @RequestBody DebateAskRequest request) {
         UUID id = UUID.fromString(principal.getSubject());
         return JwtService.isGuest(principal) ? debateService.askForGuest(id, request) : debateService.ask(id, request);
+    }
+
+    @Operation(summary = "Idea incubator: add the next layer if it is due",
+            description = "The app calls this after it opens, so layers due while the server was off are not "
+                    + "lost. Adds the next layer when it is due and the note was not edited in the last 15 minutes; "
+                    + "otherwise returns the note unchanged, with nextIncubationAt saying when to ask again.")
+    @PostMapping("/notes/{id}/incubate-step")
+    public NoteResponse incubateStep(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
+        return incubation.step(UUID.fromString(principal.getSubject()), id);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user or guest")

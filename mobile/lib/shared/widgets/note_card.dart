@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../features/incubation/presentation/incubation_badge.dart';
 import '../../features/notes/domain/note.dart';
 import 'relative_time.dart';
 import '../../core/theme/app_colors.dart';
@@ -61,6 +62,10 @@ class NoteCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                       ),
+                    ],
+                    if (note.incubationStage case final stage?) ...[
+                      const SizedBox(height: 6),
+                      IncubationBadge(stage: stage),
                     ],
                     const SizedBox(height: 4),
                     Text(

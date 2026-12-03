@@ -1,5 +1,6 @@
 package com.qelvori.note.controller;
 
+import com.qelvori.ai.incubation.IncubationService;
 import com.qelvori.note.dto.ArchiveRequest;
 import com.qelvori.note.dto.FavoriteRequest;
 import com.qelvori.note.dto.NoteRequest;
@@ -35,9 +36,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class NoteController {
 
     private final NoteService noteService;
+    private final IncubationService incubation;
 
-    public NoteController(NoteService noteService) {
+    public NoteController(NoteService noteService, IncubationService incubation) {
         this.noteService = noteService;
+        this.incubation = incubation;
     }
 
     @PostMapping
@@ -117,6 +120,21 @@ public class NoteController {
     public ResponseEntity<Void> deletePermanently(@CurrentUserId UUID userId, @PathVariable UUID id) {
         noteService.deletePermanently(userId, id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Let an idea incubate for three days",
+            description = "Adds the first AI layer (problem & audience) under a --- line right away; the next two "
+                    + "(challenges, first 3 steps) follow a day apart. Counts as one AI request now and one per "
+                    + "later layer. 409 when the note is already incubating or was incubated, or 5 notes already are.")
+    @PostMapping("/{id}/incubation")
+    public NoteResponse startIncubation(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        return incubation.start(userId, id);
+    }
+
+    @Operation(summary = "Stop incubating; the layers added so far stay")
+    @DeleteMapping("/{id}/incubation")
+    public NoteResponse stopIncubation(@CurrentUserId UUID userId, @PathVariable UUID id) {
+        return incubation.stop(userId, id);
     }
 
     @Operation(summary = "Empty the trash")

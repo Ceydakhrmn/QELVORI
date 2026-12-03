@@ -474,6 +474,9 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - DELETE /api/v1/notes/{id}/favorite
 - POST /api/v1/notes/{id}/archive
 - POST /api/v1/notes/{id}/unarchive
+- POST /api/v1/notes/{id}/incubation — Fikir Kuluçkası'nı başlatır ve ilk katmanı (Day 1 · Problem & audience) hemen ekler; not zaten kuluçkadaysa ya da tamamlandıysa, veya 5 not kuluçkadaysa 409, not boşsa 400
+- DELETE /api/v1/notes/{id}/incubation — kuluçkayı durdurur; eklenen katmanlar kalır
+- Not yanıtlarında yeni alanlar: `incubationStage` (null: kuluçkada değil, 0–3), `lastIncubatedAt`, `nextIncubationAt` (sıradaki katmanın zamanı; tamamlanınca null)
 
 ## 13.4. Klasörler
 
@@ -504,6 +507,7 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - POST /api/v1/ai/extract-key-points
 - POST /api/v1/ai/ask-notes
 - POST /api/v1/ai/notes/debate — Idea Arena: her not için hesapta ya kimliği (`noteAId`, `noteBId`) ya da sunucuda kayıtlı değilse başlık ve metni (`noteA`, `noteB`: `{title, content}`) gönderilir, ikisi birden gelirse kimlik kullanılır; misafir her zaman metin gönderir. Temel çatışma (`coreConflict`), en az 4 tur (`rounds`: `roundTitle`, `speaker` A/B, `argument`, `weaknessExposed`), Vori'nin kararı (`voriVerdict`), 3 takip sorusu (`suggestedQuestions`) ve Markdown sentez (`synthesizedMarkdown`) döner
+- POST /api/v1/ai/notes/{id}/incubate-step — Fikir Kuluçkası: sıradaki katman zamanı geldiyse ve not son 15 dakikada düzenlenmediyse ekler (24 saat arayla Day 2 · Technical & operational challenges, Day 3 · First 3 steps); değilse notu değiştirmeden döndürür. Uygulama sunucu kapalıyken kaçan katmanlar için not listesi yüklenince çağırır; ayrıca sunucuda saatlik bir iş aynı işi yapar. Her katman bir AI hakkı sayılır; aralık `INCUBATION_INTERVAL` ile ayarlanır (varsayılan 24h)
 - POST /api/v1/ai/notes/debate/ask — Idea Arena'ya tartışmanın herhangi bir anında moderatör sorusu: `noteATitle`, `noteAContent`, `noteBTitle`, `noteBContent`, `history` (o ana kadarki turlar ve cevaplar), isteğe bağlı `currentSynthesizedMarkdown` ve `question` (en fazla 500 karakter) gönderilir; eski adlar `previousRounds` ve `userQuestion` de kabul edilir. `noteAResponse` (A'nın doğrudan savunması), `noteBResponse` (B'nin karşı argümanı), `voriComment` (hangi taraf net cevap verdi, hangisi kaçamak yaptı) ve `updatedSynthesizedMarkdown` (sorudan çıkan yeni içgörüyle güncellenmiş sentez) döner. Sunucuda bir şey saklanmaz; her soru bir AI hakkı sayılır (misafirde günde 3)
 
 ## 13.8. Araştırma

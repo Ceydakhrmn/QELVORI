@@ -31,6 +31,8 @@ Note testNote({
   DateTime? updatedAt,
   DateTime? createdAt,
   DateTime? deletedAt,
+  int? incubationStage,
+  DateTime? nextIncubationAt,
 }) {
   final time = updatedAt ?? DateTime.now();
   return Note(
@@ -44,6 +46,8 @@ Note testNote({
     createdAt: createdAt ?? time,
     updatedAt: time,
     deletedAt: deletedAt,
+    incubationStage: incubationStage,
+    nextIncubationAt: nextIncubationAt,
   );
 }
 
@@ -149,6 +153,8 @@ class FakeNotesRepository implements NotesRepository {
     List<NoteTag>? tags,
     bool? favorite,
     bool? archived,
+    int? Function()? incubationStage,
+    DateTime? Function()? nextIncubationAt,
   }) => Note(
     id: note.id,
     title: title ?? note.title,
@@ -159,7 +165,54 @@ class FakeNotesRepository implements NotesRepository {
     archived: archived ?? note.archived,
     createdAt: note.createdAt,
     updatedAt: DateTime.now(),
+    incubationStage: incubationStage == null ? note.incubationStage : incubationStage(),
+    nextIncubationAt: nextIncubationAt == null ? note.nextIncubationAt : nextIncubationAt(),
   );
+
+  /// The headings the server gives the three incubation layers.
+  static const incubationHeadings = [
+    'Day 1 · Problem & audience',
+    'Day 2 · Technical & operational challenges',
+    'Day 3 · First 3 steps',
+  ];
+
+  Note _addLayer(int index) {
+    final note = notes[index];
+    final stage = (note.incubationStage ?? 0) + 1;
+    return notes[index] = _copy(
+      note,
+      content: '${note.content.trimRight()}\n\n---\n\n## ${incubationHeadings[stage - 1]}\n\nLayer $stage by Vori.\n',
+      incubationStage: () => stage,
+      nextIncubationAt: () => stage >= 3 ? null : DateTime.now().add(const Duration(hours: 24)),
+    );
+  }
+
+  @override
+  Future<Note> startIncubation(String id) async {
+    calls.add('incubate:$id');
+    await _maybeFail();
+    final index = _index(id);
+    if (notes[index].incubationStage != null) {
+      throw const ApiException('This note is already incubating.');
+    }
+    return _addLayer(index);
+  }
+
+  @override
+  Future<Note> stopIncubation(String id) async {
+    calls.add('stop-incubation:$id');
+    await _maybeFail();
+    final index = _index(id);
+    return notes[index] = _copy(notes[index], incubationStage: () => null, nextIncubationAt: () => null);
+  }
+
+  @override
+  Future<Note> incubateStep(String id) async {
+    calls.add('incubate-step:$id');
+    await _maybeFail();
+    final index = _index(id);
+    return notes[index].incubationDueAt(DateTime.now()) ? _addLayer(index) : notes[index];
+  }
 
   int _index(String id) => notes.indexWhere((n) => n.id == id);
 

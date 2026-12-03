@@ -1,12 +1,15 @@
 package com.qelvori.note.repository;
 
 import com.qelvori.note.entity.Note;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -39,4 +42,25 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
     @Modifying
     @Query("delete from Note n where n.deletedAt < :cutoff")
     int deleteTrashedBefore(Instant cutoff);
+
+    /** The note, locked until the transaction ends, so two incubation steps cannot both add a layer. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select n from Note n where n.id = :id and n.userId = :userId and n.deletedAt is null")
+    Optional<Note> findForUpdate(UUID id, UUID userId);
+
+    /** Notes of the user that are incubating and not done yet. */
+    @Query("""
+            select count(n) from Note n
+            where n.userId = :userId and n.deletedAt is null
+              and n.incubationStage is not null and n.incubationStage < 3
+            """)
+    long countIncubating(UUID userId);
+
+    /** Notes whose next layer is due and that were not edited after [editedBefore]. */
+    @Query("""
+            select n from Note n
+            where n.deletedAt is null and n.nextIncubationAt <= :now and n.updatedAt <= :editedBefore
+            order by n.nextIncubationAt
+            """)
+    List<Note> findDueForIncubation(Instant now, Instant editedBefore, Pageable pageable);
 }
