@@ -61,7 +61,9 @@ void main() {
     await app.pump(tester);
 
     await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
+    // not pumpAndSettle: waiting for Vori's breathing and random blinks on sign-in can outlast the snack bar
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('No account yet? Create one'), findsOneWidget);
     expect(find.text('Too many new guests from this network today.'), findsOneWidget);
   });
