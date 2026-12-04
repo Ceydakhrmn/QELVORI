@@ -321,6 +321,53 @@ class NoteControllerIntegrationTest {
                 .andExpect(jsonPath("$.updatedAt").value(updatedAtAfterUpdate.toString()));
     }
 
+    @Test
+    void createKeepsTheTimesANoteWasWrittenAt() throws Exception {
+        String body = mockMvc.perform(post(NOTES)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Weekend plans\",\"createdAt\":\"2026-11-26T18:55:56Z\","
+                                + "\"updatedAt\":\"2026-11-27T09:00:00Z\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.createdAt").value("2026-11-26T18:55:56Z"))
+                .andExpect(jsonPath("$.updatedAt").value("2026-11-27T09:00:00Z"))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(body, "$.id");
+
+        mockMvc.perform(get(NOTES + "/" + id))
+                .andExpect(jsonPath("$.createdAt").value("2026-11-26T18:55:56Z"))
+                .andExpect(jsonPath("$.updatedAt").value("2026-11-27T09:00:00Z"));
+
+        // only create reads the times: an edit is stamped with now
+        String updated = mockMvc.perform(put(NOTES + "/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Weekend plans\",\"content\":\"Sunday too\",\"createdAt\":\"2020-01-01T00:00:00Z\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdAt").value("2026-11-26T18:55:56Z"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(Instant.parse(JsonPath.read(updated, "$.updatedAt")))
+                .isAfter(Instant.parse("2026-11-27T09:00:00Z"));
+    }
+
+    @Test
+    void createDoesNotAcceptTimesInTheFutureOrAnEditBeforeTheNoteExisted() throws Exception {
+        Instant before = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        String future = mockMvc.perform(post(NOTES)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Future\",\"createdAt\":\"2099-01-01T00:00:00Z\","
+                                + "\"updatedAt\":\"2099-01-02T00:00:00Z\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(Instant.parse(JsonPath.read(future, "$.createdAt"))).isBetween(before, Instant.now());
+        assertThat(Instant.parse(JsonPath.read(future, "$.updatedAt"))).isBetween(before, Instant.now());
+
+        mockMvc.perform(post(NOTES)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Odd\",\"createdAt\":\"2026-11-26T18:55:56Z\","
+                                + "\"updatedAt\":\"2026-11-01T00:00:00Z\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.updatedAt").value("2026-11-26T18:55:56Z"));
+    }
+
     private String createNote(String title, String content) throws Exception {
         String body = mockMvc.perform(post(NOTES)
                         .contentType(MediaType.APPLICATION_JSON)

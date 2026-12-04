@@ -82,7 +82,7 @@ All note endpoints require an access token. Users only ever see their own notes;
 
 | HTTP | Endpoint | Description | Success |
 |---|---|---|---|
-| POST | `/api/v1/notes` | Create a note (`title`, `content`, optional `folderId` and `tagIds`) | `201 Created` + `Location` |
+| POST | `/api/v1/notes` | Create a note (`title`, `content`, optional `folderId` and `tagIds`; optional `createdAt`/`updatedAt` keep the dates of a note written before it reached the server, future times count as now) | `201 Created` + `Location` |
 | GET | `/api/v1/notes?page=0&size=20&sort=updatedAt,desc` | Paged list of active notes (max size 100) | `200 OK` |
 | GET | `/api/v1/notes/{id}` | Note detail | `200 OK` |
 | PUT | `/api/v1/notes/{id}` | Replace title, content, folder and tags | `200 OK` |

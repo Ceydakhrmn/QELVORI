@@ -229,6 +229,27 @@ void main() {
     expect(await const GuestStore().token(), isNull);
   });
 
+  testWidgets('moved notes keep the days they were written on', (tester) async {
+    final written = DateTime.utc(2026, 11, 26, 18, 55);
+    final edited = DateTime.utc(2026, 11, 27, 9);
+    await LocalNotesRepository(
+      GuestLocalData(),
+      (_) {},
+    ).create(title: 'Weekend plans', content: 'Farmers market', createdAt: written, updatedAt: edited);
+    await const GuestStore().saveStart(DateTime.now(), 'guest-token');
+    final app = GuestTestApp();
+    await app.pump(tester);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'supersecret1');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    final moved = app.accountNotes.notes.singleWhere((n) => n.title == 'Weekend plans');
+    expect(moved.createdAt, written);
+    expect(moved.updatedAt, edited);
+  });
+
   testWidgets('creating the account from the home banner moves the notes and opens home', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_seen': true,

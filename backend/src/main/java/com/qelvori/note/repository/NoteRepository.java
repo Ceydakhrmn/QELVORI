@@ -35,6 +35,12 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     Optional<Note> findByIdAndUserIdAndDeletedAtIsNotNull(UUID id, UUID userId);
 
+    /** Gives a note the times it was really written; auditing would otherwise stamp it with now. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "update notes set created_at = :createdAt, updated_at = :updatedAt where id = :id",
+            nativeQuery = true)
+    int backdate(UUID id, Instant createdAt, Instant updatedAt);
+
     @Modifying
     @Query("delete from Note n where n.userId = :userId and n.deletedAt is not null")
     int deleteTrashed(UUID userId);

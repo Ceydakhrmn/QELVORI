@@ -114,6 +114,8 @@ class LocalNotesRepository implements NotesRepository {
     required String content,
     String? folderId,
     List<String> tagIds = const [],
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) async {
     await _writable();
     await _data.load();
@@ -129,8 +131,8 @@ class LocalNotesRepository implements NotesRepository {
       tags: _tags(tagIds),
       favorite: false,
       archived: false,
-      createdAt: now,
-      updatedAt: now,
+      createdAt: createdAt ?? now,
+      updatedAt: updatedAt ?? createdAt ?? now,
     );
     _data.notes.add(note);
     await _data.save();

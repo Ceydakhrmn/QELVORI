@@ -10,6 +10,7 @@ import com.qelvori.note.exception.NoteNotFoundException;
 import com.qelvori.note.repository.NoteRepository;
 import com.qelvori.tag.service.TagService;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -44,7 +45,21 @@ public class NoteService {
     public NoteResponse create(UUID userId, NoteRequest request) {
         Note note = new Note(userId, request.title().strip(), request.content());
         organize(userId, note, request);
-        return save(note);
+        NoteResponse created = save(note);
+        if (request.createdAt() == null) {
+            return created;
+        }
+        Instant now = clock.instant();
+        Instant createdAt = earliest(request.createdAt(), now);
+        Instant updatedAt = request.updatedAt() == null || request.updatedAt().isBefore(createdAt)
+                ? createdAt
+                : earliest(request.updatedAt(), now);
+        noteRepository.backdate(created.id(), createdAt, updatedAt);
+        return get(userId, created.id());
+    }
+
+    private static Instant earliest(Instant a, Instant b) {
+        return a.isBefore(b) ? a : b;
     }
 
     public PageResponse<NoteResponse> list(UUID userId, NoteFilter filter, Pageable pageable) {

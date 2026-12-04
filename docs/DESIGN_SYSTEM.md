@@ -587,7 +587,7 @@ Scaffold
 
 **Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Vori (120 dp), başlık "This feature is for registered users" (süre bitince "Your free trial has ended") (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
 
-**Hesaba geçiş:** misafir giriş yaptığında ya da kayıt olduğunda cihazdaki notlar, klasörler ve etiketler hesaba aktarılır (klasör ve etiketler adıyla eşleştirilir; favori ve arşiv korunur), ardından "2 guest notes moved to your account" mesajı çıkar. Aktarılamayan notlar cihazda kalır ve sonraki girişte yeniden denenir.
+**Hesaba geçiş:** misafir giriş yaptığında ya da kayıt olduğunda cihazdaki notlar, klasörler ve etiketler hesaba aktarılır (klasör ve etiketler adıyla eşleştirilir; favori ve arşiv korunur; notlar yazıldıkları ve son düzenlendikleri tarihi korur, yalnızca favori ya da arşivlenmiş notların düzenlenme tarihi aktarım anı olur), ardından "2 guest notes moved to your account" mesajı çıkar. Aktarılamayan notlar cihazda kalır ve sonraki girişte yeniden denenir.
 
 ### 5.14 Statistics
 
