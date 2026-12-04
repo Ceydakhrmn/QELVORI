@@ -42,7 +42,7 @@ class UpgradeSheet extends StatelessWidget {
             const Center(child: FoxMascot(pose: FoxPose.idle, size: 120)),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'This feature is for registered users',
+              feature == GuestFeature.expired ? 'Your free trial has ended' : 'This feature is for registered users',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleLarge,
             ),

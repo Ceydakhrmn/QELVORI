@@ -13,12 +13,30 @@ import 'guest_local_data.dart';
 /// Called when a guest hits a limit, to open the upgrade prompt.
 typedef OnGuestLimit = void Function(GuestFeature feature);
 
+/// Whether the guest trial has ended; the notes are then read only.
+typedef TrialEnded = Future<bool> Function();
+
+Future<bool> _never() async => false;
+
+void _ignore(GuestFeature _) {}
+
+/// Stops a change once the trial has ended: opens the upgrade prompt and throws.
+Future<void> _requireTrial(TrialEnded ended, OnGuestLimit onLimit) async {
+  if (await ended()) {
+    onLimit(GuestFeature.expired);
+    throw GuestLimitException(GuestFeature.expired);
+  }
+}
+
 /// A guest's notes, on the device only. At most [GuestLimits.notes] notes outside the trash.
 class LocalNotesRepository implements NotesRepository {
-  LocalNotesRepository(this._data, this._onLimit);
+  LocalNotesRepository(this._data, this._onLimit, {TrialEnded? ended}) : _ended = ended ?? _never;
 
   final GuestLocalData _data;
   final OnGuestLimit _onLimit;
+  final TrialEnded _ended;
+
+  Future<void> _writable() => _requireTrial(_ended, _onLimit);
 
   Never _limit(GuestFeature feature) {
     _onLimit(feature);
@@ -97,6 +115,7 @@ class LocalNotesRepository implements NotesRepository {
     String? folderId,
     List<String> tagIds = const [],
   }) async {
+    await _writable();
     await _data.load();
     if (_data.notes.length >= GuestLimits.notes) {
       _limit(GuestFeature.notes);
@@ -126,6 +145,7 @@ class LocalNotesRepository implements NotesRepository {
     required String? folderId,
     required List<String> tagIds,
   }) async {
+    await _writable();
     await _data.load();
     final index = _index(id);
     final note = _data.notes[index];
@@ -147,6 +167,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<Note> setFavorite(String id, bool favorite) async {
+    await _writable();
     await _data.load();
     final index = _index(id);
     final note = _data.notes[index] = _with(_data.notes[index], favorite: favorite);
@@ -156,6 +177,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<Note> setArchived(String id, bool archived) async {
+    await _writable();
     await _data.load();
     final index = _index(id);
     final note = _data.notes[index] = _with(_data.notes[index], archived: archived);
@@ -163,7 +185,6 @@ class LocalNotesRepository implements NotesRepository {
     return note;
   }
 
-  @override
   @override
   Future<Note> startIncubation(String id) async => _limit(GuestFeature.incubator);
 
@@ -175,6 +196,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<void> moveToTrash(String id) async {
+    await _writable();
     await _data.load();
     final note = _data.notes.removeAt(_index(id));
     _data.trash.insert(0, _with(note, deletedAt: DateTime.now()));
@@ -183,6 +205,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<Note> restore(String id) async {
+    await _writable();
     await _data.load();
     if (_data.notes.length >= GuestLimits.notes) {
       _limit(GuestFeature.notes);
@@ -197,6 +220,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<void> deleteForever(String id) async {
+    await _writable();
     await _data.load();
     _data.trash.removeWhere((n) => n.id == id);
     await _data.save();
@@ -204,6 +228,7 @@ class LocalNotesRepository implements NotesRepository {
 
   @override
   Future<void> emptyTrash() async {
+    await _writable();
     await _data.load();
     _data.trash.clear();
     await _data.save();
@@ -212,10 +237,13 @@ class LocalNotesRepository implements NotesRepository {
 
 /// A guest's folders, on the device only. At most [GuestLimits.folders].
 class LocalFoldersRepository implements FoldersRepository {
-  LocalFoldersRepository(this._data, this._onLimit);
+  LocalFoldersRepository(this._data, this._onLimit, {TrialEnded? ended}) : _ended = ended ?? _never;
 
   final GuestLocalData _data;
   final OnGuestLimit _onLimit;
+  final TrialEnded _ended;
+
+  Future<void> _writable() => _requireTrial(_ended, _onLimit);
 
   @override
   Future<List<Folder>> list() async {
@@ -225,6 +253,7 @@ class LocalFoldersRepository implements FoldersRepository {
 
   @override
   Future<Folder> create(String name) async {
+    await _writable();
     await _data.load();
     if (_data.folders.length >= GuestLimits.folders) {
       _onLimit(GuestFeature.folders);
@@ -238,6 +267,7 @@ class LocalFoldersRepository implements FoldersRepository {
 
   @override
   Future<Folder> rename(Folder folder, String name) async {
+    await _writable();
     await _data.load();
     final renamed = Folder(id: folder.id, name: name, color: folder.color);
     _data.folders[_data.folders.indexWhere((f) => f.id == folder.id)] = renamed;
@@ -247,6 +277,7 @@ class LocalFoldersRepository implements FoldersRepository {
 
   @override
   Future<void> delete(String id) async {
+    await _writable();
     await _data.load();
     _data.folders.removeWhere((f) => f.id == id);
     // like the server: the folder's notes stay, outside any folder
@@ -272,9 +303,15 @@ class LocalFoldersRepository implements FoldersRepository {
 
 /// A guest's tags, on the device only.
 class LocalTagsRepository implements TagsRepository {
-  LocalTagsRepository(this._data);
+  LocalTagsRepository(this._data, {OnGuestLimit? onLimit, TrialEnded? ended})
+    : _onLimit = onLimit ?? _ignore,
+      _ended = ended ?? _never;
 
   final GuestLocalData _data;
+  final OnGuestLimit _onLimit;
+  final TrialEnded _ended;
+
+  Future<void> _writable() => _requireTrial(_ended, _onLimit);
 
   @override
   Future<List<NoteTag>> list() async {
@@ -284,6 +321,7 @@ class LocalTagsRepository implements TagsRepository {
 
   @override
   Future<NoteTag> create(String name) async {
+    await _writable();
     await _data.load();
     final tag = NoteTag(id: _data.newId('tag'), name: name);
     _data.tags.add(tag);
@@ -293,6 +331,7 @@ class LocalTagsRepository implements TagsRepository {
 
   @override
   Future<NoteTag> rename(String id, String name) async {
+    await _writable();
     await _data.load();
     final renamed = NoteTag(id: id, name: name);
     _data.tags[_data.tags.indexWhere((t) => t.id == id)] = renamed;
@@ -316,6 +355,7 @@ class LocalTagsRepository implements TagsRepository {
 
   @override
   Future<void> delete(String id) async {
+    await _writable();
     await _data.load();
     _data.tags.removeWhere((t) => t.id == id);
     Note untag(Note n) => Note(

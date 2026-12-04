@@ -17,7 +17,9 @@ import '../domain/notes_view.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/context_blocks.dart';
 import '../../auth/presentation/mascot/fox_mascot.dart';
+import '../../guest/data/guest_providers.dart';
 import '../../guest/domain/guest_limits.dart';
+import '../../guest/presentation/upgrade_prompt.dart';
 import '../../incubation/presentation/incubation_badge.dart';
 import '../../telemetry/data/telemetry_store.dart';
 import '../../telemetry/domain/writing_tracker.dart';
@@ -61,7 +63,12 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   /// hesitation or rewriting by the writer.
   bool _programmaticEdit = false;
 
-  bool get _preview => _mode != _Mode.edit;
+  /// A guest whose trial has ended reads the note in preview only.
+  bool get _readOnly => ref.read(guestReadOnlyProvider);
+
+  bool get _preview => _mode != _Mode.edit || _readOnly;
+
+  void _promptTrialEnded() => ref.read(upgradePromptProvider.notifier).show(GuestFeature.expired);
 
   /// The note as the server last described its incubation (stage, next layer).
   Note? _incubation;
@@ -426,6 +433,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   Widget build(BuildContext context) {
     final autosaver = _autosaver;
     final colors = context.colors;
+    final readOnly = ref.watch(guestReadOnlyProvider);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -441,7 +449,14 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               ? null
               : ListenableBuilder(listenable: autosaver, builder: (context, _) => _SaveStatusLabel(autosaver)),
           actions: [
-            if (autosaver != null) ...[
+            if (autosaver != null && readOnly)
+              IconButton(
+                tooltip: 'Writing X-ray',
+                isSelected: _mode == _Mode.xray,
+                icon: const Icon(Icons.thermostat_rounded),
+                onPressed: _toggleXray,
+              ),
+            if (autosaver != null && !readOnly) ...[
               IconButton(
                 tooltip: _favorite ? 'Remove from favorites' : 'Add to favorites',
                 icon: Icon(
@@ -566,7 +581,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   ),
                   ListenableBuilder(
                     listenable: _autosaver!,
-                    builder: (context, _) => _OrganizeBar(autosaver: _autosaver!, onTap: _organize),
+                    builder: (context, _) =>
+                        _OrganizeBar(autosaver: _autosaver!, onTap: _readOnly ? _promptTrialEnded : _organize),
                   ),
                   if (_incubation case final note? when note.incubationStage != null)
                     IncubationStrip(note: note, now: DateTime.now()),
@@ -608,7 +624,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
             listenable: _contentFocus,
             builder: (context, _) => _contentFocus.hasFocus && !_preview
                 ? _MarkdownToolbar(onFormat: _format, onTimeBlock: _insertTimeBlock, onAi: _openAi)
-                : _AiPanel(onAction: _openAi),
+                : _AiPanel(onAction: _readOnly ? ([_]) => _promptTrialEnded() : _openAi),
           ),
         ],
       ),

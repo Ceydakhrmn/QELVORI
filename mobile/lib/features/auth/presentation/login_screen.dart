@@ -90,6 +90,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const GuestTrialEndedNotice(),
               if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
               TextFormField(
                 controller: _email,

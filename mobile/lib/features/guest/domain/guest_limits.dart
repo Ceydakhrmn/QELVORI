@@ -16,7 +16,10 @@ enum GuestFeature {
   myKnowledge('Asking about your own notes needs an account.'),
   cloudBackup('Cloud sync and backup need an account.'),
   incubator('Letting ideas incubate needs an account: Vori works on them on the server.'),
-  expired('Your ${GuestLimits.days}-day guest period has ended.');
+  expired(
+    'Your ${GuestLimits.days}-day guest period has ended. Your notes are safe and you can still read them; '
+    'create a free account to keep writing.',
+  );
 
   const GuestFeature(this.reason);
 

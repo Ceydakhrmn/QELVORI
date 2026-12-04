@@ -32,11 +32,17 @@ final guestQuotaProvider = FutureProvider.autoDispose<GuestQuota>((ref) async {
   );
 });
 
-/// For a guest at [feature]'s limit: opens the upgrade prompt and returns `true`, so the caller stops.
+/// For a guest at [feature]'s limit, or whose trial has ended: opens the upgrade prompt and returns `true`,
+/// so the caller stops.
 /// For everyone else it returns `false` straight away.
 Future<bool> guestAtLimit(WidgetRef ref, GuestFeature feature) async {
   if (!ref.read(isGuestProvider)) {
     return false;
+  }
+  final store = ref.read(guestStoreProvider);
+  if (GuestStatus(startedAt: await store.startedAt(), now: DateTime.now()).expired) {
+    ref.read(upgradePromptProvider.notifier).show(GuestFeature.expired);
+    return true;
   }
   final atLimit = switch (feature) {
     GuestFeature.notes => await ref.read(localNotesRepositoryProvider).stored() >= GuestLimits.notes,

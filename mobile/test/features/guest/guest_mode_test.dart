@@ -1,83 +1,16 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qelvori/app.dart';
-import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/guest/data/guest_api.dart';
 import 'package:qelvori/features/guest/data/guest_local_data.dart';
 import 'package:qelvori/features/guest/data/guest_store.dart';
 import 'package:qelvori/features/guest/data/local_repositories.dart';
-import 'package:qelvori/features/notes/data/notes_repository.dart';
-import 'package:qelvori/features/organize/data/folders_repository.dart';
-import 'package:qelvori/features/organize/data/tags_repository.dart';
+import 'package:qelvori/features/ai/domain/ai_operation.dart';
+import 'package:qelvori/features/guest/domain/guest_limits.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/app_harness.dart';
-import '../../support/fakes.dart';
-
-class _FakeGuestApi implements GuestApi {
-  int starts = 0;
-
-  @override
-  Future<({String token, DateTime createdAt})> start() async {
-    starts++;
-    return (token: 'guest-token', createdAt: DateTime.now());
-  }
-}
-
-/// The guest's AI usage, as the server would answer it.
-class _UsageAdapter implements HttpClientAdapter {
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString(
-    jsonEncode({'available': true, 'usedToday': 1, 'dailyLimit': 3, 'remainingToday': 2}),
-    200,
-    headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    },
-  );
-
-  @override
-  void close({bool force = false}) {}
-}
-
-class _App {
-  final auth = FakeAuthRepository();
-  final guestApi = _FakeGuestApi();
-  final accountNotes = FakeNotesRepository();
-
-  Future<void> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        // a new scope each time, like a fresh app start
-        key: UniqueKey(),
-        retry: (_, _) => null,
-        overrides: [
-          authRepositoryProvider.overrideWithValue(auth),
-          guestApiProvider.overrideWithValue(guestApi),
-          guestDioProvider.overrideWithValue(
-            Dio(BaseOptions(baseUrl: 'http://test'))..httpClientAdapter = _UsageAdapter(),
-          ),
-          accountNotesRepositoryProvider.overrideWithValue(accountNotes),
-          accountFoldersRepositoryProvider.overrideWithValue(FakeFoldersRepository()),
-          accountTagsRepositoryProvider.overrideWithValue(FakeTagsRepository()),
-        ],
-        child: const QelvoriApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-}
+import '../../support/guest_app.dart';
 
 Finder get _guestButton => find.byKey(const ValueKey('guest-button'));
 
@@ -87,19 +20,12 @@ Future<void> _continueAsGuest(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _storeNotes(int count) async {
-  final notes = LocalNotesRepository(GuestLocalData(), (_) {});
-  for (var i = 0; i < count; i++) {
-    await notes.create(title: 'Guest note ${i + 1}', content: 'Written as a guest');
-  }
-}
-
 void main() {
   // every test starts on a device that has never been used as a guest
   setUp(() => SharedPreferences.setMockInitialValues({'onboarding_seen': true}));
 
-  testWidgets('a guest gets 7 free days, and has to choose guest again after every start', (tester) async {
-    final app = _App();
+  testWidgets('a guest gets 7 free days, and goes straight back into the app on the next start', (tester) async {
+    final app = GuestTestApp();
     await app.pump(tester);
 
     expect(find.text('Continue as guest (7 days free)'), findsOneWidget);
@@ -108,30 +34,155 @@ void main() {
     expect(app.guestApi.starts, 1);
     expect(await const GuestStore().startedAt(), isNotNull);
 
-    // closing and opening the app: back at the sign-in screen, with the same trial
+    // closing and opening the app: still a guest, with the same trial and no sign-in screen
     await app.pump(tester);
-    expect(find.text('Continue as guest (7 days left)'), findsOneWidget);
-    await _continueAsGuest(tester);
+    expect(find.bySemanticsLabel('Profile'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
     expect(app.guestApi.starts, 1, reason: 'the token is kept, so no new guest is made');
   });
 
-  testWidgets('after 7 days the guest button is locked', (tester) async {
+  testWidgets('leaving guest mode brings the sign-in screen back on the next start', (tester) async {
+    final app = GuestTestApp();
+    await app.pump(tester);
+    await _continueAsGuest(tester);
+    await goToTab(tester, 'Profile');
+    await scrollTo(tester, find.text('Leave guest mode'));
+    await tester.tap(find.text('Leave guest mode'));
+    await tester.pumpAndSettle();
+
+    await app.pump(tester);
+    expect(find.text('Continue as guest (7 days left)'), findsOneWidget);
+  });
+
+  testWidgets('when the trial ends, the first start shows sign-in with the notes waiting', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_seen': true,
       'guest_started_at': DateTime.now().subtract(const Duration(days: 8)).toUtc().toIso8601String(),
       'guest_token': 'old',
+      'guest_active': true,
     });
-    final app = _App();
+    await storeGuestNotes(3);
+    final app = GuestTestApp();
     await app.pump(tester);
 
-    expect(find.text('Guest period ended — sign in or sign up'), findsOneWidget);
-    expect(tester.widget<ButtonStyleButton>(_guestButton).onPressed, isNull);
-    expect(find.textContaining('Your 7-day guest period has ended'), findsOneWidget);
+    expect(find.textContaining('Your 3 notes are waiting.'), findsOneWidget);
+    expect(find.text('View my notes (read only)'), findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(_guestButton).onPressed, isNotNull);
+
+    await _continueAsGuest(tester);
+    expect(find.text('Trial ended · Your notes are safe'), findsOneWidget);
+    await scrollTo(tester, find.text('Guest note 1'));
+    expect(find.text('Guest note 1'), findsOneWidget);
+    expect(app.guestApi.starts, 0, reason: 'an ended trial is not started again');
+
+    // later starts go straight to the notes; the banner keeps asking
+    await app.pump(tester);
+    expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Trial ended · Your notes are safe'), findsOneWidget);
+  });
+
+  testWidgets('after the trial notes open read only, and writing opens the upgrade prompt', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_seen': true,
+      'guest_started_at': DateTime.now().subtract(const Duration(days: 8)).toUtc().toIso8601String(),
+      'guest_token': 'old',
+      'guest_active': true,
+      'guest_end_shown': true,
+    });
+    await storeGuestNotes(2);
+    final app = GuestTestApp();
+    await app.pump(tester);
+
+    await openNoteCard(tester, 'Guest note 1');
+    expect(find.text('Written as a guest'), findsOneWidget);
+    expect(find.byTooltip('Edit'), findsNothing);
+    expect(find.byTooltip('Writing X-ray'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('New note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your free trial has ended'), findsOneWidget);
+    expect(find.textContaining('you can still read them'), findsOneWidget);
+    await tester.tap(find.text('Create a free account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+  });
+
+  testWidgets('the home screen warns in the last 2 days of the trial', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_seen': true,
+      'guest_started_at': DateTime.now().subtract(const Duration(days: 5, hours: 1)).toUtc().toIso8601String(),
+      'guest_token': 'guest-token',
+      'guest_active': true,
+    });
+    final app = GuestTestApp();
+    await app.pump(tester);
+
+    expect(find.text('2 days left in your trial'), findsOneWidget);
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+  });
+
+  testWidgets('earlier in the trial the home screen has no warning', (tester) async {
+    final app = GuestTestApp();
+    await app.pump(tester);
+    await _continueAsGuest(tester);
+
+    expect(find.byKey(const ValueKey('guest-trial-banner')), findsNothing);
+  });
+
+  test('once the trial has ended, guest notes, folders and tags can be read but not changed', () async {
+    await storeGuestNotes(1);
+    final limits = <GuestFeature>[];
+    Future<bool> ended() async => true;
+    final notes = LocalNotesRepository(GuestLocalData(), limits.add, ended: ended);
+    final id = (await notes.list()).single.id;
+    final blocked = throwsA(isA<GuestLimitException>());
+
+    await expectLater(notes.create(title: 'New', content: ''), blocked);
+    await expectLater(notes.update(id, title: 'Changed', content: '', folderId: null, tagIds: const []), blocked);
+    await expectLater(notes.setFavorite(id, true), blocked);
+    await expectLater(notes.moveToTrash(id), blocked);
+    await expectLater(LocalFoldersRepository(GuestLocalData(), limits.add, ended: ended).create('Work'), blocked);
+    await expectLater(LocalTagsRepository(GuestLocalData(), onLimit: limits.add, ended: ended).create('x'), blocked);
+
+    expect(limits, hasLength(6));
+    expect(limits, everyElement(GuestFeature.expired));
+    expect((await notes.list()).single.title, 'Guest note 1');
+  });
+
+  test('once the trial has ended, AI is stopped on the device without asking the server', () async {
+    SharedPreferences.setMockInitialValues({
+      'guest_started_at': DateTime.now().subtract(const Duration(days: 8)).toUtc().toIso8601String(),
+    });
+    await storeGuestNotes(1);
+    final notes = LocalNotesRepository(GuestLocalData(), (_) {});
+    var requests = 0;
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            requests++;
+            handler.resolve(Response(requestOptions: options, statusCode: 200, data: <String, dynamic>{}));
+          },
+        ),
+      );
+    final limits = <GuestFeature>[];
+    final ai = GuestAiRepository(dio, const GuestStore(), notes, limits.add);
+
+    await expectLater(
+      ai.execute(operation: AiOperation.summarize, noteId: (await notes.list()).single.id),
+      throwsA(isA<GuestLimitException>()),
+    );
+    expect(limits, [GuestFeature.expired]);
+    expect(requests, 0);
   });
 
   testWidgets('at 15 notes a new note opens the upgrade prompt', (tester) async {
-    await _storeNotes(15);
-    final app = _App();
+    await storeGuestNotes(15);
+    final app = GuestTestApp();
     await app.pump(tester);
     await _continueAsGuest(tester);
 
@@ -147,8 +198,8 @@ void main() {
   });
 
   testWidgets('the profile shows the days, notes and AI left, and cloud backup is locked', (tester) async {
-    await _storeNotes(4);
-    final app = _App();
+    await storeGuestNotes(4);
+    final app = GuestTestApp();
     await app.pump(tester);
     await _continueAsGuest(tester);
     await goToTab(tester, 'Profile');
@@ -162,9 +213,9 @@ void main() {
   });
 
   testWidgets('signing in moves the guest notes into the account', (tester) async {
-    await _storeNotes(2);
+    await storeGuestNotes(2);
     await const GuestStore().saveStart(DateTime.now(), 'guest-token');
-    final app = _App();
+    final app = GuestTestApp();
     await app.pump(tester);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@example.com');
@@ -176,5 +227,31 @@ void main() {
     expect(find.text('2 guest notes moved to your account'), findsOneWidget);
     expect(await LocalNotesRepository(GuestLocalData(), (_) {}).list(), isEmpty);
     expect(await const GuestStore().token(), isNull);
+  });
+
+  testWidgets('creating the account from the home banner moves the notes and opens home', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_seen': true,
+      'guest_started_at': DateTime.now().subtract(const Duration(days: 8)).toUtc().toIso8601String(),
+      'guest_token': 'guest-token',
+      'guest_active': true,
+      'guest_end_shown': true,
+    });
+    await storeGuestNotes(2);
+    final app = GuestTestApp();
+    await app.pump(tester);
+
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Name'), 'Ceyda');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'ceyda@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'supersecret1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+    await tester.pumpAndSettle();
+
+    expect(app.accountNotes.notes.map((n) => n.title), containsAll(['Guest note 1', 'Guest note 2']));
+    expect(find.text('Create your account'), findsNothing);
+    expect(find.text('What are we exploring today?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('guest-trial-banner')), findsNothing);
   });
 }
