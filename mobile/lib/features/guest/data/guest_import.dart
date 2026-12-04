@@ -36,6 +36,8 @@ class GuestImport {
           content: note.content,
           folderId: note.folderId == null ? null : folderIds[note.folderId],
           tagIds: [for (final tag in note.tags) ?tagIds[tag.id]],
+          createdAt: note.createdAt,
+          updatedAt: note.updatedAt,
         );
         if (note.favorite) {
           created = await _notes.setFavorite(created.id, true);

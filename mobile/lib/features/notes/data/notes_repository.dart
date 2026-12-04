@@ -62,15 +62,26 @@ class NotesRepository {
     return Note.fromJson(response.data!);
   });
 
+  /// [createdAt] and [updatedAt] are for a note written before it reached the server (a guest's note moving
+  /// into the account), so it keeps its dates; otherwise the server stamps it with now.
   Future<Note> create({
     required String title,
     required String content,
     String? folderId,
     List<String> tagIds = const [],
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) => _call(() async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/notes',
-      data: {'title': title, 'content': content, 'folderId': folderId, 'tagIds': tagIds},
+      data: {
+        'title': title,
+        'content': content,
+        'folderId': folderId,
+        'tagIds': tagIds,
+        if (createdAt != null) 'createdAt': createdAt.toUtc().toIso8601String(),
+        if (updatedAt != null) 'updatedAt': updatedAt.toUtc().toIso8601String(),
+      },
     );
     return Note.fromJson(response.data!);
   });

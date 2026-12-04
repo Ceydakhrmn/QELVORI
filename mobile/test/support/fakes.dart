@@ -256,6 +256,8 @@ class FakeNotesRepository implements NotesRepository {
     required String content,
     String? folderId,
     List<String> tagIds = const [],
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) async {
     calls.add('create:$title');
     await _maybeFail();
@@ -266,6 +268,8 @@ class FakeNotesRepository implements NotesRepository {
       content: content,
       folderId: folderId,
       tags: [for (final id in tagIds) NoteTag(id: id, name: id)],
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
     notes.add(note);
     return note;
