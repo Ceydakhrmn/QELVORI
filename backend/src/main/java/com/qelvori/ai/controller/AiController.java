@@ -9,6 +9,9 @@ import com.qelvori.ai.debate.DebateRequest;
 import com.qelvori.ai.debate.DebateResponse;
 import com.qelvori.ai.debate.DebateService;
 import com.qelvori.ai.incubation.IncubationService;
+import com.qelvori.ai.inversion.InversionService;
+import com.qelvori.ai.inversion.InvertRequest;
+import com.qelvori.ai.inversion.InvertResponse;
 import com.qelvori.ai.dto.AiRequest;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
@@ -35,13 +38,15 @@ public class AiController {
     private final KnowledgeAssistant assistant;
     private final DebateService debateService;
     private final IncubationService incubation;
+    private final InversionService inversion;
 
     public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService,
-            IncubationService incubation) {
+            IncubationService incubation, InversionService inversion) {
         this.aiService = aiService;
         this.assistant = assistant;
         this.debateService = debateService;
         this.incubation = incubation;
+        this.inversion = inversion;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -97,6 +102,21 @@ public class AiController {
     @PostMapping("/notes/{id}/incubate-step")
     public NoteResponse incubateStep(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
         return incubation.step(UUID.fromString(principal.getSubject()), id);
+    }
+
+    @Operation(summary = "Opposite Universe: invert a note's logical polarity",
+            description = "Flips every assumption, thesis and cause and effect of the note without summarizing "
+                    + "or softening it: a plan becomes the post-mortem of its failure, a one-sided argument the "
+                    + "other side's strongest defense. Signed-in users invert their own note by id (the body may "
+                    + "be left out); guests send the note's title and text in the body. Returns Markdown starting "
+                    + "with a \"# \" title line. Nothing is saved. Counts as one AI request.")
+    @PostMapping("/notes/{id}/invert")
+    public InvertResponse invert(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id,
+            @Valid @RequestBody(required = false) InvertRequest request) {
+        UUID userId = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal)
+                ? inversion.invertForGuest(userId, request)
+                : inversion.invert(userId, id);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user or guest")

@@ -62,7 +62,7 @@ public class SecurityConfig {
                         .permitAll()
                         // guest tokens open the AI endpoints only; a guest's notes never reach the server
                         .requestMatchers("/api/v1/ai/execute", "/api/v1/ai/ask", "/api/v1/ai/usage",
-                                "/api/v1/ai/notes/debate", "/api/v1/ai/notes/debate/ask")
+                                "/api/v1/ai/notes/debate", "/api/v1/ai/notes/debate/ask", "/api/v1/ai/notes/*/invert")
                         .authenticated()
                         .anyRequest().access((authentication, context) -> new AuthorizationDecision(
                                 isSignedInUser(authentication.get()))))

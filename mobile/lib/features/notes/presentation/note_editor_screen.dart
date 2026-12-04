@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../ai/data/ai_repository.dart';
@@ -218,6 +219,20 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         _showMessage(ApiException.from(e).message);
       }
     }
+  }
+
+  /// "Opposite universe": shows the note with its logical polarity inverted, next to the original.
+  Future<void> _openInversion() async {
+    final id = await _savedNoteId();
+    if (id == null || !mounted) {
+      return;
+    }
+    if (_content.text.trim().isEmpty) {
+      _showMessage('Write something first, then invert it.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await context.push('/invert/$id');
   }
 
   Future<void> _stopIncubation() async {
@@ -495,6 +510,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 onSelected: (action) => switch (action) {
                   'xray' => _toggleXray(),
                   'incubate' => _startIncubation(),
+                  'invert' => _openInversion(),
                   'stop-incubation' => _stopIncubation(),
                   _ => _archiveOrTrash(trash: action == 'trash'),
                 },
@@ -509,6 +525,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                         child: Switch(value: _mode == _Mode.xray, onChanged: (_) {}),
                       ),
                     ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'invert',
+                    child: ListTile(leading: Icon(Icons.flip_outlined), title: Text('Opposite universe')),
                   ),
                   if (_incubation?.incubationStage == null)
                     const PopupMenuItem(

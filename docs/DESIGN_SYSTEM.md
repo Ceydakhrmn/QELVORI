@@ -371,7 +371,7 @@ Scaffold (zemin surface)
 ├─ AppBar(56)
 │  ├─ Geri
 │  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
-│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Incubate (3 days) / Stop incubation, Archive, Move to trash)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Opposite universe, Incubate (3 days) / Stop incubation, Archive, Move to trash)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
@@ -662,6 +662,34 @@ Scaffold
 - Ekran okuyucu tur kartlarını "Round n · …. Note A, <başlık>: … Weak spot in B: …" diye, soru balonunu "Your question, as moderator: …" diye okur. Vori görselleri okunmaz.
 - İlk tartışma ve her soru birer AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
 
+### 5.16 Karşıt Evren (Opposite universe)
+
+Notun bütün varsayımlarını, tezlerini ve neden-sonuç ilişkilerini mantıksal olarak tersine çevirir: başarı planı başarısızlık otopsisine, tek taraflı bir argüman karşı tarafın en güçlü savunmasına dönüşür. Özetleme ve yumuşatma yapılmaz; sonuç `# ` başlık satırıyla başlayan Markdown'dır. Giriş noktası editörün ⋮ menüsündeki "Opposite universe" maddesidir (`flip` ikonu). Not önce kaydedilir; boşsa "Write something first, then invert it." gösterilir. Rota: `/invert/:id`.
+
+```
+Scaffold
+├─ AppBar: Geri · "Opposite universe" · sonuç gelince sağda yer imi ikonu (tooltip "Save as new note")
+└─ Gövde
+   ├─ Yükleniyor: Vori (120, ters yöne bakar) · "Vori is turning your note inside out…" (titleMedium) ·
+   │  CircularProgressIndicator
+   ├─ Hata: üzgün Vori · mesaj · "Try again" (misafir limiti dolduysa buton yok, yükseltme penceresi açılır)
+   └─ Sonuç: Column
+      ├─ Dar ekranda (< 720 dp): tam genişlik SegmentedButton "Split / Original / Inverted" (varsayılan Split)
+      ├─ Expanded → bölmeler (padding yatay 20, üst 12; aralık 12)
+      │  ├─ Geniş ekranda (≥ 720 dp): yan yana iki eşit sütun
+      │  ├─ Dar ekranda Split: üstte orijinal (flex 2), altta karşıt evren (flex 3); ya da yalnızca biri
+      │  ├─ Orijinal bölme: surfaceMuted zemin, 1 dp border, köşe AppRadius.md; başlık satırı
+      │  │  description ikonu + "Original" (labelLarge, textSecondary); altında "# <başlık>" + not (Markdown)
+      │  └─ Karşıt evren bölmesi: primaryLight zemin, %35 primary kenarlık, köşe AppRadius.md; başlık satırı
+      │     flip ikonu + "Opposite universe" (labelLarge, primaryText); altında ters çevrilmiş Markdown
+      │     Her bölme kendi içinde kayar; Markdown koyu temada darkConfig ile çizilir
+      └─ "Save as new note" (FilledButton.icon, note_add ikonu, tam genişlik, SafeArea içinde)
+```
+
+- "Save as new note" (alttaki buton ya da üst bardaki ikon) sonucu yeni bir not olarak kaydeder: ilk `# ` satırı not başlığı olur, yoksa "Opposite of <başlık>". Orijinal not değişmez. Kayıttan sonra "Saved as a new note" gösterilir ve yeni nota geçilir. Misafir not limitindeyse yükseltme penceresi açılır.
+- Hiçbir şey sunucuda saklanmaz. Hesapta not id ile okunur; misafirde notun başlığı ve metni gönderilir.
+- Her ters çevirme bir AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
+
 ---
 
 ## 6. Responsive tasarım
@@ -714,5 +742,6 @@ Kurallar:
 | Fikir Kuluçkası (3 günde 3 AI katmanı, Vori'li ilerleme rozeti, saatlik iş + uygulama tetiklemesi) | Uygulandı |
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
+| Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

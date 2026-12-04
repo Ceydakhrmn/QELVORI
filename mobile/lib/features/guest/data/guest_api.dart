@@ -10,6 +10,7 @@ import '../../ai/domain/ai_result.dart';
 import '../../ai/domain/ai_usage.dart';
 import '../../ai/domain/assistant_answer.dart';
 import '../../arena/domain/debate.dart';
+import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
 import '../domain/guest_limits.dart';
 import 'guest_store.dart';
@@ -188,6 +189,23 @@ class GuestAiRepository implements AiRepository {
       );
       await _countOne();
       return DebateReply.fromJson(response.data!);
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  /// A guest's note is only on the device, so its text is sent along.
+  @override
+  Future<Inversion> invert(Note note) async {
+    await _requireRequestLeft();
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/${note.id}/invert',
+        options: Options(receiveTimeout: inversionTimeout),
+        data: {'title': note.title, 'content': note.content},
+      );
+      await _countOne();
+      return Inversion.fromJson(response.data!);
     } on DioException catch (e) {
       return _fail(e);
     }

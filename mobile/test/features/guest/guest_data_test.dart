@@ -229,6 +229,9 @@ void main() {
             },
           );
         }
+        if (options.path.endsWith('/invert')) {
+          return (200, {'sourceTitle': 'Plan', 'title': 'Failure', 'invertedMarkdown': '# Failure\n\nIt broke.'});
+        }
         return options.path.endsWith('/ask')
             ? (200, {'answer': 'General answer', 'scope': 'GENERAL', 'sources': <Object>[]})
             : (200, {'content': 'Summary', 'scope': 'SELECTED_TEXT', 'operation': 'SUMMARIZE'});
@@ -285,6 +288,23 @@ void main() {
       });
       expect(debate.voriVerdict, 'Even');
       expect(await const GuestStore().aiUsedToday(), 1);
+    });
+
+    test('the Opposite Universe sends the note text and uses a daily request', () async {
+      final note = await notes.create(title: 'Plan', content: 'It will work');
+
+      final inversion = await ai.invert(note);
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.path, '/api/v1/ai/notes/${note.id}/invert');
+      expect(sent.data, {'title': 'Plan', 'content': 'It will work'});
+      expect(inversion.title, 'Failure');
+      expect(await const GuestStore().aiUsedToday(), 1);
+
+      await const GuestStore().setAiUsedToday(3);
+      await expectLater(ai.invert(note), throwsA(isA<GuestLimitException>()));
+      expect(adapter.requests, hasLength(1));
     });
 
     test('a question to the debate sends the text and uses a daily request too', () async {

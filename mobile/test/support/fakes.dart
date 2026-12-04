@@ -9,6 +9,7 @@ import 'package:qelvori/features/ai/domain/assistant_answer.dart';
 import 'package:qelvori/features/arena/domain/debate.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
+import 'package:qelvori/features/inversion/domain/inversion.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/notes/domain/note.dart';
 import 'package:qelvori/features/notes/domain/notes_view.dart';
@@ -514,6 +515,28 @@ class FakeAiRepository implements AiRepository {
       throw const ApiException('AI unavailable right now.');
     }
     return debateReply(question);
+  }
+
+  /// The ids of the notes sent to the Opposite Universe.
+  final List<String> inversions = [];
+  Inversion inversionAnswer = const Inversion(
+    sourceTitle: 'Launch plan',
+    title: 'Launch post-mortem',
+    invertedMarkdown: '# Launch post-mortem\n\nThe launch failed because nobody wanted it.',
+  );
+
+  /// When set, the inversion waits for it, so tests can see it loading.
+  Completer<void>? inversionGate;
+
+  @override
+  Future<Inversion> invert(Note note) async {
+    inversions.add(note.id);
+    await inversionGate?.future;
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return inversionAnswer;
   }
 
   /// Questions sent to the assistant, with their scope.

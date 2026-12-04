@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../arena/domain/debate.dart';
+import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
@@ -91,6 +92,20 @@ class AiRepository {
         ),
       );
       return DebateReply.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// The Opposite Universe: the note with its logical polarity inverted. The server reads the note by its
+  /// id; nothing is saved. Counts as one AI request.
+  Future<Inversion> invert(Note note) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/ai/notes/${note.id}/invert',
+        options: Options(receiveTimeout: inversionTimeout),
+      );
+      return Inversion.fromJson(response.data!);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }
