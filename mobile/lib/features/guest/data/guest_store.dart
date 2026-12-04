@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/guest_limits.dart';
 
-/// What the device remembers about the guest trial. The start date and the token stay when the app is
-/// closed; being "in" guest mode does not, so every start goes through the sign-in screen.
+/// What the device remembers about the guest trial: the start date, the token, and whether the app is
+/// being used as a guest, so a guest goes straight back into the app on the next start.
 class GuestStore {
   const GuestStore();
 
@@ -12,6 +12,8 @@ class GuestStore {
   static const _token = 'guest_token';
   static const _aiDate = 'guest_ai_date';
   static const _aiCount = 'guest_ai_count';
+  static const _active = 'guest_active';
+  static const _endShown = 'guest_end_shown';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -31,9 +33,23 @@ class GuestStore {
     await prefs.setString(_token, token);
   }
 
-  /// After moving to an account the guest token is no longer needed. The start date stays, so the trial
-  /// is not offered again on this device.
-  Future<void> clearToken() async => (await _prefs).remove(_token);
+  /// After moving to an account the guest token is no longer needed, and the app is no longer used as a
+  /// guest. The start date stays, so the trial is not offered again on this device.
+  Future<void> clearToken() async {
+    final prefs = await _prefs;
+    await prefs.remove(_token);
+    await prefs.setBool(_active, false);
+  }
+
+  /// Whether the app was last used as a guest; set when entering guest mode, cleared on leaving it.
+  Future<bool> isActive() async => (await _prefs).getBool(_active) ?? false;
+
+  Future<void> setActive(bool active) async => (await _prefs).setBool(_active, active);
+
+  /// Whether the sign-in screen has already been shown once because the trial ended.
+  Future<bool> endShown() async => (await _prefs).getBool(_endShown) ?? false;
+
+  Future<void> markEndShown() async => (await _prefs).setBool(_endShown, true);
 
   /// AI requests used today, counted on the device; reset when the date changes.
   Future<int> aiUsedToday([DateTime? now]) async {

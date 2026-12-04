@@ -105,11 +105,24 @@ abstract final class FoxLayout {
   static const pupilReach = 4.5;
 
   /// How far the eyelid reaches past the eye, as a fraction of the eye's width, to cover its outline.
-  static const lidOverhang = 0.14;
+  /// The outer part fades into the fur around it (see [lidFade]), so the lid has no visible edge.
+  static const lidOverhang = 0.34;
+
+  /// Where the eyelid starts to fade, as a fraction of its radius; it is fully opaque inside, well
+  /// past the eye's outline.
+  static const lidFade = 0.82;
+
+  /// How far down the eye the lids meet when shut (0 its top, 1 its bottom): the upper lid comes down to
+  /// here and the lower lid rises to meet it. The lashes sit on the upper lid's edge the whole way.
+  static const lidShut = 0.8;
 
   /// Plain fur between the eyes (a fraction of the head's width); the eyelids are cut from there, so
   /// they have the same texture as the fur around them.
   static const lidFurX = 0.47;
+
+  /// How much higher than the eye the lid's fur is taken from (a fraction of the head's height), so its
+  /// lower part comes from the forehead and not from the top of the nose.
+  static const lidFurLift = 0.07;
   static const lash = Color(0xFF4A2A14);
 }
 
@@ -140,7 +153,7 @@ class FoxMascot extends StatefulWidget {
 }
 
 class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
-  late final _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  late final _blink = AnimationController(vsync: this);
   late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   // one breath in and out every three seconds, between 0.99 and 1.01
   late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
@@ -156,6 +169,10 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   late final _tapAmount = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
   final _random = math.Random();
 
+  // a blink as people see it: the lid drops quickly, stays down a moment and lifts more slowly
+  static const _blinkClose = Duration(milliseconds: 90);
+  static const _blinkHold = Duration(milliseconds: 40);
+  static const _blinkOpen = Duration(milliseconds: 170);
   static const _pose = Duration(milliseconds: 280);
   static const _look = Duration(milliseconds: 120);
   static const _lookBack = Duration(milliseconds: 250);
@@ -180,13 +197,29 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   }
 
   void _scheduleBlink() {
-    _blinkTimer = Timer(Duration(milliseconds: 3000 + _random.nextInt(1000)), () async {
+    _blinkTimer = Timer(Duration(milliseconds: 3000 + _random.nextInt(1000)), _blinkOnce);
+  }
+
+  /// One blink; now and then (one in six) a quick second one follows, as people do.
+  Future<void> _blinkOnce({bool again = false}) async {
+    if (!mounted) {
+      return;
+    }
+    await _blink.animateTo(1, duration: _blinkClose, curve: Curves.easeIn);
+    if (!mounted) {
+      return;
+    }
+    _blinkTimer = Timer(_blinkHold, () async {
       if (!mounted) {
         return;
       }
-      await _blink.forward(from: 0);
-      if (mounted) {
-        await _blink.reverse();
+      await _blink.animateBack(0, duration: _blinkOpen, curve: Curves.easeOut);
+      if (!mounted) {
+        return;
+      }
+      if (!again && _random.nextInt(6) == 0) {
+        _blinkTimer = Timer(const Duration(milliseconds: 120), () => _blinkOnce(again: true));
+      } else {
         _scheduleBlink();
       }
     });
@@ -495,30 +528,42 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
               }
               // the lid is made of the plain fur between the eyes, so it has the same texture
               final aside = FoxLayout.lidFurX * w - lidBox.center.dx;
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ClipPath(
-                    clipper: _LidClipper(closed),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned(
-                          left: -lidBox.left - aside,
-                          top: -lidBox.top,
-                          width: w,
-                          height: h,
-                          child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill),
+              // lid and lashes fade in together while the lid starts to move, so neither pops up
+              return Opacity(
+                opacity: _lidShown(closed),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => RadialGradient(
+                        colors: const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                        stops: const [0, FoxLayout.lidFade, 1],
+                        transform: const _FillOval(),
+                      ).createShader(bounds),
+                      child: ClipPath(
+                        clipper: _LidClipper(closed, inset: box.left - lidBox.left),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: -lidBox.left - aside,
+                              top: -lidBox.top + FoxLayout.lidFurLift * h,
+                              width: w,
+                              height: h,
+                              child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  // the lashes follow the eye itself, not the larger lid
-                  Positioned.fromRect(
-                    rect: box.shift(-lidBox.topLeft),
-                    child: CustomPaint(painter: _LashPainter(closed)),
-                  ),
-                ],
+                    // the lashes follow the eye itself, not the larger lid
+                    Positioned.fromRect(
+                      rect: box.shift(-lidBox.topLeft),
+                      child: CustomPaint(painter: _LashPainter(closed)),
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -652,44 +697,86 @@ class _Band extends CustomClipper<Rect> {
   bool shouldReclip(_Band old) => old.top != top || old.bottom != bottom;
 }
 
-/// The curve along the bottom of an eye of [size], scaled from the top: at [depth] 0 it is the top
-/// edge, at 1 the bottom rim.
-List<Offset> _eyeCurve(Size size, double depth) => [
+/// A lid's edge across an eye of [size], hinged at the eye's corners (halfway down each side) like a real
+/// eyelid: its middle is at [depth] (0 the top of the eye, 1 the bottom). At 0 it is the eye's upper rim,
+/// at 1 its lower rim, and in between an arc through both corners.
+List<Offset> _lidEdge(Size size, double depth) => [
   for (var i = 0; i <= 24; i++)
     () {
       final u = i / 24 * 2 - 1;
-      final bottom = size.height / 2 + size.height / 2 * math.sqrt(math.max(0, 1 - u * u));
-      return Offset((u + 1) / 2 * size.width, bottom * depth);
+      final half = size.height / 2;
+      return Offset((u + 1) / 2 * size.width, half + (depth * size.height - half) * math.sqrt(math.max(0, 1 - u * u)));
     }(),
 ];
 
-/// The upper eyelid coming down: everything above a curve that follows the bottom of the eye, so at
-/// [closed] = 1 the whole eye is covered.
+/// Stretches a radial gradient from the circle in its bounds to the oval filling them, so the lid fades
+/// evenly toward its edge however tall or wide the eye is.
+class _FillOval extends GradientTransform {
+  const _FillOval();
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final c = bounds.center;
+    final s = bounds.shortestSide;
+    return Matrix4.identity()
+      ..translateByDouble(c.dx, c.dy, 0, 1)
+      ..scaleByDouble(bounds.width / s, bounds.height / s, 1, 1)
+      ..translateByDouble(-c.dx, -c.dy, 0, 1);
+  }
+}
+
+/// How visible the lid and its lashes are: they fade in over the first part of a blink.
+double _lidShown(double closed) => math.min(1.0, closed / 0.15);
+
+/// The upper lid's edge in an eye of [size]: the eye's upper rim when open, sagging to
+/// [FoxLayout.lidShut] when shut. The lashes are drawn on exactly this curve.
+List<Offset> _upperLidEdge(Size size, double closed) => _lidEdge(size, closed * FoxLayout.lidShut);
+
+/// Both eyelids: everything above the upper lid's edge and below the lower lid's. The upper lid comes
+/// down from the eye's upper rim; the lower lid rises a little from its lower rim and meets it on the
+/// lashes when shut, so nothing of the eye is left. The lids' box is the eye grown by [inset] on every side; beside the eye
+/// each edge runs straight out.
 class _LidClipper extends CustomClipper<Path> {
-  const _LidClipper(this.closed);
+  const _LidClipper(this.closed, {required this.inset});
 
   /// 0 open, 1 shut.
   final double closed;
+  final double inset;
 
   @override
   Path getClip(Size size) {
-    // a little past the bottom when shut, so nothing of the eye shows
-    final rim = _eyeCurve(size, closed * 1.06);
-    final lid = Path()
+    final eye = Size(size.width - 2 * inset, size.height - 2 * inset);
+    Offset inLid(Offset p) => Offset(inset + p.dx, inset + p.dy);
+    final upper = [for (final p in _upperLidEdge(eye, closed)) inLid(p)];
+    final lower = [for (final p in _lidEdge(eye, 1 - (1 - FoxLayout.lidShut) * closed)) inLid(p)];
+
+    final path = Path()
       ..moveTo(0, 0)
-      ..lineTo(size.width, 0);
-    for (final p in rim.reversed) {
-      lid.lineTo(p.dx, p.dy);
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, upper.last.dy);
+    for (final p in upper.reversed) {
+      path.lineTo(p.dx, p.dy);
     }
-    return lid..close();
+    path
+      ..lineTo(0, upper.first.dy)
+      ..close()
+      ..moveTo(0, size.height)
+      ..lineTo(0, lower.first.dy);
+    for (final p in lower) {
+      path.lineTo(p.dx, p.dy);
+    }
+    return path
+      ..lineTo(size.width, lower.last.dy)
+      ..lineTo(size.width, size.height)
+      ..close();
   }
 
   @override
-  bool shouldReclip(_LidClipper old) => old.closed != closed;
+  bool shouldReclip(_LidClipper old) => old.closed != closed || old.inset != inset;
 }
 
-/// The lashes along the lid's edge, with a soft shade where the lid folds over the eye. They stop a
-/// little above the bottom, so a shut eye reads as a curved line.
+/// The lashes on the upper lid's edge, with a soft shade where the lid folds over the eye. When shut they
+/// are where the two lids meet, so a shut eye reads as a curved line.
 class _LashPainter extends CustomPainter {
   const _LashPainter(this.closed);
 
@@ -697,7 +784,7 @@ class _LashPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lashes = _eyeCurve(size, math.min(closed * 1.06, 0.8));
+    final lashes = _upperLidEdge(size, closed);
     final line = Path()..moveTo(lashes.first.dx, lashes.first.dy);
     for (final p in lashes.skip(1)) {
       line.lineTo(p.dx, p.dy);

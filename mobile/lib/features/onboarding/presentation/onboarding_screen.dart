@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/mascot/fox_mascot.dart';
 import '../onboarding_controller.dart';
 
@@ -39,7 +41,7 @@ const _pages = [
   ),
 ];
 
-/// The three-step introduction, shown once per device before signing in.
+/// The three-step introduction, shown once per device; "Get started" and "Skip" open the app as a guest.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -57,10 +59,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
+  bool _starting = false;
+
   Future<void> _finish(String route) async {
     await ref.read(onboardingProvider.notifier).complete();
     if (mounted) {
       context.go(route);
+    }
+  }
+
+  /// Straight into the app as a guest, for 7 free days; signing up comes when the trial ends. If the
+  /// trial cannot start (no connection, too many new guests), the sign-in screen says why.
+  Future<void> _start() async {
+    setState(() => _starting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(authControllerProvider.notifier).continueAsGuest();
+      if (mounted) {
+        context.go('/home');
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(ApiException.from(e).message)));
+      await _finish('/login');
+    } finally {
+      if (mounted) {
+        setState(() => _starting = false);
+      }
     }
   }
 
@@ -77,7 +101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.xs),
-                child: TextButton(onPressed: () => _finish('/login'), child: const Text('Skip')),
+                child: TextButton(onPressed: _starting ? null : _start, child: const Text('Skip')),
               ),
             ),
             Expanded(
@@ -133,15 +157,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: last
-                      ? () => _finish('/register')
+                  onPressed: _starting
+                      ? null
+                      : last
+                      ? _start
                       : () => _pager.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
-                  child: Text(last ? 'Get started' : 'Next'),
+                  child: _starting
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(last ? 'Get started' : 'Next'),
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            TextButton(onPressed: () => _finish('/login'), child: const Text('I already have an account')),
+            TextButton(
+              onPressed: _starting ? null : () => _finish('/login'),
+              child: const Text('I already have an account'),
+            ),
             const SizedBox(height: AppSpacing.md),
           ],
         ),

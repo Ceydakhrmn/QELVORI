@@ -76,6 +76,9 @@ class GuestAiRepository implements AiRepository {
   }
 
   Future<void> _requireRequestLeft() async {
+    if (GuestStatus(startedAt: await _store.startedAt(), now: DateTime.now()).expired) {
+      _limit(GuestFeature.expired);
+    }
     if (await _store.aiUsedToday() >= GuestLimits.aiPerDay) {
       _limit(GuestFeature.ai);
     }

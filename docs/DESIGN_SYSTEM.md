@@ -255,13 +255,14 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 ### 5.1 Splash
 
 `background` → `primaryLight` dikey gradyan zemin; ortada 170 dp maskot Vori, `displaySmall` "QELVORI" (`primaryText`, harf aralığı 3), altında "Your knowledge, always with you." ve 24 dp spinner.
-Kayıtlı oturum ve onboarding bilgisi okunurken gösterilir. Oturum varsa Home, onboarding bu cihazda görülmediyse Onboarding, değilse Login.
+Kayıtlı oturum ve onboarding bilgisi okunurken gösterilir. Oturum ya da hatırlanan misafir varsa Home, onboarding bu cihazda görülmediyse Onboarding, değilse Login. Süresi dolmuş misafir bunun tek istisnasıdır: süre bittikten sonraki ilk açılışta Login gelir (bkz. Misafir modu).
 
 ### 5.2 Onboarding
 
 Üç kaydırmalı sayfa; her birinde 210 dp `primaryLight` daire içinde farklı pozda Vori (sola bakıyor, yana bakıyor, gülümsüyor) ve çevresinde sayfanın konusunu anlatan üç beyaz ikon baloncuğu, `headlineMedium` başlık ve kısa açıklama:
 1) "Write it down" — notes, ideas and research in one place. 2) "Keep it organized" — folders, tags and search. 3) "Grow it with AI" — summarize, explain, rewrite and ask.
-Sağ üstte "Skip". Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Next" (son sayfada "Get started" → Register) ve metin buton "I already have an account" (→ Login).
+Sağ üstte "Skip". Sayfa göstergesi: seçili 24 × 8 turuncu kapsül, diğerleri 8 dp `border` nokta. Altta tam genişlik turuncu "Next" (son sayfada "Get started") ve metin buton "I already have an account" (→ Login).
+**Önce misafir:** "Get started" ve "Skip" kayıt sormadan 7 günlük misafir denemesini başlatıp doğrudan Home'u açar; beklerken butonda 20 dp spinner döner. Deneme başlatılamazsa (bağlantı yok, aynı ağdan günlük misafir sınırı dolu) Login açılır ve nedeni snackbar'da yazar.
 Hangi yolla çıkılırsa çıkılsın, ya da kullanıcı giriş yaparsa, bu cihazda bir daha gösterilmez (`onboarding_seen`).
 
 ### 5.3 Login / Register
@@ -292,13 +293,13 @@ Scaffold(background: primaryLight) → SafeArea → Center → SingleChildScroll
 | `paw_cover_left/right.png` | Alttan kalkıp gözleri kapatan kol ve pati |
 | `paw_peek_right.png` | Şifre gösterilince kartın kenarına dönen sağ pati |
 
-Katman sırası (`Stack`): 1) baş, 2) gözler (göz bebeği gözün ovaline kırpılır; göz kapağı gözden %14 büyük bir ovalde iner, böylece çizimdeki göz konturunu da örter. Kapak, iki göz arasındaki düz kürkten kesilir, dolayısıyla çevresiyle aynı dokudadır. Alt kenarı gözün alt kıvrımını izleyen bir yaydır ve boyunca kirpik çizgisi vardır; tam kapanınca göz kürkün içinde aşağı kavisli bir çizgiye (︶) dönüşür), 3) beyaz kart (başın altını %7,5 örter), 4) pati uçları kartın önünde (alt yarıları kartın üstüne taşar, bastıkları yere temaya göre ayarlanan yumuşak temas gölgesi düşer), 5) başın çene bandı (gözlerin altından kartın kenarına kadar) pati uçlarının önüne bir kez daha çizilir, böylece patiler çenenin altından ve yanlarından uzanıyormuş gibi görünür; bu bant başla aynı nefes, zıplama ve sallanma hareketini yapar, 6) kalkık kollar en önde; kartın kenarında kesilir, böylece kartın arkasından çıkıyormuş gibi görünür. Pati uçları yanak tüylerinin alt dış hizasındadır (göz bebeklerinin hizasından her biri 11 px dışarıda); kartın üst iç boşluğu bu yüzden 32'dir (`AppSpacing.xxl`). Yerleşim oranları `FoxLayout` içinde, başın genişliğine göredir. Kartsız kullanımda (splash, onboarding, asistan) yalnızca baş ve gözler görünür. Görseller açık ve koyu temada aynıdır.
+Katman sırası (`Stack`): 1) baş, 2) gözler (göz bebeği gözün ovaline kırpılır; göz kapağı gözden %34 büyük bir ovalde iner, böylece çizimdeki göz konturunu da örter; ovalin dış kısmı (yarıçapın %82'sinden sonrası) çevredeki kürke doğru saydamlaşır, kapağın kenarı seçilmez. Kapak, iki göz arasındaki düz kürkten, gözün biraz yukarısından (`lidFurLift`, burnun üstü karışmasın diye) kesilir, dolayısıyla çevresiyle aynı dokudadır. Kapağın kenarı gerçek bir göz kapağı gibi gözün iki köşesine (yanların ortası) menteşelidir: açıkken gözün üst kıvrımıyla çakışır, kapanırken ortası aşağı sarkar (yarıda düz, sonunda ︶). Kirpik çizgisi tam bu kenarın üzerindedir, ikisi tek parça hareket eder; kapak ve kirpik kırpmanın ilk anında birlikte belirir. Alt kapak da aynı kürkten, gözün alt kıvrımından biraz kalkar ve tam kapanınca üst kapakla kirpik çizgisinde buluşur (`lidShut` = gözün %80'i); böylece gözden hiçbir şey kalmaz ve kapalı göz kürkün içinde aşağı kavisli bir çizgiye (︶) dönüşür), 3) beyaz kart (başın altını %7,5 örter), 4) pati uçları kartın önünde (alt yarıları kartın üstüne taşar, bastıkları yere temaya göre ayarlanan yumuşak temas gölgesi düşer), 5) başın çene bandı (gözlerin altından kartın kenarına kadar) pati uçlarının önüne bir kez daha çizilir, böylece patiler çenenin altından ve yanlarından uzanıyormuş gibi görünür; bu bant başla aynı nefes, zıplama ve sallanma hareketini yapar, 6) kalkık kollar en önde; kartın kenarında kesilir, böylece kartın arkasından çıkıyormuş gibi görünür. Pati uçları yanak tüylerinin alt dış hizasındadır (göz bebeklerinin hizasından her biri 11 px dışarıda); kartın üst iç boşluğu bu yüzden 32'dir (`AppSpacing.xxl`). Yerleşim oranları `FoxLayout` içinde, başın genişliğine göredir. Kartsız kullanımda (splash, onboarding, asistan) yalnızca baş ve gözler görünür. Görseller açık ve koyu temada aynıdır.
 
 Davranışları (`FoxFormTracker` form alanlarını izler, geçişler 280 ms):
 
 | Durum | Vori |
 |---|---|
-| Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar, baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
+| Boşta | Düz bakar; iki pati ucu kartın üst kenarından sarkar (karta hafif gölge düşer); 3–4 sn'de bir göz kırpar (kapak 90 ms'de hızlanarak iner, 40 ms kapalı kalır, 170 ms'de yavaşlayarak kalkar; altı kırpmada bir, hemen ardından ikinci bir kırpma gelir), baş 3 sn'lik döngüde 0,99–1,01 arasında nefes alır |
 | Fare / sürükleme | Giriş, kayıt ve şifremi unuttum ekranlarının tamamı (`FoxGazeArea`: `MouseRegion` + `Listener`) imleci izler. Her göz bebeği kendi göz merkezinden imlece doğru (`atan2`) bakar; kayma en fazla 4.5 px'tir (220 dp genişliğindeki Vori için; boyutla ölçeklenir), yakındaki imlece yalnızca hafifçe kayar. Hangisi en son hareket ettiyse o yönetir: fare oynayınca imleç, klavyeyle yazınca metin. İmleç pencereden çıkınca göz bebekleri 250 ms'de yumuşakça dinlenme yerine (ya da yazılan metnin sonuna) döner. Şifre gizliyken izlemez; şifre gösterilince yalnızca açık sağ göz izler |
 | E-posta / ad yazılırken | Göz bebekleri yazı uzadıkça sağa kayar ve aşağı bakar (120 ms). Alan odakta olduğu sürece sağ pati bileğinden (üst ucu) -8° ile +8° arasında sürekli sallanır ve 2–3 px sıçrar (350 ms, `easeInOut`, `repeat(reverse: true)`); alandan çıkınca yumuşakça (300 ms) karta geri döner. Sol pati ve çene katmanı sabit kalır; "animasyonları azalt" açıkken sallanmaz |
 | Şifre alanında | Pati uçları bırakıp kaybolur; iki kol kartın arkasından `easeOutBack` (280 ms) ile yükselip gözleri tamamen kapatır |
@@ -563,16 +564,28 @@ Scaffold
 | Kural | Değer |
 |---|---|
 | Süre | İlk misafir girişinden (`guest_started_at`, cihazda kalıcı) itibaren 7 gün |
-| Oturum | Hatırlanmaz: her açılışta giriş ekranı gelir, kullanıcı misafir butonuna yeniden basar |
+| Oturum | Hatırlanır (`guest_active`): uygulama yeniden açılınca doğrudan Home gelir. "Leave guest mode" ya da hesaba geçiş bunu siler |
+| Süre bitince | Yumuşak kapı: notlar okunur, değiştirilemez (aşağıya bakınız) |
 | Notlar | Yalnızca cihazda (`SharedPreferences` içinde JSON); çöp kutusu hariç en fazla 15 |
 | Klasörler | En fazla 3 (etiketler serbest) |
 | Arama | Cihazdaki notlarda; büyük/küçük harf ve Türkçe harf farkı gözetmez |
 | Yapay zekâ | Günde 3 istek: sunucu sayar (cihazdaki sayaç eşitlenir); not metni seçili metin olarak gönderilir; asistanda yalnızca "General AI" |
 | Hesap gerektirir | 15 not ve 3 klasör üstü, günde 3 AI üstü, "My Knowledge", bulut eşitleme ve yedekleme |
 
-**Giriş ekranı:** formun altında "or" ayracı ve `OutlinedButton` "Continue as guest (7 days free)"; daha önce misafir olunduysa "Continue as guest (5 days left)"; süre dolunca kilit ikonlu pasif "Guest period ended — sign in or sign up" ve altında kısa açıklama.
+**Giriş ekranı:** formun altında "or" ayracı ve `OutlinedButton` "Continue as guest (7 days free)"; daha önce misafir olunduysa "Continue as guest (5 days left)"; süre dolunca göz ikonlu "View my notes (read only)" (etkin, notları salt okunur açar). Süre dolunca formun en üstünde `GuestTrialEndedNotice` durur: `primaryLight` zemin, köşe `AppRadius.md`, kutu ikonu, "Your 12 notes are waiting. Create a free account to keep writing; your notes move into it automatically." (`bodySmall`, `onPrimaryLight`; not yoksa "Your 7-day trial has ended.").
 
-**Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Vori (120 dp), başlık "This feature is for registered users" (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
+**Süre bitince (yumuşak kapı):**
+- Süre bittikten sonraki ilk açılışta Login kendiliğinden gelir (`guest_end_shown` bir kez işaretlenir); sonraki açılışlarda misafir doğrudan Home'a girer.
+- Notlar, arama, klasör/etiket listeleri ve istatistikler açık kalır. Not yazma ve düzenleme, favori, arşiv, çöp kutusu işlemleri, klasör/etiket oluşturma, adlandırma ve silme, yapay zekâ kapalıdır: dokununca yükseltme penceresi açılır. Koruma cihazdaki depolardadır (`TrialEnded`), arayüz ayrıca girişleri kapatır.
+- Editör yalnızca önizlemede açılır: Edit/Preview anahtarı, favori ve ⋮ menüsü yerine yalnızca "Writing X-ray" düğmesi (termometre) görünür; klasör/etiket satırı ve AI paneli yükseltme penceresini açar.
+- Yapay zekâ isteği sunucuya gitmeden cihazda durdurulur; sunucu da süresi dolmuş misafir token'ını zaten reddeder.
+
+**Deneme bandı (`GuestTrialBanner`, Home'da "What are we exploring today?" ile arama arasında):** yalnızca misafirde.
+- Son 2 gün: `primaryLight` zemin, köşe `AppRadius.md`, kum saati ikonu, "2 days left in your trial" (`labelMedium` 700, `onPrimaryLight`), sağda "Create account" metin butonu (→ Register).
+- Süre bitince kalıcı: `primary` zemin, kilitli saat ikonu, "Trial ended · Your notes are safe" (`onPrimary`) ve aynı buton.
+- Daha önce hiçbir şey gösterilmez.
+
+**Yükseltme penceresi (`UpgradeSheet`):** bir limite ya da kilitli özelliğe dokununca alttan açılır. Vori (120 dp), başlık "This feature is for registered users" (süre bitince "Your free trial has ended") (`titleLarge`), nedenini anlatan tek cümle, `primaryLight` zeminde bulut ikonlu "The notes on this device move into your account automatically…" kutusu, tam genişlik "Create a free account" ve "Sign in". Not limiti yeni not açılmadan, klasör limiti ad sorulmadan kontrol edilir; pencere açıldığında aynı hata ayrıca snackbar olarak gösterilmez.
 
 **Hesaba geçiş:** misafir giriş yaptığında ya da kayıt olduğunda cihazdaki notlar, klasörler ve etiketler hesaba aktarılır (klasör ve etiketler adıyla eşleştirilir; favori ve arşiv korunur), ardından "2 guest notes moved to your account" mesajı çıkar. Aktarılamayan notlar cihazda kalır ve sonraki girişte yeniden denenir.
 

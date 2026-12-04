@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/pill.dart';
 import '../../../shared/widgets/search_pill.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../guest/presentation/guest_trial_banner.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/domain/notes_view.dart';
 import '../../notes/presentation/note_actions.dart';
@@ -81,6 +82,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: AppSpacing.xxs),
               Text('What are we exploring today?', style: theme.textTheme.headlineMedium),
               const SizedBox(height: AppSpacing.lg),
+              const GuestTrialBanner(),
               const SearchPill(),
               const SizedBox(height: AppSpacing.lg),
               WeekStrip(today: now, notes: notes.value ?? const []),

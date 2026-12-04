@@ -31,11 +31,21 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 final routerProvider = Provider<GoRouter>((ref) {
   // re-run the redirect whenever the user signs in or out, or finishes the introduction
   final authChanges = ValueNotifier<int>(0);
-  ref.listen(authControllerProvider, (_, _) => authChanges.value++);
+  late final GoRouter router;
+  ref.listen(authControllerProvider, (previous, next) {
+    authChanges.value++;
+    // the redirect only sees the screen underneath one that was pushed, so a guest who signs up or in from
+    // inside the app (home banner, profile) is taken home here
+    final wasGuest = previous?.value?.isGuest ?? false;
+    final account = next.value;
+    if (wasGuest && account != null && !account.isGuest) {
+      router.go('/home');
+    }
+  });
   ref.listen(onboardingProvider, (_, _) => authChanges.value++);
   ref.onDispose(authChanges.dispose);
 
-  return GoRouter(
+  router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/home',
     refreshListenable: authChanges,
@@ -128,4 +138,5 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/statistics', builder: (context, state) => const StatisticsScreen()),
     ],
   );
+  return router;
 });
