@@ -741,7 +741,7 @@ Scaffold
 - **Skor**, ilandan çıkarılan anahtar kelimelerin CV'de geçme oranıdır (yapay zekâ uydurmaz). Büyük/küçük harf, nokta, tire ve aksanlar önemsizdir ("Node.js" = "nodejs" = "node js", "Full-stack" = "full stack"), ama kelimeler bütün olmalıdır ("Java", "JavaScript" içinde sayılmaz). Kabul/ret değiştikçe skor ve eksik kelimeler cihazda aynı kurallarla yeniden hesaplanır.
 - Sunucu, orijinal metni CV'de bulunamayan öneriyi atar (boşluk, satır sonu, akıllı tırnak ve tire farkları eşleşmeye engel olmaz) ve tam CV'yi kendisi kurar: yalnızca önerilen yerler değişir.
 - Bir uyarlama bir AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3). Hiçbir şey sunucuda saklanmaz. Misafirde CV not seçilince de metin olarak gönderilir.
-- İlan resmi PNG/JPEG/WebP, CV dosyası PDF/DOCX/Markdown olabilir; her biri en fazla 5 MB. Resim gönderilmeden önce 2000 px'e küçültülür. Taranmış (yazısız) PDF için "Paste your CV instead" denir.
+- İlan resmi PNG/JPEG/WebP, CV dosyası PDF/DOCX/Markdown olabilir; her biri en fazla 5 MB. Resim gönderilmeden önce 2000 px'e küçültülür. Taranmış (yazısız) PDF için "Paste your CV instead" denir. PDF, satırların yerine ve yazı boyutuna bakılarak Markdown'a çevrilir: en üstteki büyük satır (isim) `#`, büyük harfli bölüm adları `##`, bölüm içindeki daha büyük satırlar (iş, proje) `###`; madde işareti yazılmamış ama metni girintili satırlar madde olur, sağa yaslı tarih başlığa " · " ile eklenir, satır sonunda kesilen cümleler birleştirilir ve her sayfada tekrar eden üst/alt bilgi ("Page 1 of 2") atılır.
 
 
 ---
