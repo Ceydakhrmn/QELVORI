@@ -39,6 +39,71 @@ class CvTextExtractorTest {
     }
 
     @Test
+    void aDesignedPdfIsReadFromItsLayout() throws IOException {
+        // like a CV made in a design tool: the bullets are drawn (only their text is indented), a date sits far
+        // to the right of the job title, long lines wrap, and every page repeats the same footer
+        byte[] pdf;
+        try (PDDocument document = new PDDocument()) {
+            PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+            PDType1Font bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+            PDPage first = new PDPage();
+            document.addPage(first);
+            try (PDPageContentStream content = new PDPageContentStream(document, first)) {
+                text(content, bold, 22, 50, 740, "CEYDA KAHRAMAN");
+                text(content, regular, 10, 50, 720, "Izmir, Turkey • ceyda@example.com");
+                text(content, bold, 12, 50, 690, "WORK EXPERIENCE");
+                text(content, bold, 12, 50, 670, "Full-Stack Developer");
+                text(content, regular, 10, 480, 670, "2025 – Present");
+                text(content, regular, 11, 50, 655, "Efsora Labs — Remote");
+                text(content, regular, 11, 62, 640, "Designed RESTful APIs, authentication workflows and relational database");
+                text(content, regular, 11, 62, 627, "schemas in PostgreSQL.");
+                text(content, regular, 11, 62, 612, "Managed deployment pipelines.");
+                text(content, regular, 9, 50, 30, "Ceyda Kahraman — Curriculum Vitae    Page 1 of 2");
+            }
+            PDPage second = new PDPage();
+            document.addPage(second);
+            try (PDPageContentStream content = new PDPageContentStream(document, second)) {
+                text(content, bold, 12, 50, 740, "TECHNICAL SKILLS");
+                text(content, regular, 11, 50, 720, "Languages: Python, Java, Dart, JavaScript, SQL, HTML5, CSS3, Kotlin, Go, C");
+                text(content, regular, 11, 50, 706, "Databases & Cloud: PostgreSQL, Cloud Firestore");
+                text(content, regular, 9, 50, 30, "Ceyda Kahraman — Curriculum Vitae    Page 2 of 2");
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            document.save(out);
+            pdf = out.toByteArray();
+        }
+
+        String markdown = CvTextExtractor.extract(new MockMultipartFile("cvFile", "cv.pdf", "application/pdf", pdf));
+
+        assertThat(markdown).isEqualTo("""
+                # CEYDA KAHRAMAN
+
+                Izmir, Turkey • ceyda@example.com
+
+                ## WORK EXPERIENCE
+
+                ### Full-Stack Developer · 2025 – Present
+                Efsora Labs — Remote
+                - Designed RESTful APIs, authentication workflows and relational database schemas in PostgreSQL.
+                - Managed deployment pipelines.
+
+                ## TECHNICAL SKILLS
+
+                Languages: Python, Java, Dart, JavaScript, SQL, HTML5, CSS3, Kotlin, Go, C
+
+                Databases & Cloud: PostgreSQL, Cloud Firestore""");
+    }
+
+    private static void text(PDPageContentStream content, PDType1Font font, float size, float x, float y, String text)
+            throws IOException {
+        content.beginText();
+        content.setFont(font, size);
+        content.newLineAtOffset(x, y);
+        content.showText(text);
+        content.endText();
+    }
+
+    @Test
     void aDocxKeepsItsHeadingsAndBullets() throws IOException {
         XWPFDocument document = new XWPFDocument();
         document.createParagraph().createRun().setText("Ceyda Kahraman");
