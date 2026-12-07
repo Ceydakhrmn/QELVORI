@@ -12,6 +12,7 @@ import '../../ai/presentation/ai_result_sheet.dart';
 import '../../ai/presentation/ai_text_edit.dart';
 import '../../organize/presentation/organize_controllers.dart';
 import '../../organize/presentation/organize_sheet.dart';
+import '../data/note_sharer.dart';
 import '../data/notes_repository.dart';
 import '../domain/note.dart';
 import '../domain/notes_view.dart';
@@ -218,6 +219,21 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       if (e is! GuestLimitException && mounted) {
         _showMessage(ApiException.from(e).message);
       }
+    }
+  }
+
+  /// Shares the note's title and text with another app (mail, messages, a job site).
+  Future<void> _share() async {
+    final content = _content.text.trim();
+    if (content.isEmpty) {
+      _showMessage('Write something first, then share it.');
+      return;
+    }
+    final title = _title.text.trim();
+    try {
+      await ref.read(noteSharerProvider)(title: title, text: title.isEmpty ? content : '# $title\n\n$content');
+    } catch (_) {
+      _showMessage('Sharing is not available here. Copy the text instead.');
     }
   }
 
@@ -511,6 +527,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   'xray' => _toggleXray(),
                   'incubate' => _startIncubation(),
                   'invert' => _openInversion(),
+                  'share' => _share(),
                   'stop-incubation' => _stopIncubation(),
                   _ => _archiveOrTrash(trash: action == 'trash'),
                 },
@@ -540,6 +557,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                       value: 'stop-incubation',
                       child: ListTile(leading: Icon(Icons.egg_alt_outlined), title: Text('Stop incubation')),
                     ),
+                  const PopupMenuItem(
+                    value: 'share',
+                    child: ListTile(leading: Icon(Icons.ios_share_rounded), title: Text('Share')),
+                  ),
                   const PopupMenuDivider(),
                   const PopupMenuItem(
                     value: 'archive',

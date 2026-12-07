@@ -1,0 +1,113 @@
+package com.qelvori.ai.cv;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.qelvori.ai.exception.AiUnavailableException;
+import com.qelvori.ai.provider.AiCompletion;
+import org.junit.jupiter.api.Test;
+
+class CvTailorServiceTest {
+
+    static final String CV = """
+            # Ceyda Kahraman
+
+            ## Summary
+
+            Backend developer who builds reliable web services.
+
+            ## Experience
+
+            - Wrote services in Java for the payments
+              team and cut response time by 40%.
+            - Mentored two interns.
+
+            ## Skills
+
+            Python, Docker, Java, Spring Boot""";
+
+    static final String ANSWER = """
+            ```json
+            {"role": "Backend Engineer (Java)",
+             "keywords": ["Java", "Spring Boot", "REST API", "Kubernetes", "java", "Node.js"],
+             "edits": [
+              {"section": "summary", "original_text": "Backend developer who builds reliable web services.",
+               "suggested_text": "Java backend developer who builds reliable REST API services.",
+               "reason": "The posting asks for REST API work in Java."},
+              {"section": "Work experience", "original_text": "Wrote services in Java for the payments team and cut response time by 40%.",
+               "suggested_text": "- Built Java REST API services for the payments team, cutting response time by 40%.",
+               "reason": "Uses the posting's REST API wording."},
+              {"section": "Experience", "original_text": "Ran Kubernetes clusters for 200 services.",
+               "suggested_text": "Ran Kubernetes clusters.", "reason": "Invented."},
+              {"section": "Experience", "original_text": "for the payments team",
+               "suggested_text": "for payments", "reason": "Overlaps the second edit."},
+              {"section": "Skills", "original_text": "Mentored two interns.",
+               "suggested_text": "Mentored  two interns.", "reason": "No real change."},
+              {"section": "Technical skills", "original_text": "Python, Docker, Java, Spring Boot",
+               "suggested_text": "Java, Spring Boot, Docker, Python", "reason": "Puts the posting's stack first."}
+             ]}
+            ```""";
+
+    @Test
+    void onlyRealSurgicalEditsAreKept() {
+        CvTailorResponse response = CvTailorService.build(CV, new AiCompletion(ANSWER, "gemini", "flash", 1, 1));
+
+        assertThat(response.extractedJobSummary().role()).isEqualTo("Backend Engineer (Java)");
+        // "java" repeats "Java"
+        assertThat(response.extractedJobSummary().keywords())
+                .containsExactly("Java", "Spring Boot", "REST API", "Kubernetes", "Node.js");
+        assertThat(response.edits()).extracting(CvTailorResponse.CvEdit::section)
+                .containsExactly("Summary", "Experience", "Skills");
+        CvTailorResponse.CvEdit bullet = response.edits().get(1);
+        // the CV's own text, line break included, and the bullet marker is not doubled
+        assertThat(bullet.originalText())
+                .isEqualTo("Wrote services in Java for the payments\n  team and cut response time by 40%.");
+        assertThat(bullet.suggestedText())
+                .isEqualTo("Built Java REST API services for the payments team, cutting response time by 40%.");
+        assertThat(CV.substring(bullet.start(), bullet.end())).isEqualTo(bullet.originalText());
+        assertThat(response.originalCvMarkdown()).isEqualTo(CV);
+    }
+
+    @Test
+    void theTailoredCvChangesOnlyTheEditedPlacesAndTheScoreRises() {
+        CvTailorResponse response = CvTailorService.build(CV, new AiCompletion(ANSWER, "gemini", "flash", 1, 1));
+
+        assertThat(response.tailoredFullMarkdown()).isEqualTo("""
+                # Ceyda Kahraman
+
+                ## Summary
+
+                Java backend developer who builds reliable REST API services.
+
+                ## Experience
+
+                - Built Java REST API services for the payments team, cutting response time by 40%.
+                - Mentored two interns.
+
+                ## Skills
+
+                Java, Spring Boot, Docker, Python""");
+        // Java and Spring Boot of 5, then REST API too
+        assertThat(response.matchScoreBefore()).isEqualTo(40);
+        assertThat(response.matchScoreAfter()).isEqualTo(60);
+        assertThat(response.missingKeywords()).containsExactly("Kubernetes", "Node.js");
+        assertThat(response.provider()).isEqualTo("gemini");
+    }
+
+    @Test
+    void anAnswerWithoutKeywordsCannotBeUsed() {
+        assertThatThrownBy(() -> CvTailorService.build(CV, new AiCompletion("{\"edits\": []}", "g", "m", 1, 1)))
+                .isInstanceOf(AiUnavailableException.class);
+        assertThatThrownBy(() -> CvTailorService.build(CV, new AiCompletion("Sorry, no.", "g", "m", 1, 1)))
+                .isInstanceOf(AiUnavailableException.class);
+    }
+
+    @Test
+    void picturesAreKnownByTheirFirstBytes() {
+        assertThat(CvTailorService.imageType(new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0}))
+                .isEqualTo("image/png");
+        assertThat(CvTailorService.imageType(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo("image/jpeg");
+        assertThat(CvTailorService.imageType("RIFF0000WEBPVP8 ".getBytes())).isEqualTo("image/webp");
+        assertThat(CvTailorService.imageType("%PDF-1.7".getBytes())).isNull();
+    }
+}

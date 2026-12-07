@@ -155,8 +155,10 @@ void main() {
     double opacityOf(String name) =>
         tester.widget<Opacity>(find.ancestor(of: layer(name), matching: find.byType(Opacity)).first).opacity;
 
-    // the head behind the card, and its chin again in front of the paws' tops
-    expect(layer('fox_head'), findsNWidgets(2));
+    // the head behind the card, and its chin again in front of the paws' tops; a blink can be under way
+    // (its timing is random), and the eyelids are cut from the same picture, so they are left out
+    final lids = find.descendant(of: find.byType(ShaderMask), matching: layer('fox_head'));
+    expect(layer('fox_head').evaluate().length - lids.evaluate().length, 2);
     expect(find.byKey(const ValueKey('fox-chin')), findsOneWidget);
     expect(layer('fox_pupil'), findsNWidgets(2));
     // the idle paws are drawn after the card, so they sit in front of it

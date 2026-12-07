@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -28,7 +29,20 @@ public record AiProperties(
     }
 
     /** Any service with an OpenAI-compatible chat completions API (Gemini, Groq, OpenAI, Ollama ...). */
-    public record Provider(String name, String baseUrl, String apiKey, String model) {
+    public record Provider(String name, String baseUrl, String apiKey, String model, String visionModel) {
+
+        @ConstructorBinding
+        public Provider {
+        }
+
+        public Provider(String name, String baseUrl, String apiKey, String model) {
+            this(name, baseUrl, apiKey, model, null);
+        }
+
+        /** The model that reads images; the main model when none is set (Gemini reads images itself). */
+        public String visionModelOrDefault() {
+            return notBlank(visionModel) ? visionModel : model;
+        }
 
         public boolean isConfigured() {
             return notBlank(name) && notBlank(baseUrl) && notBlank(model)

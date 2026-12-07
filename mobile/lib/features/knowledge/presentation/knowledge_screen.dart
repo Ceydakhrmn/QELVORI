@@ -69,7 +69,25 @@ class KnowledgeScreen extends ConsumerWidget {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.lg),
-              sliver: SliverToBoxAdapter(child: _ArenaBanner(onTap: () => openArena(context, ref))),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    _FeatureBanner(
+                      title: 'Idea Arena',
+                      subtitle: 'Let two notes debate. Vori referees.',
+                      icon: Icons.forum_outlined,
+                      onTap: () => openArena(context, ref),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _FeatureBanner(
+                      title: 'CV Tailor',
+                      subtitle: 'Tune your CV to a job posting. Only what you approve changes.',
+                      icon: Icons.work_outline_rounded,
+                      onTap: () => context.push('/cv-tailor'),
+                    ),
+                  ],
+                ),
+              ),
             ),
             ...folders.when(
               skipLoadingOnRefresh: true,
@@ -316,10 +334,13 @@ class _NewFolderCard extends StatelessWidget {
   }
 }
 
-/// The way into the Idea Arena: a wide card under the search bar, above the folders.
-class _ArenaBanner extends StatelessWidget {
-  const _ArenaBanner({required this.onTap});
+/// The way into a Vori feature (Idea Arena, CV Tailor): a wide card under the search bar, above the folders.
+class _FeatureBanner extends StatelessWidget {
+  const _FeatureBanner({required this.title, required this.subtitle, required this.icon, required this.onTap});
 
+  final String title;
+  final String subtitle;
+  final IconData icon;
   final VoidCallback onTap;
 
   @override
@@ -342,12 +363,9 @@ class _ArenaBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Idea Arena', style: theme.textTheme.titleSmall?.copyWith(color: colors.onPrimaryLight)),
+                    Text(title, style: theme.textTheme.titleSmall?.copyWith(color: colors.onPrimaryLight)),
                     const SizedBox(height: 2),
-                    Text(
-                      'Let two notes debate. Vori referees.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: colors.onPrimaryLight),
-                    ),
+                    Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: colors.onPrimaryLight)),
                   ],
                 ),
               ),
@@ -355,7 +373,7 @@ class _ArenaBanner extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                child: Icon(Icons.forum_outlined, size: 18, color: colors.onPrimary),
+                child: Icon(icon, size: 18, color: colors.onPrimary),
               ),
             ],
           ),

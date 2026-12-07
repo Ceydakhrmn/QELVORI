@@ -22,6 +22,7 @@ public class OpenAiCompatibleProvider implements AiProvider {
 
     private final String name;
     private final String model;
+    private final String visionModel;
     private final RestClient restClient;
 
     /**
@@ -31,6 +32,7 @@ public class OpenAiCompatibleProvider implements AiProvider {
     public OpenAiCompatibleProvider(AiProperties.Provider config, Duration connectTimeout, Duration timeout) {
         this.name = config.name();
         this.model = config.model();
+        this.visionModel = config.visionModelOrDefault();
         HttpClient httpClient = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(timeout);
@@ -51,9 +53,14 @@ public class OpenAiCompatibleProvider implements AiProvider {
 
     @Override
     public AiCompletion complete(AiPrompt prompt) {
+        // with a picture the user message is a list of parts, and the provider's image model reads it
+        Object userContent = prompt.image() == null
+                ? prompt.user()
+                : List.of(new TextPart(prompt.user()), new ImagePart(new ImageUrl(prompt.image().dataUrl())));
+        String usedModel = prompt.image() == null ? model : visionModel;
         ChatRequest request = new ChatRequest(
-                model,
-                List.of(new Message("system", prompt.system()), new Message("user", prompt.user())),
+                usedModel,
+                List.of(new OutMessage("system", prompt.system()), new OutMessage("user", userContent)),
                 0.3,
                 prompt.maxOutputTokens());
         ChatResponse response;
@@ -79,7 +86,7 @@ public class OpenAiCompatibleProvider implements AiProvider {
             throw new AiProviderException(name + " returned an empty answer");
         }
         Usage usage = response.usage();
-        return new AiCompletion(content.strip(), name, model,
+        return new AiCompletion(content.strip(), name, usedModel,
                 usage == null ? null : usage.promptTokens(),
                 usage == null ? null : usage.completionTokens());
     }
@@ -98,9 +105,28 @@ public class OpenAiCompatibleProvider implements AiProvider {
 
     record ChatRequest(
             String model,
-            List<Message> messages,
+            List<OutMessage> messages,
             double temperature,
             @JsonProperty("max_tokens") int maxTokens) {
+    }
+
+    /** A message sent to the provider: its content is text, or text and image parts. */
+    record OutMessage(String role, Object content) {
+    }
+
+    record TextPart(String type, String text) {
+        TextPart(String text) {
+            this("text", text);
+        }
+    }
+
+    record ImagePart(String type, @JsonProperty("image_url") ImageUrl imageUrl) {
+        ImagePart(ImageUrl imageUrl) {
+            this("image_url", imageUrl);
+        }
+    }
+
+    record ImageUrl(String url) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

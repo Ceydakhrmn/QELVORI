@@ -9,6 +9,7 @@ import 'package:qelvori/features/ai/domain/assistant_answer.dart';
 import 'package:qelvori/features/arena/domain/debate.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
+import 'package:qelvori/features/cv_tailor/domain/cv_tailoring.dart';
 import 'package:qelvori/features/inversion/domain/inversion.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/notes/domain/note.dart';
@@ -539,6 +540,24 @@ class FakeAiRepository implements AiRepository {
     return inversionAnswer;
   }
 
+  /// What CV Tailor was asked to tune.
+  final List<CvTailorInput> cvInputs = [];
+  CvTailoring cvAnswer = sampleCvTailoring();
+
+  /// When set, CV Tailor waits for it, so tests can see it working.
+  Completer<void>? cvGate;
+
+  @override
+  Future<CvTailoring> tailorCv(CvTailorInput input) async {
+    cvInputs.add(input);
+    await cvGate?.future;
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('AI unavailable right now.');
+    }
+    return cvAnswer;
+  }
+
   /// Questions sent to the assistant, with their scope.
   final List<(String, AssistantScope)> questions = [];
   AssistantAnswer assistantAnswer = const AssistantAnswer(
@@ -560,4 +579,70 @@ class FakeAiRepository implements AiRepository {
   @override
   Future<AiUsage> usage() async =>
       AiUsage(available: true, usedToday: calls.length, dailyLimit: 50, remainingToday: 50 - calls.length);
+}
+
+/// A short CV for CV Tailor tests.
+const sampleCv = '''# Ceyda Kahraman
+
+## Summary
+
+Backend developer who builds reliable web services.
+
+## Experience
+
+- Wrote services in Java for the payments team.
+- Mentored two interns.
+
+## Skills
+
+Python, Docker, Java, Spring Boot''';
+
+/// The server's answer for [sampleCv]: three edits; 60% before (Java, Spring Boot, Docker of five
+/// keywords), 80% with all of them (REST API too); Kubernetes stays missing.
+CvTailoring sampleCvTailoring() {
+  CvEdit edit(String id, String section, String original, String suggested, String reason) {
+    final start = sampleCv.indexOf(original);
+    return CvEdit(
+      id: id,
+      section: section,
+      originalText: original,
+      suggestedText: suggested,
+      reason: reason,
+      start: start,
+      end: start + original.length,
+    );
+  }
+
+  return CvTailoring(
+    role: 'Backend Engineer (Java)',
+    keywords: const ['Java', 'Spring Boot', 'REST API', 'Kubernetes', 'Docker'],
+    matchScoreBefore: 60,
+    matchScoreAfter: 80,
+    missingKeywords: const ['Kubernetes'],
+    edits: [
+      edit(
+        'e1',
+        'Summary',
+        'Backend developer who builds reliable web services.',
+        'Java backend developer who builds reliable REST API services.',
+        'The posting asks for REST API work in Java.',
+      ),
+      edit(
+        'e2',
+        'Experience',
+        'Wrote services in Java for the payments team.',
+        'Built Java REST API services for the payments team.',
+        'Uses the posting\'s REST API wording.',
+      ),
+      edit(
+        'e3',
+        'Skills',
+        'Python, Docker, Java, Spring Boot',
+        'Java, Spring Boot, Docker, Python',
+        'Puts the posting\'s stack first.',
+      ),
+    ],
+    originalCvMarkdown: sampleCv,
+    tailoredFullMarkdown: '',
+  );
 }
