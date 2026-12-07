@@ -39,6 +39,9 @@ CHIN_FEATHER = 1.5
 OUTLINE_WIDTH = 4
 # Rough centres of the eyes; the irises are found around them.
 EYES = [(373, 362), (560, 362)]
+# How far past the white of the eye its outline reaches, in pixels: the left eye is drawn again from the
+# right one with this much around it, and half of it fades into the fur.
+EYE_RIM = 16
 # Where the left foreleg meets the body: (y, x) points along its inner side.
 ARM_INNER_EDGE = [(600, 360), (650, 352), (700, 345), (740, 338), (800, 332)]
 ARM_TOP = 600
@@ -146,7 +149,7 @@ def split_eyes(head):
     # the dark eye outline touches the iris; eroding separates them, dilating restores the iris
     core = ndimage.binary_erosion(dark, iterations=5)
     labels, _ = ndimage.label(core)
-    pupils, ellipses = [], []
+    pupils, ellipses, whites = [], [], []
     for cx, cy in EYES:
         x, y = cx - HEAD_BOX[0], cy - HEAD_BOX[1]
         window = labels[y - 25 : y + 25, x - 25 : x + 25]
@@ -159,6 +162,7 @@ def split_eyes(head):
         sclera = ring & (lum > 175)
         sclera_colour = np.median(head[sclera][:, :3], axis=0)
         eye = ndimage.binary_fill_holes(iris | sclera)
+        whites.append(eye)
         ys, xs = np.nonzero(eye)
         ellipses.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
@@ -191,7 +195,39 @@ def split_eyes(head):
         blend = ndimage.gaussian_filter(fill.astype(np.float32), 1.0)[fill][:, None]
         head[fill, :3] = head[fill, :3] * (1 - blend) + texture[fill] * blend
         restore_outline(head, eye, fill, lum)
+    mirror_eye(head, whites[1], whites[0])
     return head, pupils, ellipses
+
+
+def box_of(mask):
+    ys, xs = np.nonzero(mask)
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def mirror_eye(head, source, target):
+    """In the drawing the left iris reaches the edge of its eye, where the eye has no outline, so once the
+    iris is painted out that side is left with a broken line. The left eye is drawn again as a mirror of
+    the right one (white, outline and all), scaled to the left eye's size."""
+    reach = ndimage.binary_dilation(source, iterations=EYE_RIM)
+    rx0, ry0, rx1, ry1 = box_of(reach)
+    patch = head[ry0:ry1, rx0:rx1].copy()
+    # solid up to half the rim, then fading into the fur
+    core = ndimage.binary_dilation(source, iterations=EYE_RIM // 2)
+    patch[..., 3] = np.clip(ndimage.gaussian_filter(core.astype(np.float32), EYE_RIM / 5), 0, 1)[ry0:ry1, rx0:rx1] * 255
+    patch = patch[:, ::-1]
+    sx0, sy0, sx1, sy1 = box_of(source)
+    tx0, ty0, tx1, ty1 = box_of(target)
+    fx, fy = (tx1 - tx0) / (sx1 - sx0), (ty1 - ty0) / (sy1 - sy0)
+    size = (round(patch.shape[1] * fx), round(patch.shape[0] * fy))
+    scaled = np.array(Image.fromarray(np.clip(patch, 0, 255).astype(np.uint8)).resize(size, Image.LANCZOS))
+    scaled = scaled.astype(np.float32)
+    # after the mirror, the right eye's right edge is the patch's left side
+    left = tx0 - round((rx1 - sx1) * fx)
+    top = ty0 - round((sy0 - ry0) * fy)
+    h, w = scaled.shape[:2]
+    region = head[top : top + h, left : left + w]
+    a = scaled[..., 3:4] / 255
+    region[..., :3] = region[..., :3] * (1 - a) + scaled[..., :3] * a
 
 
 def left_forearm(image):
