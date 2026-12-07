@@ -46,7 +46,8 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `textDisabled` | `#A1A1AA` | Pasif metin, "Saved" onay ikonu |
 | `disabledSurface` | `#EDEDEF` | Pasif buton zemini |
 | `success` / `warning` / `error` | `#23865B` / `#B7791F` / `#C43D55` | Durumlar |
-| `errorLight` | `#FBE9EC` | Hata kutusu, kaydırarak silme arka planı, azalan AI hakkı rozeti |
+| `errorLight` | `#FBE9EC` | Hata kutusu, kaydırarak silme arka planı, azalan AI hakkı rozeti, CV Tailor'da eski metin |
+| `successLight` | `#E4F3EB` | CV Tailor'da önerilen yeni metin ve "Accepted" hapı (metin `success`) |
 | `favorite` | `#F5B301` | Dolu favori yıldızı |
 | `snackbar` | `#FFFFFF` | Snackbar ve tooltip zemini (metin `textPrimary`, 1 dp `border`) |
 
@@ -73,6 +74,7 @@ Bütün ölçüler **dp**, yazı boyutları **sp** cinsindendir. Değerler widge
 | `textPrimary` / `textSecondary` / `textDisabled` | `#F4F4F5` / `#A1A1AA` / `#5E5E66` |
 | `disabledSurface` | `#27272A` |
 | `success` / `warning` / `error` / `errorLight` | `#5CC497` / `#E5B05C` / `#F08A9C` / `#4A1E2A` |
+| `successLight` | `#173B2C` |
 | `favorite` | `#F5B301` |
 | `snackbar` | `#27272A` (snackbar ve tooltip zemini, metin `textPrimary`) |
 | AI gradient | `#FF703D` → `#F05F2C` |
@@ -345,6 +347,8 @@ Scaffold
    ├─ Idea Arena kartı (tam genişlik, primaryLight, köşe AppRadius.md): Vori (56) · "Idea Arena" (titleSmall)
    │  ve "Let two notes debate. Vori referees." (bodySmall), ikisi onPrimaryLight · sağda 36 dp turuncu
    │  daire içinde forum ikonu; dokununca iki not seçme sheet'i açılır (bkz. 5.15)
+   ├─ 12 · CV Tailor kartı (aynı görünüm): "CV Tailor" · "Tune your CV to a job posting. Only what you
+   │  approve changes." · iş çantası ikonu; dokununca /cv-tailor açılır (bkz. 5.17)
    ├─ 20 · 2 sütunlu bento grid (maxCrossAxisExtent 240, aralık 12, oran 0.95):
    │  "New folder" kartı (ilk) · klasör kartları
    ├─ "Tags" başlığı · yatay kaydırılan etiket hapları "#redis · 3" (dokun: aç, ⋯: Rename/Delete) · "New tag" hapı
@@ -371,7 +375,7 @@ Scaffold (zemin surface)
 ├─ AppBar(56)
 │  ├─ Geri
 │  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
-│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Opposite universe, Incubate (3 days) / Stop incubation, Archive, Move to trash)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Opposite universe, Incubate (3 days) / Stop incubation, Share, Archive, Move to trash)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
@@ -690,6 +694,56 @@ Scaffold
 - Hiçbir şey sunucuda saklanmaz. Hesapta not id ile okunur; misafirde notun başlığı ve metni gönderilir.
 - Her ters çevirme bir AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
 
+### 5.17 CV Tailor (iş ilanına göre CV düzenleyici)
+
+CV'yi bir iş ilanına göre **cerrahi** dokunuşlarla uyarlar; CV baştan yazılmaz, uydurma deneyim/beceri eklenmez, başlıklar ve iskelet değişmez. Yapay zekâ yalnızca özet paragrafını, deneyim/proje maddelerini ve beceri sırasını ilanın anahtar kelimelerine göre yeniden ifade eder; her değişikliği kullanıcı tek tek onaylar. Giriş noktası My Knowledge'daki CV Tailor kartıdır. Rota: `/cv-tailor`.
+
+```
+Scaffold
+├─ AppBar: Geri · "CV Tailor" (titleLarge) ve altında adım ("Step 1 of 3 · Posting and CV", labelSmall, textSecondary)
+├─ Adım 1 — girişler (ListView, yatay padding 20)
+│  ├─ Açıklama (bodyMedium, textSecondary): "Vori tunes your CV to one job… You approve every change."
+│  ├─ ① "The job posting" (24 dp primary daire + numara, titleMedium)
+│  │  ├─ Segment: "Paste text" | "Picture"
+│  │  ├─ Paste text: çok satırlı alan, "Paste the job posting here…"
+│  │  └─ Picture: "Gallery" · "Camera" (OutlinedButton.icon); seçilince 64 dp küçük resim, dosya adı,
+│  │     "Vori reads the role and keywords from it." ve × ("Remove picture")
+│  ├─ ② "Your CV" · Segment: "My notes" | "Paste" | "Upload"
+│  │  ├─ My notes: kart (40 dp primaryLight kutuda belge ikonu, "Choose the note with your CV", sağda "Choose")
+│  │  │  → not listesi sheet'i ("Which note is your CV?"); seçilince başlık ve karakter sayısı, "Change"
+│  │  ├─ Paste: çok satırlı alan
+│  │  └─ Upload: aynı kart, "Upload a PDF, DOCX or Markdown file" / dosya adı ve boyutu
+│  └─ Alt: eksik varsa "Add the job posting to continue." / "Add your CV to continue." · "Tailor my CV"
+│     (FilledButton.icon, auto_awesome; ilan ve CV yoksa pasif)
+├─ Bekleme: Vori (120, aşağı bakar) · "Vori is reading the posting and your CV…" · "Only lines that already
+│  say something true get new words." · ilerleme
+└─ Adım 2 — öneriler
+   ├─ Skor kartı (primaryLight, AppRadius.lg): Vori (64; skor artınca gülümser) · rol (titleMedium) ·
+   │  hiçbir değişiklik kabul edilmeden yalnız güncel skor "62%" (headlineMedium 800, primaryText);
+   │  bir değişiklik kabul edilince "62%" (titleLarge, textSecondary) → "88%" (sayarak değişir) ·
+   │  "Keyword match · up to 88% with every change" · "Still missing from your CV" + anahtar kelime hapları
+   │  (surface zemin, border) · "Vori never adds a skill you do not have. If one of these is true, add it yourself."
+   ├─ "3 suggested changes · 1 accepted" (titleSmall) · "Accept all" · "Nothing changes unless you accept it…"
+   ├─ Öneri kartı (CvEditCard; surface, köşe 16, kenarlık border, kabul edilince 1.5 dp success)
+   │  ├─ Bölüm hapı (Summary / Experience / Projects / Skills / Other; primaryLight) · durum hapı
+   │  │  ("Accepted" / "Your words": successLight + success, "Rejected": surfaceMuted + textSecondary)
+   │  ├─ "Now": errorLight zemin, error renkli ve üstü çizili eski metin
+   │  ├─ "Suggested" (veya "Your words"): successLight zemin, success renkli yeni metin
+   │  ├─ 💡 gerekçe (bodySmall, textSecondary)
+   │  └─ "Reject" · "Edit" · "Accept" (eşit genişlik; seçili olan dolu: Accept primary, Reject surfaceMuted;
+   │     tekrar basınca bekleyene döner). Edit: alan ("Your words") + "Cancel" · "Use my words"
+   │     (kendi cümlesi kabul edilmiş sayılır). Reddedilen kart %60 opak.
+   └─ "Build my CV · 2 changes" (FilledButton.icon, tam genişlik)
+```
+
+- **Adım 3:** "Build my CV" yalnızca kabul edilen değişikliklerin işlendiği CV'yi "CV · <rol>" başlıklı yeni bir not olarak kaydeder ve Markdown editöründe açar ("Your tailored CV is saved as a new note. Edit or share it here."). Burada serbestçe düzenlenir; ⋮ menüsündeki **Share** ile paylaşılır. Misafir not limitindeyse yükseltme penceresi açılır.
+- İnceleme ekranında geri tuşu girişlere döner; girilen ilan ve CV korunur. Hata olursa mesaj gösterilir ve girişlere dönülür.
+- **Skor**, ilandan çıkarılan anahtar kelimelerin CV'de geçme oranıdır (yapay zekâ uydurmaz). Büyük/küçük harf, nokta, tire ve aksanlar önemsizdir ("Node.js" = "nodejs" = "node js", "Full-stack" = "full stack"), ama kelimeler bütün olmalıdır ("Java", "JavaScript" içinde sayılmaz). Kabul/ret değiştikçe skor ve eksik kelimeler cihazda aynı kurallarla yeniden hesaplanır.
+- Sunucu, orijinal metni CV'de bulunamayan öneriyi atar (boşluk, satır sonu, akıllı tırnak ve tire farkları eşleşmeye engel olmaz) ve tam CV'yi kendisi kurar: yalnızca önerilen yerler değişir.
+- Bir uyarlama bir AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3). Hiçbir şey sunucuda saklanmaz. Misafirde CV not seçilince de metin olarak gönderilir.
+- İlan resmi PNG/JPEG/WebP, CV dosyası PDF/DOCX/Markdown olabilir; her biri en fazla 5 MB. Resim gönderilmeden önce 2000 px'e küçültülür. Taranmış (yazısız) PDF için "Paste your CV instead" denir.
+
+
 ---
 
 ## 6. Responsive tasarım
@@ -743,5 +797,6 @@ Kurallar:
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
+| CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; sonuç editörde yeni not, Share) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

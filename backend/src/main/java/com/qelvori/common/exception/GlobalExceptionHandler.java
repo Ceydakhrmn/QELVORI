@@ -1,5 +1,6 @@
 package com.qelvori.common.exception;
 
+import com.qelvori.ai.cv.CvFileTooLargeException;
 import com.qelvori.ai.incubation.IncubationConflictException;
 import com.qelvori.ai.exception.AiLimitExceededException;
 import com.qelvori.ai.exception.AiUnavailableException;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -107,6 +109,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "AI unavailable", ex.getMessage());
     }
 
+    @ExceptionHandler(CvFileTooLargeException.class)
+    public ProblemDetail handleFileTooLarge(CvFileTooLargeException ex) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "File too large", ex.getMessage());
+    }
+
     @ExceptionHandler(InvalidSortPropertyException.class)
     public ProblemDetail handleInvalidSort(InvalidSortPropertyException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid request parameter", ex.getMessage());
@@ -139,6 +146,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail body = problem(HttpStatus.BAD_REQUEST, "Invalid request parameter",
                 "Invalid value for '" + name + "': " + ex.getValue());
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail body = problem(HttpStatus.CONTENT_TOO_LARGE, "File too large",
+                "The file is too large. Pictures and CV files can be at most 5 MB.");
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(body);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

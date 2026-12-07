@@ -77,6 +77,29 @@ class OpenAiCompatibleProviderTest {
     }
 
     @Test
+    void aPictureGoesAsAnImagePartToTheImageModel() {
+        responseBody = "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}";
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
+        OpenAiCompatibleProvider provider = new OpenAiCompatibleProvider(
+                new AiProperties.Provider("groq", baseUrl, "k", "text-model", "vision-model"), Duration.ofSeconds(1),
+                Duration.ofSeconds(5));
+
+        AiCompletion completion = provider.complete(
+                new AiPrompt("rules", "read it", 64, new AiImage("image/png", new byte[] {1, 2, 3})));
+
+        assertThat(completion.model()).isEqualTo("vision-model");
+        assertThat(requestBody.get())
+                .contains("\"model\":\"vision-model\"")
+                .contains("{\"type\":\"text\",\"text\":\"read it\"}")
+                .contains("{\"type\":\"image_url\",\"image_url\":{\"url\":\"data:image/png;base64,AQID\"}}");
+
+        // without a picture the main model answers, and a provider without an image model uses its main one
+        provider.complete(new AiPrompt("rules", "text only", 64));
+        assertThat(requestBody.get()).contains("\"model\":\"text-model\"", "\"content\":\"text only\"");
+        assertThat(new AiProperties.Provider("gemini", baseUrl, "k", "flash").visionModelOrDefault()).isEqualTo("flash");
+    }
+
+    @Test
     void worksWithoutUsageAndWithoutApiKey() {
         responseBody = "{\"choices\":[{\"message\":{\"content\":\"ok\"}}]}";
 

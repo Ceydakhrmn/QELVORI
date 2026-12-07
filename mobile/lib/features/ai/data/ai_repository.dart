@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../arena/domain/debate.dart';
+import '../../cv_tailor/data/cv_tailor_api.dart';
+import '../../cv_tailor/domain/cv_tailoring.dart';
 import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
 import '../domain/ai_operation.dart';
@@ -106,6 +108,16 @@ class AiRepository {
         options: Options(receiveTimeout: inversionTimeout),
       );
       return Inversion.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// CV Tailor: suggests surgical edits that tune a CV to a job posting. Nothing is saved; counts as one
+  /// AI request.
+  Future<CvTailoring> tailorCv(CvTailorInput input) async {
+    try {
+      return await postCvTailor(_dio, input);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }

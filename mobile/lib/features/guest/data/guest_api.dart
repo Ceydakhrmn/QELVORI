@@ -10,6 +10,8 @@ import '../../ai/domain/ai_result.dart';
 import '../../ai/domain/ai_usage.dart';
 import '../../ai/domain/assistant_answer.dart';
 import '../../arena/domain/debate.dart';
+import '../../cv_tailor/data/cv_tailor_api.dart';
+import '../../cv_tailor/domain/cv_tailoring.dart';
 import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
 import '../domain/guest_limits.dart';
@@ -206,6 +208,19 @@ class GuestAiRepository implements AiRepository {
       );
       await _countOne();
       return Inversion.fromJson(response.data!);
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  /// A guest's notes are only on the device, so the CV goes as text or a file.
+  @override
+  Future<CvTailoring> tailorCv(CvTailorInput input) async {
+    await _requireRequestLeft();
+    try {
+      final tailoring = await postCvTailor(_dio, input);
+      await _countOne();
+      return tailoring;
     } on DioException catch (e) {
       return _fail(e);
     }

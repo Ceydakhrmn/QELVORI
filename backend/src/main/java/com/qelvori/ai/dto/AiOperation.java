@@ -17,6 +17,7 @@ public enum AiOperation {
     DEBATE("Set two notes against each other and write a synthesis (the Idea Arena)."),
     INCUBATE("Add the next layer to an incubating idea (problem and audience, challenges, first steps)."),
     INVERT("Invert the note's logical polarity: the Opposite Universe."),
+    CV_TAILOR("Tune a CV to a job posting with surgical edits (CV Tailor)."),
     DEBATE_ASK("Answer the user's question to an Idea Arena debate from both notes' side."),
     ASK("Answer the question about the text. Base the answer on the text; if the text does not contain "
             + "the answer, say so briefly and then answer from general knowledge, making clear which is which.");

@@ -25,6 +25,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textDisabled,
     required this.disabledSurface,
     required this.success,
+    required this.successLight,
     required this.warning,
     required this.error,
     required this.errorLight,
@@ -54,6 +55,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textDisabled: Color(0xFFA1A1AA),
     disabledSurface: Color(0xFFEDEDEF),
     success: Color(0xFF23865B),
+    successLight: Color(0xFFE4F3EB),
     warning: Color(0xFFB7791F),
     error: Color(0xFFC43D55),
     errorLight: Color(0xFFFBE9EC),
@@ -83,6 +85,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textDisabled: Color(0xFF5E5E66),
     disabledSurface: Color(0xFF27272A),
     success: Color(0xFF5CC497),
+    successLight: Color(0xFF173B2C),
     warning: Color(0xFFE5B05C),
     error: Color(0xFFF08A9C),
     errorLight: Color(0xFF4A1E2A),
@@ -125,6 +128,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textDisabled;
   final Color disabledSurface;
   final Color success;
+  final Color successLight;
   final Color warning;
   final Color error;
   final Color errorLight;

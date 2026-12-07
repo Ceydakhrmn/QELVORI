@@ -3,6 +3,8 @@ package com.qelvori.ai.controller;
 import com.qelvori.ai.assistant.AskRequest;
 import com.qelvori.ai.assistant.AskResponse;
 import com.qelvori.ai.assistant.KnowledgeAssistant;
+import com.qelvori.ai.cv.CvTailorResponse;
+import com.qelvori.ai.cv.CvTailorService;
 import com.qelvori.ai.debate.DebateAskRequest;
 import com.qelvori.ai.debate.DebateAskResponse;
 import com.qelvori.ai.debate.DebateRequest;
@@ -21,6 +23,7 @@ import com.qelvori.security.JwtService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +31,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -39,14 +45,16 @@ public class AiController {
     private final DebateService debateService;
     private final IncubationService incubation;
     private final InversionService inversion;
+    private final CvTailorService cvTailor;
 
     public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService,
-            IncubationService incubation, InversionService inversion) {
+            IncubationService incubation, InversionService inversion, CvTailorService cvTailor) {
         this.aiService = aiService;
         this.assistant = assistant;
         this.debateService = debateService;
         this.incubation = incubation;
         this.inversion = inversion;
+        this.cvTailor = cvTailor;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -102,6 +110,28 @@ public class AiController {
     @PostMapping("/notes/{id}/incubate-step")
     public NoteResponse incubateStep(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id) {
         return incubation.step(UUID.fromString(principal.getSubject()), id);
+    }
+
+    @Operation(summary = "CV Tailor: tune a CV to a job posting with surgical edits",
+            description = "multipart/form-data. The job posting comes as jobPostingText and/or jobPostingImage "
+                    + "(a PNG, JPEG or WebP screenshot or photo; at least one of them). The CV comes as cvMarkdown, "
+                    + "cvFile (PDF, DOCX or Markdown, turned into Markdown) or cvNoteId (signed-in users' own "
+                    + "note). Returns the role and keywords, the keyword match score before and after, the "
+                    + "keywords still missing, the suggested edits (each with its exact original text, its "
+                    + "place in originalCvMarkdown, the new text and the reason) and the CV with every edit "
+                    + "applied. Suggestions whose original text is not in the CV are dropped. Nothing is "
+                    + "saved. Counts as one AI request.")
+    @PostMapping(value = "/cv/tailor", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CvTailorResponse tailorCv(@AuthenticationPrincipal Jwt principal,
+            @RequestParam(required = false) String jobPostingText,
+            @RequestPart(required = false) MultipartFile jobPostingImage,
+            @RequestParam(required = false) String cvMarkdown,
+            @RequestParam(required = false) UUID cvNoteId,
+            @RequestPart(required = false) MultipartFile cvFile) {
+        UUID id = UUID.fromString(principal.getSubject());
+        CvTailorService.Input input = new CvTailorService.Input(jobPostingText, jobPostingImage, cvMarkdown,
+                cvNoteId, cvFile);
+        return JwtService.isGuest(principal) ? cvTailor.tailorForGuest(id, input) : cvTailor.tailor(id, input);
     }
 
     @Operation(summary = "Opposite Universe: invert a note's logical polarity",
