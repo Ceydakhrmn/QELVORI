@@ -83,6 +83,83 @@ void main() {
     expect(find.text('Backend developer who builds reliable web services.'), findsOneWidget);
     expect(find.text('Java backend developer who builds reliable REST API services.'), findsOneWidget);
     expect(find.text('The posting asks for REST API work in Java.'), findsOneWidget);
+    // nothing wrong with the CV's form: no ATS check
+    expect(find.text('ATS check'), findsNothing);
+  });
+
+  testWidgets('the ATS check lists what the CV\'s form needs', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository()
+      ..cvAnswer = CvTailoring(
+        role: 'Backend Engineer (Java)',
+        keywords: const ['Java'],
+        matchScoreBefore: 100,
+        matchScoreAfter: 100,
+        missingKeywords: const [],
+        edits: const [],
+        originalCvMarkdown: sampleCv,
+        tailoredFullMarkdown: sampleCv,
+        atsWarnings: const ['Skills are rated with stars; list them as plain text.', 'Add a link to GitHub.'],
+      );
+    await pumpSignedInApp(tester, notes: notesWithCv(), ai: ai);
+    await openTailor(tester);
+    await fillAndTailor(tester);
+
+    expect(find.text('ATS check'), findsOneWidget);
+    expect(find.text('Skills are rated with stars; list them as plain text.'), findsOneWidget);
+    expect(find.text('Add a link to GitHub.'), findsOneWidget);
+  });
+
+  testWidgets('a gap left in an accepted change is pointed out before the CV is built', (tester) async {
+    reduceMotion(tester);
+    final notes = notesWithCv();
+    final ai = FakeAiRepository();
+    final sample = sampleCvTailoring();
+    final bullet = sample.edits[1];
+    ai.cvAnswer = CvTailoring(
+      role: sample.role,
+      keywords: sample.keywords,
+      matchScoreBefore: sample.matchScoreBefore,
+      matchScoreAfter: sample.matchScoreAfter,
+      missingKeywords: sample.missingKeywords,
+      edits: [
+        sample.edits[0],
+        CvEdit(
+          id: bullet.id,
+          section: bullet.section,
+          originalText: bullet.originalText,
+          suggestedText: 'Built Java REST API services for the payments team, [X% faster] responses.',
+          reason: bullet.reason,
+          start: bullet.start,
+          end: bullet.end,
+        ),
+        sample.edits[2],
+      ],
+      originalCvMarkdown: sampleCv,
+      tailoredFullMarkdown: '',
+    );
+    await pumpSignedInApp(tester, notes: notes, ai: ai);
+    await openTailor(tester);
+    await fillAndTailor(tester);
+
+    await tester.tap(find.text('Accept all'));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Build my CV · 3 changes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fill in the gaps first?'), findsOneWidget);
+    expect(find.textContaining('[X% faster]'), findsWidgets);
+    await tester.tap(find.text('Go back'));
+    await tester.pumpAndSettle();
+    // nothing saved; still reviewing
+    expect(notes.lastCreate, isNull);
+    expect(find.text('Step 2 of 3 · Review the changes'), findsOneWidget);
+
+    await tester.tap(button('Build my CV · 3 changes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Build anyway'));
+    await tester.pumpAndSettle();
+    expect(notes.lastCreate!['content'] as String, contains('[X% faster] responses.'));
   });
 
   testWidgets('accept, reject and own words; only the accepted changes reach the new note', (tester) async {

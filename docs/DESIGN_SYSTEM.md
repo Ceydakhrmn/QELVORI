@@ -723,6 +723,9 @@ Scaffold
    │  bir değişiklik kabul edilince "62%" (titleLarge, textSecondary) → "88%" (sayarak değişir) ·
    │  "Keyword match · up to 88% with every change" · "Still missing from your CV" + anahtar kelime hapları
    │  (surface zemin, border) · "Vori never adds a skill you do not have. If one of these is true, add it yourself."
+   ├─ ATS kartı (AtsWarningsCard; yalnız uyarı varsa; surface, AppRadius.card, kenarlık border):
+   │  fact_check ikonu (warning) · "ATS check" (titleSmall) · "Fix these yourself: they are about how the CV
+   │  is built, not its words." (bodySmall, textSecondary) · en fazla 6 madde (warning_amber 16 dp, warning; bodyMedium)
    ├─ "3 suggested changes · 1 accepted" (titleSmall) · "Accept all" · "Nothing changes unless you accept it…"
    ├─ Öneri kartı (CvEditCard; surface, köşe 16, kenarlık border, kabul edilince 1.5 dp success)
    │  ├─ Bölüm hapı (Summary / Experience / Projects / Skills / Other; primaryLight) · durum hapı
@@ -736,9 +739,11 @@ Scaffold
    └─ "Build my CV · 2 changes" (FilledButton.icon, tam genişlik)
 ```
 
+- **Yer tutucular:** Rakamı olmayan bir madde için yapay zekâ sayı uydurmaz; `[X% faster]` gibi köşeli parantezli bir yer tutucu bırakabilir (Markdown bağlantısı `[GitHub](url)` yer tutucu sayılmaz). Kabul edilen değişikliklerde yer tutucu kaldıysa "Build my CV" önce bir pencere açar: "Fill in the gaps first?", yer tutucuların listesi, "Go back" (TextButton) · "Build anyway" (FilledButton).
 - **Adım 3:** "Build my CV" yalnızca kabul edilen değişikliklerin işlendiği CV'yi "CV · <rol>" başlıklı yeni bir not olarak kaydeder ve Markdown editöründe açar ("Your tailored CV is saved as a new note. Edit or share it here."). Burada serbestçe düzenlenir; ⋮ menüsündeki **Share** ile paylaşılır. Misafir not limitindeyse yükseltme penceresi açılır.
 - İnceleme ekranında geri tuşu girişlere döner; girilen ilan ve CV korunur. Hata olursa mesaj gösterilir ve girişlere dönülür.
 - **Skor**, ilandan çıkarılan anahtar kelimelerin CV'de geçme oranıdır (yapay zekâ uydurmaz). Büyük/küçük harf, nokta, tire ve aksanlar önemsizdir ("Node.js" = "nodejs" = "node js", "Full-stack" = "full stack"), ama kelimeler bütün olmalıdır ("Java", "JavaScript" içinde sayılmaz). Kabul/ret değiştikçe skor ve eksik kelimeler cihazda aynı kurallarla yeniden hesaplanır.
+- **Yapay zekâ kuralları (2025–2026 CV ve ATS uygulaması):** maddeler görev değil etki anlatır (XYZ: ne başarıldı, nasıl ölçüldü, nasıl yapıldı); etken fiille başlar, "I/me/my" ve edilgen yapı kullanmaz; "team player", "results-driven", "responsible for" gibi klişeler ilanın somut terimleriyle değiştirilir. Uydurma yasaktır: CV'de olmayan beceri, araç, işveren, tarih, sayı ya da sonuç eklenmez ve teknoloji sessizce yükseltilmez (Spring ≠ Spring Boot, React ≠ Next.js, SQL ≠ PostgreSQL). Sunucu bunu ayrıca denetler: öneri, CV'de geçmeyen bir ilan anahtar kelimesini ekliyor ve değiştirdiği metinde bu kelimenin yalnızca bir parçası varsa ("Spring" → "Spring Boot", "Java" → "JavaScript", "SQL" → "PostgreSQL") atılır; "REST" → "REST API" gibi genel bir kelime eklemek yükseltme sayılmaz. Düzeltmeyle giderilemeyen biçim sorunları (yetenek çubukları/yıldızları, fotoğraf, açık adres, doğum tarihi, tablo/sütun, GitHub ya da portföy bağlantısının olmaması, klişe dolu dil) `atsWarnings` olarak en fazla 6 kısa maddeyle döner; eksik anahtar kelimeler burada tekrarlanmaz.
 - Sunucu, orijinal metni CV'de bulunamayan öneriyi atar (boşluk, satır sonu, akıllı tırnak ve tire farkları eşleşmeye engel olmaz) ve tam CV'yi kendisi kurar: yalnızca önerilen yerler değişir.
 - Bir uyarlama bir AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3). Hiçbir şey sunucuda saklanmaz. Misafirde CV not seçilince de metin olarak gönderilir.
 - İlan resmi PNG/JPEG/WebP, CV dosyası PDF/DOCX/Markdown olabilir; her biri en fazla 5 MB. Resim gönderilmeden önce 2000 px'e küçültülür. Taranmış (yazısız) PDF için "Paste your CV instead" denir. PDF, satırların yerine ve yazı boyutuna bakılarak Markdown'a çevrilir: en üstteki büyük satır (isim) `#`, büyük harfli bölüm adları `##`, bölüm içindeki daha büyük satırlar (iş, proje) `###`; madde işareti yazılmamış ama metni girintili satırlar madde olur, sağa yaslı tarih başlığa " · " ile eklenir, satır sonunda kesilen cümleler birleştirilir ve her sayfada tekrar eden üst/alt bilgi ("Page 1 of 2") atılır.
@@ -797,6 +802,6 @@ Kurallar:
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
-| CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; sonuç editörde yeni not, Share) | Uygulandı |
+| CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; ATS uyarıları, yer tutucu kontrolü; sonuç editörde yeni not, Share) | Uygulandı |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

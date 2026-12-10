@@ -73,6 +73,7 @@ class CvTailoring {
     required this.edits,
     required this.originalCvMarkdown,
     required this.tailoredFullMarkdown,
+    this.atsWarnings = const [],
   });
 
   final String role;
@@ -88,6 +89,10 @@ class CvTailoring {
   final String originalCvMarkdown;
   final String tailoredFullMarkdown;
 
+  /// What in the CV goes against today's CV and ATS practice (form, cliches, structure) that no edit
+  /// fixes, such as skill bars or a photo. Often empty; an older server does not send it.
+  final List<String> atsWarnings;
+
   factory CvTailoring.fromJson(Map<String, dynamic> json) {
     final summary = json['extractedJobSummary'] as Map<String, dynamic>? ?? const {};
     return CvTailoring(
@@ -99,9 +104,16 @@ class CvTailoring {
       edits: [for (final e in json['edits'] as List? ?? const []) CvEdit.fromJson(e as Map<String, dynamic>)],
       originalCvMarkdown: json['originalCvMarkdown'] as String,
       tailoredFullMarkdown: json['tailoredFullMarkdown'] as String? ?? '',
+      atsWarnings: [
+        for (final w in json['atsWarnings'] as List? ?? const [])
+          if (w is String && w.trim().isNotEmpty) w.trim(),
+      ],
     );
   }
 }
+
+/// A gap Vori leaves for the user to fill, such as `[X% faster]`; a Markdown link `[GitHub](url)` is not one.
+final _placeholder = RegExp(r'\[[^\[\]\n]{1,60}\](?!\()');
 
 enum EditDecision { pending, accepted, rejected }
 
@@ -158,4 +170,13 @@ class CvReview {
       accepted.isEmpty ? tailoring.matchScoreBefore : keywordScore(finalMarkdown, tailoring.keywords);
 
   List<String> get missingNow => missingKeywords(finalMarkdown, tailoring.keywords);
+
+  /// The placeholders still in the accepted changes, such as `[X% faster]`, in CV order, each once.
+  List<String> get placeholders {
+    final edits = [...accepted]..sort((a, b) => a.start.compareTo(b.start));
+    return {
+      for (final edit in edits)
+        for (final match in _placeholder.allMatches(textOf(edit))) match.group(0)!,
+    }.toList();
+  }
 }

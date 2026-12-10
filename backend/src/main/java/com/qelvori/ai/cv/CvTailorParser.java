@@ -16,13 +16,18 @@ final class CvTailorParser {
 
     static final int MAX_KEYWORDS = 20;
 
+    static final int MAX_WARNINGS = 6;
+
+    /** A warning is one short sentence; a longer one is cut at a word. */
+    static final int MAX_WARNING_CHARS = 200;
+
     private CvTailorParser() {
     }
 
     record Suggestion(String section, String originalText, String suggestedText, String reason) {
     }
 
-    record Answer(String role, List<String> keywords, List<Suggestion> suggestions) {
+    record Answer(String role, List<String> keywords, List<Suggestion> suggestions, List<String> atsWarnings) {
     }
 
     static Answer parse(String answer) {
@@ -46,7 +51,23 @@ final class CvTailorParser {
         }
         String role = text(root, "role");
         return new Answer(role.isEmpty() ? "The role in the posting" : role, List.copyOf(keywords.values()),
-                suggestions);
+                suggestions, warnings(root.path("ats_warnings")));
+    }
+
+    /** At most six short, distinct warnings; an answer without them has none. */
+    static List<String> warnings(JsonNode node) {
+        Map<String, String> warnings = new LinkedHashMap<>();
+        for (JsonNode warning : node) {
+            String value = warning.isString() ? warning.asString().strip().replaceAll("\\s+", " ") : "";
+            if (value.length() > MAX_WARNING_CHARS) {
+                int cut = value.lastIndexOf(' ', MAX_WARNING_CHARS - 1);
+                value = value.substring(0, cut > 0 ? cut : MAX_WARNING_CHARS - 1).strip() + "…";
+            }
+            if (!value.isEmpty() && warnings.size() < MAX_WARNINGS) {
+                warnings.putIfAbsent(CvKeywords.fold(value), value);
+            }
+        }
+        return List.copyOf(warnings.values());
     }
 
     /** One of Summary, Experience, Projects, Skills or Other. */

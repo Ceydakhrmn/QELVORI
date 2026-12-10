@@ -7,7 +7,8 @@ import java.util.List;
  * one; {@code start} and {@code end} place each one in {@code originalCvMarkdown}, the CV as the server
  * read it (also from an uploaded file or a note). {@code tailoredFullMarkdown} is that CV with every
  * suggestion applied, and nothing else changed. Scores are the percent of the posting's keywords the CV
- * contains before and after.
+ * contains before and after. {@code atsWarnings} are short notes on what in the CV goes against today's CV
+ * and applicant tracking system practice (form, cliches, structure), which no edit fixes; often empty.
  */
 public record CvTailorResponse(
         JobSummary extractedJobSummary,
@@ -17,6 +18,7 @@ public record CvTailorResponse(
         List<CvEdit> edits,
         String originalCvMarkdown,
         String tailoredFullMarkdown,
+        List<String> atsWarnings,
         String provider,
         String model) {
 

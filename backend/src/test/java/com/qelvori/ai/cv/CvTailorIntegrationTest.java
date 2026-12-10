@@ -78,6 +78,8 @@ class CvTailorIntegrationTest {
                 .andExpect(jsonPath("$.edits[0].originalText")
                         .value("Backend developer who builds reliable web services."))
                 .andExpect(jsonPath("$.edits[0].reason").value("The posting asks for REST API work in Java."))
+                .andExpect(jsonPath("$.atsWarnings.length()").value(2))
+                .andExpect(jsonPath("$.atsWarnings[1]").value("The CV has no link to GitHub or live projects."))
                 .andExpect(jsonPath("$.tailoredFullMarkdown").value(org.hamcrest.Matchers.containsString(
                         "Java, Spring Boot, Docker, Python")));
 
