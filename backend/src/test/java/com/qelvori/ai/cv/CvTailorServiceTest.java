@@ -129,6 +129,40 @@ class CvTailorServiceTest {
     }
 
     @Test
+    void anEditThatUpgradesATechnologyTheCvNeverNamesIsDropped() {
+        String cv = """
+                ## Experience
+                - Built REST services with Java and Spring for a payments team.
+                - Wrote reports in SQL.
+
+                ## Skills
+                Java, Spring, SQL""";
+        String answer = """
+                {"role": "Backend Developer", "keywords": ["Java", "Spring Boot", "PostgreSQL", "REST API", "Docker"],
+                 "edits": [
+                  {"section": "Experience",
+                   "original_text": "Built REST services with Java and Spring for a payments team.",
+                   "suggested_text": "Built REST API services with Java and Spring Boot for a payments team.",
+                   "reason": "Spring Boot is not in the CV."},
+                  {"section": "Experience", "original_text": "Wrote reports in SQL.",
+                   "suggested_text": "Wrote reports in PostgreSQL.", "reason": "SQL is not PostgreSQL."},
+                  {"section": "Experience",
+                   "original_text": "Built REST services with Java and Spring for a payments team.",
+                   "suggested_text": "Built REST API services with Java and Spring for a payments team.",
+                   "reason": "Uses the posting's term for the same work."},
+                  {"section": "Skills", "original_text": "Java, Spring, SQL", "suggested_text": "Java, SQL, Spring",
+                   "reason": "Reorders only."}
+                 ]}""";
+
+        CvTailorResponse response = CvTailorService.build(cv, new AiCompletion(answer, "g", "m", 1, 1));
+
+        assertThat(response.edits()).extracting(CvTailorResponse.CvEdit::suggestedText).containsExactly(
+                "Built REST API services with Java and Spring for a payments team.", "Java, SQL, Spring");
+        assertThat(response.tailoredFullMarkdown()).doesNotContain("Spring Boot", "PostgreSQL");
+        assertThat(response.missingKeywords()).contains("Spring Boot", "PostgreSQL");
+    }
+
+    @Test
     void theInstructionsAskForImpactAndForbidSilentUpgrades() {
         assertThat(CvTailorService.SYSTEM).contains(
                 "XYZ formula", "Spring is not Spring Boot", "React is not Next.js", "No \"I\", \"me\" or \"my\"",

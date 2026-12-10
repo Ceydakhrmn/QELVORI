@@ -14,6 +14,7 @@ import com.qelvori.note.service.NoteService;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -222,7 +223,8 @@ public class CvTailorService {
                 break;
             }
             CvTailorResponse.CvEdit edit = place(cv, suggestion, edits.size() + 1);
-            if (edit != null && edits.stream().noneMatch(e -> overlaps(e, edit))) {
+            if (edit != null && edits.stream().noneMatch(e -> overlaps(e, edit))
+                    && !upgradesTechnology(cv, edit, answer.keywords())) {
                 edits.add(edit);
             }
         }
@@ -261,6 +263,39 @@ public class CvTailorService {
         return new CvTailorResponse.CvEdit("e" + number, suggestion.section(), exact, suggested,
                 suggestion.reason().isEmpty() ? "Brings the CV closer to the job posting." : suggestion.reason(),
                 span.start(), span.end());
+    }
+
+    /** Words that make a term more specific without naming another technology: "REST" and "REST API". */
+    private static final Set<String> GENERIC = Set.of("api", "apis", "service", "services", "development",
+            "developer", "design", "engineering", "programming", "integration", "architecture", "application",
+            "applications", "testing", "based", "web");
+
+    /**
+     * True when the edit swaps a technology for a bigger or related one the CV never names: the new text
+     * holds a posting keyword the CV lacks, and the replaced text has only a part of it. "Spring" becomes
+     * "Spring Boot", "Java" becomes "JavaScript", "SQL" becomes "PostgreSQL". Adding a generic word
+     * ("REST" to "REST API") is not an upgrade.
+     */
+    static boolean upgradesTechnology(String cv, CvTailorResponse.CvEdit edit, List<String> keywords) {
+        List<String> replaced = CvKeywords.tokens(edit.originalText());
+        for (String keyword : keywords) {
+            if (CvKeywords.contains(cv, keyword) || !CvKeywords.contains(edit.suggestedText(), keyword)) {
+                continue;
+            }
+            List<String> parts = CvKeywords.tokens(keyword);
+            for (String word : replaced) {
+                if (word.length() < 3) {
+                    continue;
+                }
+                boolean insideAWord = parts.stream().anyMatch(part -> !part.equals(word) && part.contains(word));
+                boolean withMore = parts.contains(word)
+                        && parts.stream().anyMatch(part -> !part.equals(word) && !GENERIC.contains(part));
+                if (insideAWord || withMore) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean overlaps(CvTailorResponse.CvEdit a, CvTailorResponse.CvEdit b) {
