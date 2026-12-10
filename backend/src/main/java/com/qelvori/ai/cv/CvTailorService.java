@@ -51,18 +51,41 @@ public class CvTailorService {
             - the summary: put forward what the posting asks for, in the posting's words;
             - experience and project bullets: rephrase with the posting's terms, most relevant result first;
             - the skills line: reorder it so the skills the posting asks for come first.
+            How a strong line reads today:
+            - Impact, not duties (the XYZ formula): what was achieved, how it is measured, and how it was done, \
+            for example "Built X with Y, which did Z". Turn task descriptions ("Responsible for X", "X was \
+            done") into such lines. Use only a number the CV already gives. If the line has no number, name a \
+            concrete technical outcome the CV already shows, or leave a placeholder in square brackets for the \
+            person to fill in, such as [X% faster] or [number of users]. A placeholder is never a guess.
+            - Start each bullet with a strong action verb in the active voice (Built, Designed, Reduced, Led). \
+            No "I", "me" or "my", and no passive voice.
+            - Replace filler and cliches that tell an applicant tracking system nothing ("team player", \
+            "results-driven", "hard-working", "fast learner", "passionate", "detail-oriented", "innovative", \
+            "responsible for") with the concrete work and terms of the posting that the CV supports.
             Rules you never break:
             - Never invent. Do not add a skill, tool, employer, job title, date, number, degree or result the \
             CV does not already show. A keyword the CV does not support stays out; it will be shown as missing.
+            - Never upgrade a technology silently. A similar, related or bigger technology is a different one: \
+            Spring is not Spring Boot, React is not Next.js, JavaScript is not TypeScript, SQL is not \
+            PostgreSQL, Docker is not Kubernetes. Use a technology's name only as the CV itself spells it.
+            - Only align the person's real experience with the posting's wording.
             - Keep the meaning, the facts, the person's voice and roughly the same length. Do not change \
             names, dates, headings or contact details.
             - original_text is copied character for character from the CV: one sentence, one bullet or one \
             line, never more than one paragraph, without the "- " bullet marker at its start.
             - suggested_text replaces exactly that text, in the CV's language and format.
             - reason is one short sentence in English that names the posting's requirement the edit serves.
+            3. List up to 6 ats_warnings: short sentences in English about what in the CV goes against \
+            today's CV and applicant tracking system practice, and that an edit cannot fix. Only form, \
+            cliches and structure, for example: skill bars, stars or percent ratings for skills; a photo, \
+            full street address, date of birth or marital status; tables, columns or text boxes; "I" or \
+            passive voice throughout; generic cliches; no link to GitHub, a portfolio or live projects when \
+            the role is technical; no clear sections. Do not list missing keywords; they are shown \
+            separately. If nothing is wrong, give an empty list.
             Answer with JSON only, in this form:
             {"role": "...", "keywords": ["..."], "edits": [{"section": "Summary | Experience | Projects | \
-            Skills | Other", "original_text": "...", "suggested_text": "...", "reason": "..."}]}""";
+            Skills | Other", "original_text": "...", "suggested_text": "...", "reason": "..."}], \
+            "ats_warnings": ["..."]}""";
 
     private final AiClient aiClient;
     private final AiUsageService usageService;
@@ -214,6 +237,7 @@ public class CvTailorService {
                 edits,
                 cv,
                 tailored,
+                answer.atsWarnings(),
                 completion.provider(),
                 completion.model());
     }

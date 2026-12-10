@@ -6,7 +6,8 @@ import '../../auth/presentation/mascot/fox_mascot.dart';
 import '../domain/cv_tailoring.dart';
 import 'cv_edit_card.dart';
 
-/// Step 2: Vori with the match score and the keywords still missing, then one card per suggested change.
+/// Step 2: Vori with the match score and the keywords still missing, the ATS check when the CV's form needs
+/// work, then one card per suggested change.
 class CvReviewView extends StatelessWidget {
   const CvReviewView({super.key, required this.review, required this.onChanged, required this.onBuild});
 
@@ -28,6 +29,10 @@ class CvReviewView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.lg),
             children: [
               _ScoreCard(review: review),
+              if (tailoring.atsWarnings.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AtsWarningsCard(warnings: tailoring.atsWarnings),
+              ],
               const SizedBox(height: AppSpacing.lg),
               if (total == 0)
                 Text(
@@ -196,6 +201,61 @@ class _ScoreCard extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: colors.onPrimaryLight),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The ATS check: what in the CV's form goes against today's practice (skill bars, a photo, cliches…),
+/// which the user fixes by hand. Shown only when there is something to say.
+class AtsWarningsCard extends StatelessWidget {
+  const AtsWarningsCard({super.key, required this.warnings});
+
+  final List<String> warnings;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.card,
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.fact_check_outlined, size: 20, color: colors.warning),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(child: Text('ATS check', style: theme.textTheme.titleSmall)),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Fix these yourself: they are about how the CV is built, not its words.',
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          for (final warning in warnings)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xxs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(Icons.warning_amber_rounded, size: 16, color: colors.warning),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(child: Text(warning, style: theme.textTheme.bodyMedium)),
+                ],
+              ),
+            ),
         ],
       ),
     );

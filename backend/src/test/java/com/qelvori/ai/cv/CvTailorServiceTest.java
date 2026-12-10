@@ -45,7 +45,9 @@ class CvTailorServiceTest {
                "suggested_text": "Mentored  two interns.", "reason": "No real change."},
               {"section": "Technical skills", "original_text": "Python, Docker, Java, Spring Boot",
                "suggested_text": "Java, Spring Boot, Docker, Python", "reason": "Puts the posting's stack first."}
-             ]}
+             ],
+             "ats_warnings": ["Skills are rated with stars; list them as plain text.",
+               "The CV has no link to GitHub or live projects."]}
             ```""";
 
     @Test
@@ -92,6 +94,45 @@ class CvTailorServiceTest {
         assertThat(response.matchScoreAfter()).isEqualTo(60);
         assertThat(response.missingKeywords()).containsExactly("Kubernetes", "Node.js");
         assertThat(response.provider()).isEqualTo("gemini");
+    }
+
+    @Test
+    void atsWarningsComeBackAsWritten() {
+        CvTailorResponse response = CvTailorService.build(CV, new AiCompletion(ANSWER, "gemini", "flash", 1, 1));
+
+        assertThat(response.atsWarnings()).containsExactly(
+                "Skills are rated with stars; list them as plain text.",
+                "The CV has no link to GitHub or live projects.");
+    }
+
+    @Test
+    void anAnswerWithoutAtsWarningsHasNone() {
+        String answer = "{\"role\": \"Dev\", \"keywords\": [\"Java\"], \"edits\": []}";
+
+        assertThat(CvTailorService.build(CV, new AiCompletion(answer, "g", "m", 1, 1)).atsWarnings()).isEmpty();
+    }
+
+    @Test
+    void atsWarningsAreAtMostSixShortAndDistinct() {
+        String longWarning = "word ".repeat(80).strip();
+        String answer = """
+                {"role": "Dev", "keywords": ["Java"], "edits": [],
+                 "ats_warnings": ["Remove the photo.", "  remove   the PHOTO. ", "", 7, "%s",
+                   "Two", "Three", "Four", "Five", "Six", "Seven"]}""".formatted(longWarning);
+
+        var warnings = CvTailorService.build(CV, new AiCompletion(answer, "g", "m", 1, 1)).atsWarnings();
+
+        assertThat(warnings).hasSize(CvTailorParser.MAX_WARNINGS);
+        assertThat(warnings.get(0)).isEqualTo("Remove the photo.");
+        assertThat(warnings.get(1)).endsWith("…").hasSizeLessThanOrEqualTo(CvTailorParser.MAX_WARNING_CHARS);
+        assertThat(warnings).containsSubsequence("Two", "Five").doesNotContain("Six", "Seven");
+    }
+
+    @Test
+    void theInstructionsAskForImpactAndForbidSilentUpgrades() {
+        assertThat(CvTailorService.SYSTEM).contains(
+                "XYZ formula", "Spring is not Spring Boot", "React is not Next.js", "No \"I\", \"me\" or \"my\"",
+                "[X% faster]", "ats_warnings", "Never invent");
     }
 
     @Test

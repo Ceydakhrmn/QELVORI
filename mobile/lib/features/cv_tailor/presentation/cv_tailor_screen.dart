@@ -165,7 +165,14 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
   /// Step 3: the CV with the accepted changes becomes a new note and opens in the editor.
   Future<void> _build() async {
     final review = _review!;
-    if (_building || await guestAtLimit(ref, GuestFeature.notes) || !mounted) {
+    if (_building) {
+      return;
+    }
+    final placeholders = review.placeholders;
+    if (placeholders.isNotEmpty && !await _buildWithPlaceholders(placeholders)) {
+      return;
+    }
+    if (!mounted || await guestAtLimit(ref, GuestFeature.notes) || !mounted) {
       return;
     }
     setState(() => _building = true);
@@ -191,6 +198,25 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
         setState(() => _building = false);
       }
     }
+  }
+
+  /// Accepted changes still hold gaps such as `[X% faster]`: back to fill them in, or build anyway.
+  Future<bool> _buildWithPlaceholders(List<String> placeholders) async {
+    final build = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Fill in the gaps first?'),
+        content: Text(
+          'Some changes you accepted still have places for your own facts: ${placeholders.join(', ')}. '
+          'Put in the real numbers with Edit, or remove them, before you send this CV.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Go back')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Build anyway')),
+        ],
+      ),
+    );
+    return build ?? false;
   }
 
   @override

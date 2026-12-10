@@ -70,6 +70,32 @@ void main() {
       expect(review.currentScore, 80);
     });
 
+    test('ATS warnings are read from the JSON, blanks left out', () {
+      final tailoring = CvTailoring.fromJson({
+        'extractedJobSummary': {'role': 'Dev', 'keywords': <String>[]},
+        'edits': <Object>[],
+        'originalCvMarkdown': 'CV',
+        'atsWarnings': ['Remove the skill bars.', '  ', 'Add a GitHub link. '],
+      });
+      expect(tailoring.atsWarnings, ['Remove the skill bars.', 'Add a GitHub link.']);
+    });
+
+    test('placeholders left in accepted changes are found; links and rejected changes are not', () {
+      final tailoring = sampleCvTailoring();
+      var review = CvReview(tailoring);
+      expect(review.placeholders, isEmpty);
+
+      review = review
+          .rewrite(tailoring.edits[1], 'Built Java services for payments, cutting latency by [X% faster].')
+          .rewrite(tailoring.edits[0], 'Backend developer ([GitHub](https://github.com/c)) serving [number of users].')
+          .rewrite(tailoring.edits[2], 'Java, [X% faster]');
+      // in CV order, each once; the Markdown link is not a gap
+      expect(review.placeholders, ['[number of users]', '[X% faster]']);
+
+      review = review.decide(tailoring.edits[0], EditDecision.rejected);
+      expect(review.placeholders, ['[X% faster]']);
+    });
+
     test('the answer is read from the server\'s JSON', () {
       final tailoring = CvTailoring.fromJson({
         'extractedJobSummary': {
@@ -95,6 +121,8 @@ void main() {
       });
       expect(tailoring.role, 'Data Analyst');
       expect(tailoring.edits.single.start, 8);
+      // an older server sends no ATS warnings
+      expect(tailoring.atsWarnings, isEmpty);
       expect(CvReview(tailoring).acceptAll().finalMarkdown, 'Skills: SQL, Tableau, Excel');
     });
   });
