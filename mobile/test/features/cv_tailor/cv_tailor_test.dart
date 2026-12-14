@@ -274,6 +274,76 @@ void main() {
     expect(find.text('Java role'), findsOneWidget);
   });
 
+  testWidgets('a note that is not a CV is caught before it uses an AI use', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository();
+    final notes = FakeNotesRepository([
+      testNote(
+        id: 'plans',
+        title: 'Weekend',
+        content:
+            'Saturday: farmers market, then a long walk by the sea with the dog. Sunday: finish the book, '
+            'call grandma, cook lentil soup for the week and water the plants on the balcony.',
+      ),
+      testNote(id: 'cv', title: 'My CV', content: sampleCv),
+    ]);
+    await pumpSignedInApp(tester, notes: notes, ai: ai);
+    await openTailor(tester);
+
+    await tester.enterText(find.byKey(const ValueKey('posting-text')), 'Backend Engineer: Java, Spring Boot.');
+    await tester.tap(find.text('Choose the note with your CV'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Weekend').last);
+    await tester.pumpAndSettle();
+    await tester.tap(button('Tailor my CV'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This doesn\'t look like a CV'), findsOneWidget);
+    expect(ai.cvInputs, isEmpty);
+
+    // choosing another note opens the list again
+    await tester.tap(find.text('Choose another note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Which note is your CV?'), findsOneWidget);
+    await tester.tap(find.text('My CV').last);
+    await tester.pumpAndSettle();
+    expect(ai.cvInputs, isEmpty);
+
+    // a real CV goes through without a question
+    await tester.tap(button('Tailor my CV'));
+    await tester.pumpAndSettle();
+    expect(find.text('This doesn\'t look like a CV'), findsNothing);
+    expect(ai.cvInputs.single.cvMarkdown, sampleCv);
+  });
+
+  testWidgets('pasted text that is not a CV can still be sent on purpose', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository();
+    await pumpSignedInApp(tester, notes: notesWithCv(), ai: ai);
+    await openTailor(tester);
+
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('posting-text')), 'Java role');
+    await tester.enterText(find.byKey(const ValueKey('cv-text')), 'Milk, eggs, bread');
+    await tester.pump();
+    await tester.tap(button('Tailor my CV'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Go back'));
+    await tester.pumpAndSettle();
+    expect(ai.cvInputs, isEmpty);
+    expect(find.text('Step 1 of 3 · Posting and CV'), findsOneWidget);
+    expect(find.text('Milk, eggs, bread'), findsOneWidget);
+
+    await tester.tap(button('Tailor my CV'));
+    await tester.pumpAndSettle();
+    await tester.tap(button('Use it anyway'));
+    await tester.pumpAndSettle();
+    expect(ai.cvInputs.single.cvMarkdown, 'Milk, eggs, bread');
+    expect(find.text('Step 2 of 3 · Review the changes'), findsOneWidget);
+  });
+
   testWidgets('a note can be shared from the editor menu', (tester) async {
     final shared = <String>[];
     await pumpSignedInApp(
