@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/core/theme/app_colors.dart';
+import 'package:qelvori/features/auth/presentation/mascot/fox_mascot.dart';
 import 'package:qelvori/features/guest/data/guest_providers.dart';
 import 'package:qelvori/features/premium/data/premium_repository.dart';
 
@@ -52,6 +53,8 @@ void main() {
 
     expect(find.text('You\'re on the list. Vori will let you know when Premium launches.'), findsOneWidget);
     expect(find.text('Notify me when it launches'), findsNothing);
+    // Vori keeps the eyes open: the fully happy pose lowers the lids and looks sleepy
+    expect(tester.widget<FoxMascot>(find.byType(FoxMascot)).pose.mood, lessThanOrEqualTo(0.5));
   });
 
   testWidgets('a failed load can be tried again', (tester) async {

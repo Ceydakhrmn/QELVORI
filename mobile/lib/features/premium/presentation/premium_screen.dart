@@ -75,9 +75,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.xl),
         children: [
-          Center(
-            child: FoxMascot(pose: FoxPose(mood: _interested == true ? 1 : 0.5), size: 112),
-          ),
+          Center(child: FoxMascot(pose: const FoxPose(mood: 0.5), size: 112)),
           const SizedBox(height: AppSpacing.md),
           Center(
             child: Container(
