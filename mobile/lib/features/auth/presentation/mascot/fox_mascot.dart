@@ -116,6 +116,14 @@ abstract final class FoxLayout {
   /// here and the lower lid rises to meet it. The lashes sit on the upper lid's edge the whole way.
   static const lidShut = 0.8;
 
+  /// How far the lids come down when Vori is fully happy or sad (0 open, 1 shut). Happy stays light: with
+  /// lower lids the drawing reads as sleepy rather than pleased.
+  static const happyLid = 0.25;
+  static const sadLid = 0.3;
+
+  /// The eyelids for a [mood] from -1 (sad) to 1 (happy).
+  static double lidFor(double mood) => math.max(mood.clamp(0.0, 1.0) * happyLid, (-mood).clamp(0.0, 1.0) * sadLid);
+
   /// Plain fur between the eyes (a fraction of the head's width); the eyelids are cut from there, so
   /// they have the same texture as the fur around them.
   static const lidFurX = 0.47;
@@ -435,15 +443,13 @@ class _FoxMascotState extends State<FoxMascot> with TickerProviderStateMixin {
   /// The head with its pupils and eyelids.
   Widget _head(double w, double h) {
     final pose = widget.pose;
-    final happy = pose.mood.clamp(0.0, 1.0);
-    final sad = (-pose.mood).clamp(0.0, 1.0);
     return _moving(
       h,
       Stack(
         children: [
           Positioned.fill(child: Image.asset('$_assets/fox_head.png', fit: BoxFit.fill)),
           for (final (index, eye) in [FoxLayout.leftEye, FoxLayout.rightEye].indexed)
-            ..._eye(w, h, eye, lid: math.max(happy * 0.55, sad * 0.3), right: index == 1),
+            ..._eye(w, h, eye, lid: FoxLayout.lidFor(pose.mood), right: index == 1),
         ],
       ),
     );

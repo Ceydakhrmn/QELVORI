@@ -53,7 +53,7 @@ void main() {
 
     expect(find.text('You\'re on the list. Vori will let you know when Premium launches.'), findsOneWidget);
     expect(find.text('Notify me when it launches'), findsNothing);
-    // Vori keeps the eyes open: the fully happy pose lowers the lids and looks sleepy
+    // Vori keeps a friendly pose with open eyes
     expect(tester.widget<FoxMascot>(find.byType(FoxMascot)).pose.mood, lessThanOrEqualTo(0.5));
   });
 
