@@ -101,7 +101,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AiLimitExceededException.class)
     public ProblemDetail handleAiLimit(AiLimitExceededException ex) {
-        return problem(HttpStatus.TOO_MANY_REQUESTS, "AI limit reached", ex.getMessage());
+        ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, "AI limit reached", ex.getMessage());
+        // "daily" or "per_minute": the app offers Premium only when the day's uses are spent
+        problem.setProperty("limit", ex.limit().value());
+        return problem;
     }
 
     @ExceptionHandler(AiUnavailableException.class)

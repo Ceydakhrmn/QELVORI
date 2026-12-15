@@ -6,15 +6,19 @@ import '../../ai/domain/assistant_answer.dart';
 import '../../guest/data/guest_providers.dart';
 import '../../guest/domain/guest_limits.dart';
 import '../../guest/presentation/upgrade_prompt.dart';
+import '../../premium/presentation/see_premium.dart';
 
 /// One exchange in the conversation: a question and, once it arrives, the answer or an error.
 class AssistantTurn {
-  const AssistantTurn({required this.question, required this.scope, this.answer, this.error});
+  const AssistantTurn({required this.question, required this.scope, this.answer, this.error, this.dailyLimit = false});
 
   final String question;
   final AssistantScope scope;
   final AssistantAnswer? answer;
   final String? error;
+
+  /// The error says today's AI uses are spent.
+  final bool dailyLimit;
 
   bool get waiting => answer == null && error == null;
 }
@@ -74,7 +78,15 @@ class AssistantController extends Notifier<AssistantState> {
       final answer = await ref.read(aiRepositoryProvider).ask(turn.question, turn.scope);
       _replace(index, AssistantTurn(question: turn.question, scope: turn.scope, answer: answer));
     } catch (e) {
-      _replace(index, AssistantTurn(question: turn.question, scope: turn.scope, error: ApiException.from(e).message));
+      _replace(
+        index,
+        AssistantTurn(
+          question: turn.question,
+          scope: turn.scope,
+          error: ApiException.from(e).message,
+          dailyLimit: isDailyAiLimit(e),
+        ),
+      );
     } finally {
       ref.invalidate(aiUsageProvider);
     }

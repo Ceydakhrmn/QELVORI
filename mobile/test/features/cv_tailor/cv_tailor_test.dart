@@ -344,6 +344,20 @@ void main() {
     expect(find.text('Step 2 of 3 · Review the changes'), findsOneWidget);
   });
 
+  testWidgets('a spent daily limit offers Premium in the message', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository()
+      ..failuresLeft = 1
+      ..failure = dailyAiLimit;
+    await pumpSignedInApp(tester, notes: notesWithCv(), ai: ai);
+    await openTailor(tester);
+    await fillAndTailor(tester);
+
+    expect(find.text('Daily AI limit of 50 requests reached. Try again tomorrow.'), findsOneWidget);
+    expect(find.widgetWithText(SnackBarAction, 'See Premium'), findsOneWidget);
+    expect(find.text('Step 1 of 3 · Posting and CV'), findsOneWidget);
+  });
+
   testWidgets('a note can be shared from the editor menu', (tester) async {
     final shared = <String>[];
     await pumpSignedInApp(

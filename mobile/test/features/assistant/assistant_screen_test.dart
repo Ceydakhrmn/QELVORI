@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qelvori/core/network/api_exception.dart';
 import 'package:qelvori/features/ai/domain/assistant_answer.dart';
 import 'package:qelvori/features/notes/domain/note.dart';
 
 import '../../support/app_harness.dart';
+
 import '../../support/fakes.dart';
 
 Future<void> _openAssistant(
@@ -88,6 +90,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(ai.questions, hasLength(2));
     expect(find.text('Sources'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('a spent daily limit offers Premium, the per-minute one does not', (tester) async {
+    final ai = FakeAiRepository()
+      ..failuresLeft = 2
+      ..failure = dailyAiLimit;
+    await _openAssistant(tester, ai: ai);
+
+    await _ask(tester, 'What is Redis?');
+    expect(find.text('Daily AI limit of 50 requests reached. Try again tomorrow.'), findsOneWidget);
+    expect(find.text('See Premium'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+
+    ai.failure = const ApiException('Too many AI requests.', statusCode: 429, limit: 'per_minute');
+    await _ask(tester, 'And Kafka?');
+    expect(find.text('Too many AI requests.'), findsOneWidget);
+    expect(find.text('See Premium'), findsOneWidget, reason: 'only under the first answer');
+    expect(find.text('Try again'), findsOneWidget);
     await _closeApp(tester);
   });
 

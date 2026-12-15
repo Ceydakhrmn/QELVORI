@@ -11,6 +11,7 @@ import '../data/ai_repository.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
 import 'ai_usage_badge.dart';
+import '../../premium/presentation/see_premium.dart';
 
 enum AiApply { insert, replace }
 
@@ -50,6 +51,7 @@ class _AiResultSheet extends ConsumerStatefulWidget {
 class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
   AiResult? _result;
   String? _error;
+  bool _dailyLimit = false;
   bool _loading = true;
 
   @override
@@ -62,6 +64,7 @@ class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
     setState(() {
       _loading = true;
       _error = null;
+      _dailyLimit = false;
     });
     try {
       final result = await widget.request();
@@ -70,7 +73,10 @@ class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = ApiException.from(e).message);
+        setState(() {
+          _error = ApiException.from(e).message;
+          _dailyLimit = isDailyAiLimit(e);
+        });
       }
     } finally {
       if (mounted) {
@@ -125,7 +131,7 @@ class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
                   ),
                 )
               else if (_error != null)
-                _ErrorBox(message: _error!, onRetry: _run)
+                _ErrorBox(message: _error!, onRetry: _run, dailyLimit: _dailyLimit)
               else if (result != null) ...[
                 Flexible(
                   child: Container(
@@ -190,10 +196,13 @@ class _AiResultSheetState extends ConsumerState<_AiResultSheet> {
 }
 
 class _ErrorBox extends StatelessWidget {
-  const _ErrorBox({required this.message, required this.onRetry});
+  const _ErrorBox({required this.message, required this.onRetry, this.dailyLimit = false});
 
   final String message;
   final VoidCallback onRetry;
+
+  /// Today's AI uses are spent: trying again would not help, Premium would.
+  final bool dailyLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +225,9 @@ class _ErrorBox extends StatelessWidget {
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
+          child: dailyLimit
+              ? const SeePremiumButton()
+              : FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again')),
         ),
       ],
     );

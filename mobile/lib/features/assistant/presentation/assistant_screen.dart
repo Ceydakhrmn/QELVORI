@@ -18,6 +18,7 @@ import '../../notes/presentation/note_navigation.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../../organize/presentation/organize_controllers.dart';
 import 'assistant_controller.dart';
+import '../../premium/presentation/see_premium.dart';
 
 /// Ask questions; with "My Knowledge" the answers come only from the user's notes, with the notes
 /// they are based on shown underneath.
@@ -310,11 +311,14 @@ class _AnswerBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(error, style: theme.textTheme.bodyMedium?.copyWith(color: colors.error)),
-          TextButton.icon(
-            onPressed: () => controller.retry(index),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Try again'),
-          ),
+          if (turn.dailyLimit)
+            const SeePremiumButton()
+          else
+            TextButton.icon(
+              onPressed: () => controller.retry(index),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Try again'),
+            ),
         ],
       );
     }

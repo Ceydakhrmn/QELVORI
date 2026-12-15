@@ -14,6 +14,7 @@ import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../domain/inversion.dart';
+import '../../premium/presentation/see_premium.dart';
 
 /// The note and its Opposite Universe. Loaded once per visit; "Try again" asks for a new one.
 final inversionProvider = FutureProvider.autoDispose.family<({Note note, Inversion inversion}), String>((
@@ -137,6 +138,7 @@ class _InversionScreenState extends ConsumerState<InversionScreen> {
         ),
         AsyncError(:final error) => _Failed(
           message: ApiException.from(error).message,
+          dailyLimit: isDailyAiLimit(error),
           onRetry: error is GuestLimitException ? null : () => ref.invalidate(inversionProvider(widget.noteId)),
         ),
         _ => const _Inverting(),
@@ -277,10 +279,13 @@ class _Inverting extends StatelessWidget {
 }
 
 class _Failed extends StatelessWidget {
-  const _Failed({required this.message, required this.onRetry});
+  const _Failed({required this.message, required this.onRetry, this.dailyLimit = false});
 
   final String message;
   final VoidCallback? onRetry;
+
+  /// Today's AI uses are spent: Premium instead of trying again.
+  final bool dailyLimit;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -292,7 +297,10 @@ class _Failed extends StatelessWidget {
           const FoxMascot(pose: FoxPose(mood: -1), size: 120),
           const SizedBox(height: AppSpacing.md),
           Text(message, textAlign: TextAlign.center),
-          if (onRetry != null) ...[
+          if (dailyLimit) ...[
+            const SizedBox(height: AppSpacing.md),
+            const SeePremiumButton(),
+          ] else if (onRetry != null) ...[
             const SizedBox(height: AppSpacing.md),
             FilledButton(onPressed: onRetry, child: const Text('Try again')),
           ],
