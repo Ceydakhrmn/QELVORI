@@ -758,7 +758,7 @@ Premium henüz satılmıyor. Bu ekran Premium'un ne ekleyeceğini gösterir ve k
 Scaffold
 ├─ AppBar: "QELVORI Premium"
 └─ ListView(padding screen, xs, screen, xl)
-   ├─ Vori (112 dp; listedeyse mutlu, değilse sakin)
+   ├─ Vori (112 dp, `FoxPose(mood: 0.5)`: güler yüzlü, gözler açık; tam mutlu pozda göz kapakları yarıya iner ve uykulu görünür)
    ├─ "Coming soon" hapı (primaryLight zemin, onPrimaryLight yazı, AppRadius.pill)
    ├─ "More room for your ideas" (headlineSmall) · "Everything you use today stays free. Premium will add more on top of it." (textSecondary)
    ├─ Karşılaştırma kartı (surface, AppRadius.card, kenarlık border; Table, sütunlar Free / Premium):
