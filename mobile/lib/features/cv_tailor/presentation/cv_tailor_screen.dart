@@ -13,6 +13,7 @@ import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../data/cv_pickers.dart';
+import '../domain/cv_check.dart';
 import '../domain/cv_tailoring.dart';
 import 'cv_review.dart';
 
@@ -137,7 +138,12 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
     if (!input.hasPosting || !input.hasCv) {
       return;
     }
-    if (await guestAtLimit(ref, GuestFeature.ai) || !mounted) {
+    // a note or text picked by mistake would use up an AI use for nothing; an uploaded file is read on the server
+    final cvText = input.cvMarkdown;
+    if (cvText != null && !looksLikeCv(cvText) && !await _sendAnyway()) {
+      return;
+    }
+    if (!mounted || await guestAtLimit(ref, GuestFeature.ai) || !mounted) {
       return;
     }
     FocusScope.of(context).unfocus();
@@ -160,6 +166,32 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
         _say(ApiException.from(e).message);
       }
     }
+  }
+
+  /// The CV does not look like one (no sections, contact details or dates): choose again, or send it anyway.
+  Future<bool> _sendAnyway() async {
+    final fromNote = _cvSource == CvSource.note;
+    final send = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('This doesn\'t look like a CV'),
+        content: Text(
+          'Vori finds no CV sections, contact details or dates in ${fromNote ? 'this note' : 'this text'}. '
+          'Tailoring it would still use one of your AI uses.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(fromNote ? 'Choose another note' : 'Go back'),
+          ),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Use it anyway')),
+        ],
+      ),
+    );
+    if (send == false && fromNote && mounted) {
+      await _pickNote();
+    }
+    return send ?? false;
   }
 
   /// Step 3: the CV with the accepted changes becomes a new note and opens in the editor.
