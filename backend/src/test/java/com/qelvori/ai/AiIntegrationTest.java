@@ -185,7 +185,8 @@ class AiIntegrationTest {
 
         execute(body)
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.detail").value("Too many AI requests. Please wait a minute and try again."));
+                .andExpect(jsonPath("$.detail").value("Too many AI requests. Please wait a minute and try again."))
+                .andExpect(jsonPath("$.limit").value("per_minute"));
 
         // limits are per user
         authenticatedAs("other@example.com")

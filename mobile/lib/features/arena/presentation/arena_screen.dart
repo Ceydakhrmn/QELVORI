@@ -18,6 +18,7 @@ import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
 import '../domain/debate.dart';
+import '../../premium/presentation/see_premium.dart';
 
 /// Everything the arena shows. Until [debate] arrives (or [error] says it will not), the user can
 /// already ask questions: they wait in [waiting] and are put to both sides one at a time. [asking] is
@@ -245,8 +246,8 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
       return true;
     } catch (e) {
       // a guest at the limit already sees the upgrade sheet; a failed debate shows its own message
-      if (e is! GuestLimitException && e is! DebateNotLoaded) {
-        messenger.showSnackBar(SnackBar(content: Text(ApiException.from(e).message)));
+      if (e is! GuestLimitException && e is! DebateNotLoaded && mounted) {
+        messenger.showSnackBar(aiErrorSnackBar(context, e));
       }
       return false;
     }
@@ -308,6 +309,7 @@ class _ArenaScreenState extends ConsumerState<ArenaScreen> {
               ),
               ArenaState(error: != null) => _Failed(
                 message: ApiException.from(error!).message,
+                dailyLimit: isDailyAiLimit(error),
                 onRetry: error is GuestLimitException ? null : () => ref.read(arenaProvider(_ids).notifier).retry(),
               ),
               _ => _Listening(waiting: arena.waiting, latestQuestion: _latestQuestion, controller: _scroll),
@@ -373,10 +375,13 @@ class _Listening extends StatelessWidget {
 }
 
 class _Failed extends StatelessWidget {
-  const _Failed({required this.message, required this.onRetry});
+  const _Failed({required this.message, required this.onRetry, this.dailyLimit = false});
 
   final String message;
   final VoidCallback? onRetry;
+
+  /// Today's AI uses are spent: Premium instead of trying again.
+  final bool dailyLimit;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -388,7 +393,10 @@ class _Failed extends StatelessWidget {
           const FoxMascot(pose: FoxPose(mood: -1), size: 120),
           const SizedBox(height: AppSpacing.md),
           Text(message, textAlign: TextAlign.center),
-          if (onRetry != null) ...[
+          if (dailyLimit) ...[
+            const SizedBox(height: AppSpacing.md),
+            const SeePremiumButton(),
+          ] else if (onRetry != null) ...[
             const SizedBox(height: AppSpacing.md),
             FilledButton(onPressed: onRetry, child: const Text('Try again')),
           ],

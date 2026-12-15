@@ -553,7 +553,7 @@ Scaffold
 ├─ AppBar(64): "Profile"
 └─ ListView(padding 20, 4, 20, 120)
    ├─ Profil kartı: `surface`, 1 dp `border`, köşe 24, padding 20; turuncu 60 dp avatar · ad (titleLarge, textPrimary) · e-posta (textSecondary)
-   ├─ 28 · Card: Statistics · Archive · Trash ("30 days" hapı)
+   ├─ 28 · Card: QELVORI Premium (workspace_premium ikonu `primary`, alt satır "Coming soon · get notified"; `/premium?from=profile`) · Statistics · Archive · Trash ("30 days" hapı)
    ├─ 16 · Card: Appearance — System / Light / Dark segment
    ├─ 16 · Card: Change password → ayrı ekran: Current password · New password · Confirm new password · "Save new password"
    │  (başarılı olunca diğer cihazlardan çıkış yapılır, bu cihaz açık kalır)
@@ -750,6 +750,33 @@ Scaffold
 - İlan resmi PNG/JPEG/WebP, CV dosyası PDF/DOCX/Markdown olabilir; her biri en fazla 5 MB. Resim gönderilmeden önce 2000 px'e küçültülür. Taranmış (yazısız) PDF için "Paste your CV instead" denir. PDF, satırların yerine ve yazı boyutuna bakılarak Markdown'a çevrilir: en üstteki büyük satır (isim) `#`, büyük harfli bölüm adları `##`, bölüm içindeki daha büyük satırlar (iş, proje) `###`; madde işareti yazılmamış ama metni girintili satırlar madde olur, sağa yaslı tarih başlığa " · " ile eklenir, satır sonunda kesilen cümleler birleştirilir ve her sayfada tekrar eden üst/alt bilgi ("Page 1 of 2") atılır.
 
 
+### 5.18 QELVORI Premium (bekleme listesi)
+
+Premium henüz satılmıyor. Bu ekran Premium'un ne ekleyeceğini gösterir ve kullanıcıyı çıkınca haber verilecekler listesine alır; amaç talebi ölçmektir. Fiyat ve ödeme yoktur.
+
+```
+Scaffold
+├─ AppBar: "QELVORI Premium"
+└─ ListView(padding screen, xs, screen, xl)
+   ├─ Vori (112 dp; listedeyse mutlu, değilse sakin)
+   ├─ "Coming soon" hapı (primaryLight zemin, onPrimaryLight yazı, AppRadius.pill)
+   ├─ "More room for your ideas" (headlineSmall) · "Everything you use today stays free. Premium will add more on top of it." (textSecondary)
+   ├─ Karşılaştırma kartı (surface, AppRadius.card, kenarlık border; Table, sütunlar Free / Premium):
+   │  Notes, folders, tags and search: Unlimited / Unlimited · AI requests a day: 50 / 200 ·
+   │  CV Tailor, Idea Arena, Opposite universe: ✓ / ✓ · Export to PDF: — / ✓ · Extra themes: — / ✓
+   │  (Free sütunu textSecondary, Premium sütunu primaryText)
+   ├─ Listede değilse: "Notify me when it launches" (FilledButton.icon, 52 dp)
+   │  Listedeyse: successLight kutu, check ikonu (success) · "You're on the list. Vori will let you know when Premium launches." · "Leave the list" (TextButton)
+   │  Misafirse: "The waiting list needs an account, so we know whom to tell." · "Create an account to get notified" (→ /register)
+   │  Yüklenemezse: hata metni · "Try again" (OutlinedButton)
+   └─ "No price yet, and nothing to pay now." (bodySmall, textSecondary)
+```
+
+- **Kaynak:** Ekran `?from=profile` ya da `?from=daily_limit` ile açılır; liste kaydında bu kaynak saklanır (`premium_interest.source`). Böylece hangi noktanın daha çok talep getirdiği görülür. Yeniden katılmak ilk kaydı ve ilk kaynağı korur.
+- **Günlük AI limiti:** Hesabın günlük AI hakkı bitince (sunucu 429 cevabında `"limit": "daily"` gönderir) hata mesajının yanında "Try again" yerine **"See Premium"** (TextButton, workspace_premium ikonu) çıkar: AI sonuç önizlemesi, AI Assistant cevabı, Idea Arena ve Karşıt Evren hata ekranları. Snackbar ile gösterilen hatalarda (CV Tailor, Idea Arena soru) "See Premium" snackbar eylemi olur. Dakikalık limitte (`"per_minute"`) ve misafir limitinde bu bağlantı çıkmaz.
+- **API:** `GET /api/v1/premium` → `{"interested": bool}` · `POST /api/v1/premium/interest` (isteğe bağlı gövde `{"source": "profile" | "daily_limit"}`; başka değer 400) · `DELETE /api/v1/premium/interest` (204). Yalnızca hesaplar; misafir jetonu 403 alır. Kaç kişinin listede olduğu kullanıcılara gösterilmez.
+
+
 ---
 
 ## 6. Responsive tasarım
@@ -804,5 +831,6 @@ Kurallar:
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
 | CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; ATS uyarıları, yer tutucu kontrolü; sonuç editörde yeni not, Share) | Uygulandı |
+| QELVORI Premium bekleme listesi (Profil ve günlük AI limitinden giriş, kaynak kaydı; ödeme yok) | Uygulandı (Aşama 1); abonelik Aşama 2 |
 | Tablet ve web yerleşimleri | Yapılacak |
 | Gerçek illüstrasyon dosyaları | Bekleniyor; şimdilik ikon ve şekillerle çizim |

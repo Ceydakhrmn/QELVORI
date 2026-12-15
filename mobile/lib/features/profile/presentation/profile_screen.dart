@@ -77,6 +77,14 @@ class ProfileScreen extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
+                  leading: Icon(Icons.workspace_premium_outlined, color: context.colors.primary),
+                  title: const Text('QELVORI Premium'),
+                  subtitle: const Text('Coming soon · get notified'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/premium?from=profile'),
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                ListTile(
                   leading: const Icon(Icons.insights_outlined),
                   title: const Text('Statistics'),
                   trailing: const Icon(Icons.chevron_right),

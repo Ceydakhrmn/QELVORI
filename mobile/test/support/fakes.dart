@@ -19,6 +19,7 @@ import 'package:qelvori/features/organize/data/tags_repository.dart';
 import 'package:qelvori/features/organize/domain/folder.dart';
 import 'package:qelvori/features/search/data/search_repository.dart';
 import 'package:qelvori/features/search/domain/search_hit.dart';
+import 'package:qelvori/features/premium/data/premium_repository.dart';
 
 const testUser = AppUser(id: 'u1', email: 'ceyda@example.com', name: 'Ceyda');
 
@@ -433,6 +434,9 @@ class FakeAiRepository implements AiRepository {
   String answer = '- Fast\n- In memory';
   int failuresLeft = 0;
 
+  /// What a failing request throws; [dailyAiLimit] for an account whose AI uses for today are spent.
+  ApiException failure = const ApiException('AI unavailable right now.');
+
   @override
   Future<AiResult> execute({
     required AiOperation operation,
@@ -443,7 +447,7 @@ class FakeAiRepository implements AiRepository {
     calls.add({'operation': operation, 'noteId': noteId, 'selectedText': selectedText, 'question': question});
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return AiResult(content: answer, provider: 'groq');
   }
@@ -482,7 +486,7 @@ class FakeAiRepository implements AiRepository {
     await debateLoadGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return debateAnswer;
   }
@@ -513,7 +517,7 @@ class FakeAiRepository implements AiRepository {
     await debateGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return debateReply(question);
   }
@@ -535,7 +539,7 @@ class FakeAiRepository implements AiRepository {
     await inversionGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return inversionAnswer;
   }
@@ -553,7 +557,7 @@ class FakeAiRepository implements AiRepository {
     await cvGate?.future;
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return cvAnswer;
   }
@@ -571,7 +575,7 @@ class FakeAiRepository implements AiRepository {
     questions.add((question, scope));
     if (failuresLeft > 0) {
       failuresLeft--;
-      throw const ApiException('AI unavailable right now.');
+      throw failure;
     }
     return assistantAnswer;
   }
@@ -645,4 +649,41 @@ CvTailoring sampleCvTailoring() {
     originalCvMarkdown: sampleCv,
     tailoredFullMarkdown: '',
   );
+}
+
+/// The server's answer when the account has used all of today's AI requests.
+const dailyAiLimit = ApiException(
+  'Daily AI limit of 50 requests reached. Try again tomorrow.',
+  statusCode: 429,
+  limit: 'daily',
+);
+
+class FakePremiumRepository implements PremiumRepository {
+  FakePremiumRepository({this.onList = false});
+
+  bool onList;
+  final List<PremiumSource?> joined = [];
+  int leaves = 0;
+  int failuresLeft = 0;
+
+  @override
+  Future<bool> interested() async {
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw const ApiException('Server unavailable');
+    }
+    return onList;
+  }
+
+  @override
+  Future<void> join(PremiumSource? source) async {
+    joined.add(source);
+    onList = true;
+  }
+
+  @override
+  Future<void> leave() async {
+    leaves++;
+    onList = false;
+  }
 }

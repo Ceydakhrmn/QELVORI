@@ -8,6 +8,7 @@ import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
+import 'package:qelvori/features/premium/data/premium_repository.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fakes.dart';
@@ -15,7 +16,12 @@ import '../../support/fakes.dart';
 const _content = 'Redis is an in-memory data store.\n\nIt is used for caching.';
 
 /// Signs in, opens the note and returns the editor's content field controller.
-Future<TextEditingController> _openNote(WidgetTester tester, FakeNotesRepository notes, FakeAiRepository ai) async {
+Future<TextEditingController> _openNote(
+  WidgetTester tester,
+  FakeNotesRepository notes,
+  FakeAiRepository ai, {
+  FakePremiumRepository? premium,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
@@ -25,6 +31,7 @@ Future<TextEditingController> _openNote(WidgetTester tester, FakeNotesRepository
         foldersRepositoryProvider.overrideWithValue(FakeFoldersRepository()),
         tagsRepositoryProvider.overrideWithValue(FakeTagsRepository()),
         aiRepositoryProvider.overrideWithValue(ai),
+        premiumRepositoryProvider.overrideWithValue(premium ?? FakePremiumRepository()),
       ],
       child: const QelvoriApp(),
     ),
@@ -149,6 +156,30 @@ void main() {
 
     expect(ai.calls, hasLength(2));
     expect(find.text('Insert'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('when today\'s AI uses are spent, Premium is offered instead of trying again', (tester) async {
+    ai
+      ..failuresLeft = 1
+      ..failure = dailyAiLimit;
+    final premium = FakePremiumRepository();
+    await _openNote(tester, notes, ai, premium: premium);
+
+    await _chooseAi(tester, 'Summarize');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily AI limit of 50 requests reached. Try again tomorrow.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    await tester.tap(find.text('See Premium'));
+    await tester.pumpAndSettle();
+
+    await scrollTo(tester, find.text('Notify me when it launches'));
+    await tester.tap(find.text('Notify me when it launches'));
+    await tester.pumpAndSettle();
+    // the server learns the daily limit brought this user
+    expect(premium.joined, [PremiumSource.dailyLimit]);
     await _closeApp(tester);
   });
 

@@ -1,5 +1,6 @@
 package com.qelvori.ai.usage;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,5 +54,19 @@ class AiUsageServiceTest {
         assertThatThrownBy(() -> service.requireWithinLimits(userId))
                 .isInstanceOf(AiLimitExceededException.class)
                 .hasMessage("Too many AI requests. Please wait a minute and try again.");
+    }
+
+    @Test
+    void theLimitReachedIsNamed() {
+        when(repository.countByUserIdAndCreatedAtGreaterThanEqual(userId, START_OF_DAY)).thenReturn(3L);
+        assertThatThrownBy(() -> service.requireWithinLimits(userId))
+                .isInstanceOfSatisfying(AiLimitExceededException.class,
+                        e -> assertThat(e.limit()).isEqualTo(AiLimitExceededException.Limit.DAILY));
+
+        when(repository.countByUserIdAndCreatedAtGreaterThanEqual(userId, START_OF_DAY)).thenReturn(2L);
+        when(repository.countByUserIdAndCreatedAtGreaterThanEqual(userId, ONE_MINUTE_AGO)).thenReturn(2L);
+        assertThatThrownBy(() -> service.requireWithinLimits(userId))
+                .isInstanceOfSatisfying(AiLimitExceededException.class,
+                        e -> assertThat(e.limit()).isEqualTo(AiLimitExceededException.Limit.PER_MINUTE));
     }
 }

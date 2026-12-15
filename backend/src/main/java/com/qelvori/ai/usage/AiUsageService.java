@@ -36,11 +36,13 @@ public class AiUsageService {
         Instant now = clock.instant();
         if (usedToday(userId) >= properties.dailyLimitPerUser()) {
             throw new AiLimitExceededException(
-                    "Daily AI limit of " + properties.dailyLimitPerUser() + " requests reached. Try again tomorrow.");
+                    "Daily AI limit of " + properties.dailyLimitPerUser() + " requests reached. Try again tomorrow.",
+                    AiLimitExceededException.Limit.DAILY);
         }
         long lastMinute = repository.countByUserIdAndCreatedAtGreaterThanEqual(userId, now.minus(Duration.ofMinutes(1)));
         if (lastMinute >= properties.perMinuteLimitPerUser()) {
-            throw new AiLimitExceededException("Too many AI requests. Please wait a minute and try again.");
+            throw new AiLimitExceededException("Too many AI requests. Please wait a minute and try again.",
+                    AiLimitExceededException.Limit.PER_MINUTE);
         }
     }
 

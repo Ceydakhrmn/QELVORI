@@ -16,6 +16,7 @@ import '../data/cv_pickers.dart';
 import '../domain/cv_check.dart';
 import '../domain/cv_tailoring.dart';
 import 'cv_review.dart';
+import '../../premium/presentation/see_premium.dart';
 
 enum _Step { input, working, review }
 
@@ -163,7 +164,7 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
       }
       setState(() => _step = _Step.input);
       if (e is! GuestLimitException) {
-        _say(ApiException.from(e).message);
+        ScaffoldMessenger.of(context).showSnackBar(aiErrorSnackBar(context, e));
       }
     }
   }

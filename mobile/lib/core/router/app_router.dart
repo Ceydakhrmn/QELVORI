@@ -11,6 +11,8 @@ import '../../features/auth/presentation/change_password_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/premium/data/premium_repository.dart';
+import '../../features/premium/presentation/premium_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/knowledge/presentation/knowledge_screen.dart';
 import '../../features/notes/domain/notes_view.dart';
@@ -137,6 +139,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ArenaScreen(aId: state.uri.queryParameters['a']!, bId: state.uri.queryParameters['b']!),
       ),
       GoRoute(path: '/cv-tailor', builder: (context, state) => const CvTailorScreen()),
+      GoRoute(
+        path: '/premium',
+        builder: (context, state) =>
+            PremiumScreen(source: PremiumSource.fromApiName(state.uri.queryParameters['from'])),
+      ),
       GoRoute(
         path: '/invert/:id',
         builder: (context, state) => InversionScreen(noteId: state.pathParameters['id']!),
