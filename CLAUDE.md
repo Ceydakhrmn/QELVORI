@@ -67,4 +67,4 @@ cd mobile && flutter analyze && flutter test   # en az 97 test
 
 - `main`'e doğrudan yazılmaz. Her iş `feature/...` veya `fix/...` dalında yapılır, PR ile birleştirilir.
 - Commit'ler proje sahibinin adıyla atılır; commit mesajları kısa ve İngilizcedir.
-- Commit mesajlarında, PR başlık ve açıklamalarında, kod yorumlarında ve dokümanlarda Claude, Anthropic veya bir yapay zekâ aracının adı asla geçmez; `Co-Authored-By` gibi ek satırlar eklenmez.
+- Commit mesajlarında, PR başlık ve açıklamalarında, kod yorumlarında ve dokümanlarda hiçbir yapay zekâ aracının adı geçmez; `Co-Authored-By` gibi ek satırlar eklenmez.
