@@ -11,6 +11,7 @@ import 'package:qelvori/features/guest/data/guest_local_data.dart';
 import 'package:qelvori/features/guest/data/guest_store.dart';
 import 'package:qelvori/features/guest/data/local_repositories.dart';
 import 'package:qelvori/features/guest/domain/guest_limits.dart';
+import 'package:qelvori/features/stress_test/domain/stress_test.dart';
 import 'package:qelvori/features/notes/domain/notes_view.dart';
 import 'package:qelvori/features/organize/domain/folder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -229,6 +230,19 @@ void main() {
             },
           );
         }
+        if (options.path.endsWith('/stress-test')) {
+          return (
+            200,
+            {
+              'sourceTitle': 'Plan',
+              'persona': 'picky_customer',
+              'critiques': [
+                {'id': 'c1', 'quote': 'It will work', 'start': 0, 'end': 12, 'comment': 'Why would I pay?'},
+              ],
+              'score': 0,
+            },
+          );
+        }
         if (options.path.endsWith('/invert')) {
           return (200, {'sourceTitle': 'Plan', 'title': 'Failure', 'invertedMarkdown': '# Failure\n\nIt broke.'});
         }
@@ -304,6 +318,22 @@ void main() {
 
       await const GuestStore().setAiUsedToday(3);
       await expectLater(ai.invert(note), throwsA(isA<GuestLimitException>()));
+      expect(adapter.requests, hasLength(1));
+    });
+
+    test('the Stress Test sends the note text and uses a daily request', () async {
+      final note = await notes.create(title: 'Plan', content: 'It will work');
+
+      final stress = await ai.stressTest(note, StressPersona.pickyCustomer);
+
+      final sent = adapter.requests.single;
+      expect(sent.path, '/api/v1/ai/notes/${note.id}/stress-test');
+      expect(sent.data, {'persona': 'picky_customer', 'title': 'Plan', 'content': 'It will work'});
+      expect(stress.critiques.single.comment, 'Why would I pay?');
+      expect(await const GuestStore().aiUsedToday(), 1);
+
+      await const GuestStore().setAiUsedToday(3);
+      await expectLater(ai.stressTest(note, StressPersona.pickyCustomer), throwsA(isA<GuestLimitException>()));
       expect(adapter.requests, hasLength(1));
     });
 

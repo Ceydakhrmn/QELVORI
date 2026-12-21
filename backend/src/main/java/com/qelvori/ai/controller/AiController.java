@@ -15,6 +15,11 @@ import com.qelvori.ai.inversion.InversionService;
 import com.qelvori.ai.inversion.InvertRequest;
 import com.qelvori.ai.inversion.InvertResponse;
 import com.qelvori.ai.dto.AiRequest;
+import com.qelvori.ai.stresstest.StressJudgeRequest;
+import com.qelvori.ai.stresstest.StressJudgeResponse;
+import com.qelvori.ai.stresstest.StressTestRequest;
+import com.qelvori.ai.stresstest.StressTestResponse;
+import com.qelvori.ai.stresstest.StressTestService;
 import com.qelvori.ai.dto.AiResponse;
 import com.qelvori.ai.dto.AiUsageResponse;
 import com.qelvori.ai.service.AiService;
@@ -46,15 +51,18 @@ public class AiController {
     private final IncubationService incubation;
     private final InversionService inversion;
     private final CvTailorService cvTailor;
+    private final StressTestService stressTest;
 
     public AiController(AiService aiService, KnowledgeAssistant assistant, DebateService debateService,
-            IncubationService incubation, InversionService inversion, CvTailorService cvTailor) {
+            IncubationService incubation, InversionService inversion, CvTailorService cvTailor,
+            StressTestService stressTest) {
         this.aiService = aiService;
         this.assistant = assistant;
         this.debateService = debateService;
         this.incubation = incubation;
         this.inversion = inversion;
         this.cvTailor = cvTailor;
+        this.stressTest = stressTest;
     }
 
     @Operation(summary = "Run an AI operation on selected text or a note",
@@ -147,6 +155,35 @@ public class AiController {
         return JwtService.isGuest(principal)
                 ? inversion.invertForGuest(userId, request)
                 : inversion.invert(userId, id);
+    }
+
+    @Operation(summary = "Stress Test: let a demanding persona critique a note",
+            description = "persona is tough_investor, picky_customer or senior_architect. Signed-in users "
+                    + "critique their own note by id; guests send the note's title and text. Returns 3 to 6 "
+                    + "critiques, each with the passage it is about exactly as the note writes it (quote) and "
+                    + "its place in the note's text [start, end); critiques whose passage is not in the note "
+                    + "are dropped. score starts at 0. Nothing is saved. Counts as one AI request.")
+    @PostMapping("/notes/{id}/stress-test")
+    public StressTestResponse stressTest(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id,
+            @Valid @RequestBody StressTestRequest request) {
+        UUID userId = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal)
+                ? stressTest.critiqueForGuest(userId, request)
+                : stressTest.critique(userId, id, request);
+    }
+
+    @Operation(summary = "Stress Test: judge the answers to the critiques",
+            description = "Send the critiques and the answers by critique id. Each critique gets a verdict: "
+                    + "resolved, partly or open (an unanswered one is open). score is worked out on the server "
+                    + "from the verdicts: resolved counts 1, partly 0.5, open 0, as a share of 100. Nothing is "
+                    + "saved. Counts as one AI request; at least one answer is required.")
+    @PostMapping("/notes/{id}/stress-test/judge")
+    public StressJudgeResponse judgeStressTest(@AuthenticationPrincipal Jwt principal, @PathVariable UUID id,
+            @Valid @RequestBody StressJudgeRequest request) {
+        UUID userId = UUID.fromString(principal.getSubject());
+        return JwtService.isGuest(principal)
+                ? stressTest.judgeForGuest(userId, request)
+                : stressTest.judge(userId, id, request);
     }
 
     @Operation(summary = "Today's AI usage and limit for the current user or guest")

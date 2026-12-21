@@ -20,6 +20,7 @@ import 'package:qelvori/features/organize/domain/folder.dart';
 import 'package:qelvori/features/search/data/search_repository.dart';
 import 'package:qelvori/features/search/domain/search_hit.dart';
 import 'package:qelvori/features/premium/data/premium_repository.dart';
+import 'package:qelvori/features/stress_test/domain/stress_test.dart';
 
 const testUser = AppUser(id: 'u1', email: 'ceyda@example.com', name: 'Ceyda');
 
@@ -544,6 +545,44 @@ class FakeAiRepository implements AiRepository {
     return inversionAnswer;
   }
 
+  /// The notes and personas sent to the Stress Test.
+  final List<(String, StressPersona)> stressTests = [];
+  StressTest Function(Note note, StressPersona persona) stressTestAnswer = sampleStressTest;
+
+  /// The answers sent to the judge.
+  final List<Map<String, String>> judgedAnswers = [];
+  StressJudgement judgementAnswer = const StressJudgement(
+    verdicts: {
+      'c1': (verdict: Verdict.resolved, note: 'Concrete channel.'),
+      'c2': (verdict: Verdict.open, note: 'No answer yet.'),
+    },
+    score: 50,
+  );
+
+  /// When set, the stress test waits for it, so tests can see it working.
+  Completer<void>? stressGate;
+
+  @override
+  Future<StressTest> stressTest(Note note, StressPersona persona) async {
+    stressTests.add((note.id, persona));
+    await stressGate?.future;
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw failure;
+    }
+    return stressTestAnswer(note, persona);
+  }
+
+  @override
+  Future<StressJudgement> judgeStressTest(Note note, StressTest test, Map<String, String> answers) async {
+    judgedAnswers.add(Map.of(answers));
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw failure;
+    }
+    return judgementAnswer;
+  }
+
   /// What CV Tailor was asked to tune.
   final List<CvTailorInput> cvInputs = [];
   CvTailoring cvAnswer = sampleCvTailoring();
@@ -686,4 +725,24 @@ class FakePremiumRepository implements PremiumRepository {
     leaves++;
     onList = false;
   }
+}
+
+/// The text of the note the stress test tests use.
+const stressNoteContent = 'We will reach 10k users in month one.\nServers cost nothing.';
+
+/// Two critiques of [note], placed where their passages are in its text (-1 when they are not).
+StressTest sampleStressTest(Note note, StressPersona persona) {
+  Critique critique(String id, String quote, String comment) {
+    final at = note.content.indexOf(quote);
+    return Critique(id: id, quote: quote, start: at, end: at < 0 ? -1 : at + quote.length, comment: comment);
+  }
+
+  return StressTest(
+    sourceTitle: note.title,
+    persona: persona,
+    critiques: [
+      critique('c1', 'We will reach 10k users', 'Where do 10k users come from?'),
+      critique('c2', 'Servers cost nothing.', 'Servers never cost nothing.'),
+    ],
+  );
 }

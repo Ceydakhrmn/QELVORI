@@ -8,6 +8,8 @@ import '../../cv_tailor/data/cv_tailor_api.dart';
 import '../../cv_tailor/domain/cv_tailoring.dart';
 import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
+import '../../stress_test/data/stress_test_api.dart';
+import '../../stress_test/domain/stress_test.dart';
 import '../domain/ai_operation.dart';
 import '../domain/ai_result.dart';
 import '../domain/ai_usage.dart';
@@ -108,6 +110,25 @@ class AiRepository {
         options: Options(receiveTimeout: inversionTimeout),
       );
       return Inversion.fromJson(response.data!);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Stress Test: [persona] critiques the note, each critique anchored to a passage of it. The server reads
+  /// the note by its id; nothing is saved. Counts as one AI request.
+  Future<StressTest> stressTest(Note note, StressPersona persona) async {
+    try {
+      return await postStressTest(_dio, note, persona);
+    } on DioException catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Stress Test: Vori judges the answers; the score comes from the verdicts. Counts as one AI request.
+  Future<StressJudgement> judgeStressTest(Note note, StressTest test, Map<String, String> answers) async {
+    try {
+      return await postStressJudge(_dio, note, test, answers);
     } on DioException catch (e) {
       throw ApiException.from(e);
     }

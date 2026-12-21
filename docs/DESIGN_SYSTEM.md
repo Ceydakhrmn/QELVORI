@@ -375,7 +375,7 @@ Scaffold (zemin surface)
 ├─ AppBar(56)
 │  ├─ Geri
 │  ├─ Kayıt durumu: "Saving…" (12 dp spinner) / gri ✓ "Saved" (textDisabled ikon)
-│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Opposite universe, Incubate (3 days) / Stop incubation, Share, Archive, Move to trash)
+│  └─ Favori yıldızı · Edit/Preview segment anahtarı (kalem / göz ikonları) · ⋮ (Writing X-ray anahtarı, Opposite universe, Stress test, Incubate (3 days) / Stop incubation, Share, Archive, Move to trash)
 └─ SafeArea → Column
    ├─ Kaydedilemediyse tam genişlik hap şerit: ☁̸ "Couldn't save · Retry" (primaryLight zemin, primaryText) — dokununca tekrar kaydeder
    ├─ Başlık (headlineSmall 800) · klasör/etiket chip'leri · Divider
@@ -773,9 +773,45 @@ Scaffold
 ```
 
 - **Kaynak:** Ekran `?from=profile` ya da `?from=daily_limit` ile açılır; liste kaydında bu kaynak saklanır (`premium_interest.source`). Böylece hangi noktanın daha çok talep getirdiği görülür. Yeniden katılmak ilk kaydı ve ilk kaynağı korur.
-- **Günlük AI limiti:** Hesabın günlük AI hakkı bitince (sunucu 429 cevabında `"limit": "daily"` gönderir) hata mesajının yanında "Try again" yerine **"See Premium"** (TextButton, workspace_premium ikonu) çıkar: AI sonuç önizlemesi, AI Assistant cevabı, Idea Arena ve Karşıt Evren hata ekranları. Snackbar ile gösterilen hatalarda (CV Tailor, Idea Arena soru) "See Premium" snackbar eylemi olur. Dakikalık limitte (`"per_minute"`) ve misafir limitinde bu bağlantı çıkmaz.
+- **Günlük AI limiti:** Hesabın günlük AI hakkı bitince (sunucu 429 cevabında `"limit": "daily"` gönderir) hata mesajının yanında "Try again" yerine **"See Premium"** (TextButton, workspace_premium ikonu) çıkar: AI sonuç önizlemesi, AI Assistant cevabı, Idea Arena, Karşıt Evren ve Stress Test hata ekranları. Snackbar ile gösterilen hatalarda (CV Tailor, Idea Arena soru, Stress Test değerlendirmesi) "See Premium" snackbar eylemi olur. Dakikalık limitte (`"per_minute"`) ve misafir limitinde bu bağlantı çıkmaz.
 - **API:** `GET /api/v1/premium` → `{"interested": bool}` · `POST /api/v1/premium/interest` (isteğe bağlı gövde `{"source": "profile" | "daily_limit"}`; başka değer 400) · `DELETE /api/v1/premium/interest` (204). Yalnızca hesaplar; misafir jetonu 403 alır. Kaç kişinin listede olduğu kullanıcılara gösterilmez.
 
+
+### 5.19 Stress Test (Şeytanın Avukatı)
+
+Zorlu bir rol notu okur ve en zayıf yerlerine 3–6 eleştiri bırakır; her eleştiri notun gerçek bir pasajına bağlıdır. Kullanıcı her eleştiriye cevap yazar, Vori cevapları değerlendirir ve **Dayanıklılık Skoru** (Resilience score, 0–100) çıkar. Giriş noktası editörün ⋮ menüsündeki "Stress test" maddesidir (`gavel` ikonu). Not önce kaydedilir; boşsa "Write something first, then stress test it." gösterilir. Rota: `/stress-test/:id`.
+
+```
+Scaffold (PopScope: kaydedilmemiş cevap varsa "Leave the stress test?" sorulur: Stay / Leave)
+├─ AppBar: Geri · "Stress test" · sonuç gelince sağda yer imi ikonu (tooltip "Save as new note")
+└─ Gövde
+   ├─ Rol seçimi: ListView(padding screen)
+   │  ├─ Vori (96, güler yüzlü, `mood: 0.3`) · "Who should test “<başlık>”?" (titleLarge)
+   │  ├─ Açıklama (bodyMedium, textSecondary; "Uses one AI request.")
+   │  └─ Üç satır (surface, border, AppRadius.card; ListTile): primaryLight daire içinde ikon ·
+   │     Tough investor (trending_up) · Picky customer (shopping_bag) · Senior architect (architecture)
+   ├─ Yükleniyor: Vori (120, aşağı-sola bakar, hafif endişeli) · "Vori is playing the <rol>…" ·
+   │  "Looking for the weakest lines of your note." · CircularProgressIndicator
+   ├─ Hata: üzgün Vori · mesaj · "Try again" (günlük limitte "See Premium") · "Choose someone else"
+   └─ Sonuç: Column
+      ├─ Skor başlığı: Vori (64; skor düşükken endişeli, yüksekken güler yüzlü, `mood` −0.5…0.5) ·
+      │  "Resilience score" (labelLarge) · "<skor> / 100" (headlineSmall) · 8 dp çubuk
+      │  (< 34 error, < 67 warning, üstü success; zemin border) · durum metni (bodySmall, textSecondary)
+      ├─ Divider
+      ├─ ListView: "<Rol> left N critiques…" · notun metni (bodyLarge, satır aralığı 1.5)
+      │  ├─ Eleştirilen pasaj: primaryLight zemin, onPrimaryLight yazı + numara rozeti (20 dp, primary daire)
+      │  └─ Pasajın bittiği satırın hemen altında eleştiri kartı (surface, %35 primary kenarlık,
+      │     AppRadius.card, AppShadows.soft): rozet · rol ikonu ve adı (primaryText) · karar hapı ·
+      │     eleştiri (bodyLarge) · "Vori: <not>" (bodySmall) · "Your answer…" alanı (2–6 satır)
+      └─ Alt bar (SafeArea): "Save" (OutlinedButton, note_add) · "Ask Vori to judge" (FilledButton, gavel,
+         kalan genişlik; en az bir cevap yoksa pasif)
+```
+
+- **Skor:** Sunucuda ve cihazda aynı ölçek: çözüldü (resolved) 1, kısmen (partly) 0,5, açık (open) 0 puan; skor bunların ortalamasının 100 üzerinden değeridir. Cevap yazıldıkça skor cihazda anlık hesaplanır: en az 20 karakterlik her cevap "kısmen" sayılır, yani tahmin en fazla 50 olur ("Estimate · answers count half until Vori judges them"). Gerçek skoru "Ask Vori to judge" verir ("Judged by Vori"); bu skor modelin tahmini değildir, sunucu kararlardan hesaplar. Bir cevap değişince o cevabın kararı silinir ve skor yeniden tahmine döner ("Answers changed · ask Vori to judge again").
+- **Karar hapları:** Resolved (successLight zemin, success), Partly (primaryLight, onPrimaryLight), Still open (errorLight, error). Cevapsız eleştiri modele sorulmadan "open" sayılır.
+- **Alıntı kontrolü:** Sunucu her eleştirinin alıntısını notta arar; boşluk ve satır sonu farkları, kıvrık tırnak ve tireler yok sayılır. Bulunamayan eleştiri atılır, çakışan pasajlardan yalnızca ilki kalır. `start`/`end` sunucuda notun kendi karakterlerine göre hesaplanır ve `quote` notun kendi metni olarak döner. Uygulama yeri tutmazsa alıntıyı metinde yeniden arar; hiç bulamazsa kartı en sonda gösterir.
+- **"Save" (ya da üst bardaki yer imi):** "Stress test · <başlık>" adlı yeni not: rol, skor (tahmin mi Vori'nin kararı mı), her eleştiri için başlık, alıntı (`>`), "My answer" ve varsa Vori'nin kararı. Orijinal not değişmez; kayıttan sonra yeni nota geçilir.
+- Hiçbir şey sunucuda saklanmaz. Hesapta not id ile okunur; misafirde notun başlığı ve metni gönderilir. Eleştiri almak ve değerlendirme ayrı ayrı birer AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
 
 ---
 
@@ -830,6 +866,7 @@ Kurallar:
 | AI Assistant sohbeti (My Knowledge / General AI, kaynak hapları, kaydet/kopyala/tekrar sor) | Uygulandı; notlar tam metin aramayla bulunuyor, anlam bazlı arama sonraki adım |
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
+| Stress Test / Şeytanın Avukatı (3 rol, pasaja bağlı eleştiriler, cevaplar, Vori'nin kararı, sunucuda hesaplanan Dayanıklılık Skoru, yeni not olarak kaydedilir) | Uygulandı |
 | CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; ATS uyarıları, yer tutucu kontrolü; sonuç editörde yeni not, Share) | Uygulandı |
 | QELVORI Premium bekleme listesi (Profil ve günlük AI limitinden giriş, kaynak kaydı; ödeme yok) | Uygulandı (Aşama 1); abonelik Aşama 2 |
 | Tablet ve web yerleşimleri | Yapılacak |
