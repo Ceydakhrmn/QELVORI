@@ -18,6 +18,8 @@ public enum AiOperation {
     INCUBATE("Add the next layer to an incubating idea (problem and audience, challenges, first steps)."),
     INVERT("Invert the note's logical polarity: the Opposite Universe."),
     CV_TAILOR("Tune a CV to a job posting with surgical edits (CV Tailor)."),
+    STRESS_TEST("Critique a note as a demanding persona: the Stress Test."),
+    STRESS_JUDGE("Judge the user's answers to a Stress Test's critiques."),
     DEBATE_ASK("Answer the user's question to an Idea Arena debate from both notes' side."),
     ASK("Answer the question about the text. Base the answer on the text; if the text does not contain "
             + "the answer, say so briefly and then answer from general knowledge, making clear which is which.");

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/arena/presentation/arena_screen.dart';
 import '../../features/cv_tailor/presentation/cv_tailor_screen.dart';
 import '../../features/inversion/presentation/inversion_screen.dart';
+import '../../features/stress_test/presentation/stress_test_screen.dart';
 import '../../features/assistant/presentation/assistant_screen.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/change_password_screen.dart';
@@ -147,6 +148,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/invert/:id',
         builder: (context, state) => InversionScreen(noteId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/stress-test/:id',
+        builder: (context, state) => StressTestScreen(noteId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/trash', builder: (context, state) => const TrashScreen()),
       GoRoute(path: '/statistics', builder: (context, state) => const StatisticsScreen()),

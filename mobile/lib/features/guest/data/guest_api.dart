@@ -14,6 +14,8 @@ import '../../cv_tailor/data/cv_tailor_api.dart';
 import '../../cv_tailor/domain/cv_tailoring.dart';
 import '../../inversion/domain/inversion.dart';
 import '../../notes/domain/note.dart';
+import '../../stress_test/data/stress_test_api.dart';
+import '../../stress_test/domain/stress_test.dart';
 import '../domain/guest_limits.dart';
 import 'guest_store.dart';
 import 'local_repositories.dart';
@@ -208,6 +210,31 @@ class GuestAiRepository implements AiRepository {
       );
       await _countOne();
       return Inversion.fromJson(response.data!);
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  /// A guest's note is only on the device, so its text is sent along.
+  @override
+  Future<StressTest> stressTest(Note note, StressPersona persona) async {
+    await _requireRequestLeft();
+    try {
+      final test = await postStressTest(_dio, note, persona, sendText: true);
+      await _countOne();
+      return test;
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
+  @override
+  Future<StressJudgement> judgeStressTest(Note note, StressTest test, Map<String, String> answers) async {
+    await _requireRequestLeft();
+    try {
+      final judgement = await postStressJudge(_dio, note, test, answers, sendText: true);
+      await _countOne();
+      return judgement;
     } on DioException catch (e) {
       return _fail(e);
     }

@@ -10,19 +10,19 @@ import java.util.List;
  * spaces and line breaks differ from the CV's (PDF and DOCX text often breaks lines mid-sentence), and
  * curly quotes and dashes count as their plain forms.
  */
-final class CvEdits {
+public final class CvEdits {
 
     private CvEdits() {
     }
 
     /** Where {@code original} is in {@code cv}: [start, end) in the CV's own characters, or null. */
-    record Span(int start, int end) {
-        boolean overlaps(Span other) {
+    public record Span(int start, int end) {
+        public boolean overlaps(Span other) {
             return start < other.end && other.start < end;
         }
     }
 
-    static Span locate(String cv, String original) {
+    public static Span locate(String cv, String original) {
         String needle = collapse(original).text().strip();
         if (needle.isEmpty()) {
             return null;

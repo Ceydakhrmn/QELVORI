@@ -251,6 +251,20 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     await context.push('/invert/$id');
   }
 
+  /// "Stress test": a demanding persona critiques the note and the user answers each critique.
+  Future<void> _openStressTest() async {
+    final id = await _savedNoteId();
+    if (id == null || !mounted) {
+      return;
+    }
+    if (_content.text.trim().isEmpty) {
+      _showMessage('Write something first, then stress test it.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await context.push('/stress-test/$id');
+  }
+
   Future<void> _stopIncubation() async {
     final id = _autosaver?.note?.id;
     if (id == null) {
@@ -527,6 +541,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   'xray' => _toggleXray(),
                   'incubate' => _startIncubation(),
                   'invert' => _openInversion(),
+                  'stress' => _openStressTest(),
                   'share' => _share(),
                   'stop-incubation' => _stopIncubation(),
                   _ => _archiveOrTrash(trash: action == 'trash'),
@@ -546,6 +561,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   const PopupMenuItem(
                     value: 'invert',
                     child: ListTile(leading: Icon(Icons.flip_outlined), title: Text('Opposite universe')),
+                  ),
+                  const PopupMenuItem(
+                    value: 'stress',
+                    child: ListTile(leading: Icon(Icons.gavel_rounded), title: Text('Stress test')),
                   ),
                   if (_incubation?.incubationStage == null)
                     const PopupMenuItem(
