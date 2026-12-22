@@ -11,6 +11,7 @@ import com.qelvori.auth.exception.InvalidRefreshTokenException;
 import com.qelvori.auth.exception.InvalidResetCodeException;
 import com.qelvori.auth.exception.WrongPasswordException;
 import com.qelvori.folder.exception.FolderNotFoundException;
+import com.qelvori.ghost.exception.GhostNotFoundException;
 import com.qelvori.guest.exception.GuestExpiredException;
 import com.qelvori.guest.exception.GuestLimitException;
 import com.qelvori.note.exception.NoteNotFoundException;
@@ -45,7 +46,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler({NoteNotFoundException.class, UserNotFoundException.class, FolderNotFoundException.class,
-            TagNotFoundException.class})
+            TagNotFoundException.class, GhostNotFoundException.class})
     public ProblemDetail handleNotFound(RuntimeException ex) {
         return problem(HttpStatus.NOT_FOUND, "Resource not found", ex.getMessage());
     }

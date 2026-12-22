@@ -360,9 +360,10 @@ Scaffold
 ```
 Scaffold
 ├─ AppBar: başlık klasör adı / "#tag" / "Favorites" (sekme stili) / "Archive";
-│          klasör ve etikette more menüsü (Rename, Delete)
+│          klasörde radar ikonu ("Find gaps", §5.20); klasör ve etikette more menüsü (Rename, Delete)
 ├─ FAB.extended("New note", edit_outlined) — Favorites ve Archive'da yok
 └─ RefreshIndicator → ListView.separated(padding 16, 8, 16, 96; aralık 10) → QelvoriNoteCard
+   └─ klasörde listenin sonunda: FolderGhosts (hayalet notlar, §5.20)
 ```
 
 Boş durumlar: Favorites "No favorites yet", Archive "The archive is empty", klasör "This folder is empty", etiket "No notes with this tag".
@@ -773,7 +774,7 @@ Scaffold
 ```
 
 - **Kaynak:** Ekran `?from=profile` ya da `?from=daily_limit` ile açılır; liste kaydında bu kaynak saklanır (`premium_interest.source`). Böylece hangi noktanın daha çok talep getirdiği görülür. Yeniden katılmak ilk kaydı ve ilk kaynağı korur.
-- **Günlük AI limiti:** Hesabın günlük AI hakkı bitince (sunucu 429 cevabında `"limit": "daily"` gönderir) hata mesajının yanında "Try again" yerine **"See Premium"** (TextButton, workspace_premium ikonu) çıkar: AI sonuç önizlemesi, AI Assistant cevabı, Idea Arena, Karşıt Evren ve Stress Test hata ekranları. Snackbar ile gösterilen hatalarda (CV Tailor, Idea Arena soru, Stress Test değerlendirmesi) "See Premium" snackbar eylemi olur. Dakikalık limitte (`"per_minute"`) ve misafir limitinde bu bağlantı çıkmaz.
+- **Günlük AI limiti:** Hesabın günlük AI hakkı bitince (sunucu 429 cevabında `"limit": "daily"` gönderir) hata mesajının yanında "Try again" yerine **"See Premium"** (TextButton, workspace_premium ikonu) çıkar: AI sonuç önizlemesi, AI Assistant cevabı, Idea Arena, Karşıt Evren ve Stress Test hata ekranları. Snackbar ile gösterilen hatalarda (CV Tailor, Idea Arena soru, Stress Test değerlendirmesi, Hayalet Notlar taraması ve taslağı) "See Premium" snackbar eylemi olur. Dakikalık limitte (`"per_minute"`) ve misafir limitinde bu bağlantı çıkmaz.
 - **API:** `GET /api/v1/premium` → `{"interested": bool}` · `POST /api/v1/premium/interest` (isteğe bağlı gövde `{"source": "profile" | "daily_limit"}`; başka değer 400) · `DELETE /api/v1/premium/interest` (204). Yalnızca hesaplar; misafir jetonu 403 alır. Kaç kişinin listede olduğu kullanıcılara gösterilmez.
 
 
@@ -812,6 +813,36 @@ Scaffold (PopScope: kaydedilmemiş cevap varsa "Leave the stress test?" sorulur:
 - **Alıntı kontrolü:** Sunucu her eleştirinin alıntısını notta arar; boşluk ve satır sonu farkları, kıvrık tırnak ve tireler yok sayılır. Bulunamayan eleştiri atılır, çakışan pasajlardan yalnızca ilki kalır. `start`/`end` sunucuda notun kendi karakterlerine göre hesaplanır ve `quote` notun kendi metni olarak döner. Uygulama yeri tutmazsa alıntıyı metinde yeniden arar; hiç bulamazsa kartı en sonda gösterir.
 - **"Save" (ya da üst bardaki yer imi):** "Stress test · <başlık>" adlı yeni not: rol, skor (tahmin mi Vori'nin kararı mı), her eleştiri için kısa bir başlık (`### Critique N`), alıntı (`>`), eleştirinin kendisi ("**<Rol>:** …", düz metin; uzun eleştiri dev başlığa dönüşmez), "My answer" ve varsa Vori'nin kararı. Orijinal not değişmez; kayıttan sonra yeni nota geçilir.
 - Hiçbir şey sunucuda saklanmaz. Hesapta not id ile okunur; misafirde notun başlığı ve metni gönderilir. Eleştiri almak ve değerlendirme ayrı ayrı birer AI hakkı sayılır (hesapta günde 50 / dakikada 10, misafirde günde 3).
+
+### 5.20 Hayalet Notlar (Ghost Notes)
+
+Vori bir klasörün notlarını okur ve notların hiç değinmediği konuları **hayalet not** olarak gösterir: "Veritabanını ve ekranları yazmışsın ama güvenliğe hiç değinmemişsin" gibi. Her hayaletin bir konusu, kısa bir gerekçesi, 3 başlangıç sorusu ve dayandığı notlar vardır. İlk sürümde yalnızca klasörler taranır. Bileşenler `features/ghost_notes/presentation/ghost_notes.dart` içindedir.
+
+```
+FolderGhosts (klasör listesinin sonunda, üstten AppSpacing.md)
+├─ Row: radar_rounded (primaryText) · "Ghost notes" / "Ghost notes · N" (titleSmall) · TextButton "Find gaps" / "Scan again"
+│        (en az 2 metinli not yoksa buton yok)
+├─ Tarama sürerken: Vori (FoxPose lookX 0.5, lookY 0.2; ileri bakar, uykulu görünmez) · "Vori is looking for what's missing…" · LinearProgressIndicator
+├─ Hiç taranmamışsa açıklama (textSecondary): "Vori can read this folder…" ya da "Add at least two notes with text…"
+├─ Taranmış ama boşsa: "No gaps right now. Scan again after you add more notes."
+├─ Klasör taramadan sonra değiştiyse şerit: update_rounded · "Folder changed since the last scan" (primaryLight zemin, onPrimaryLight yazı, AppRadius.card)
+└─ GhostCard × N (aralık AppSpacing.sm)
+
+GhostCard
+└─ Opacity(ghostCardOpacity = 0.6) → kesikli kenarlık (textSecondary, 1.2 px, 5 px çizgi / 5 px boşluk, AppRadius.md)
+   └─ Material(surfaceMuted, AppRadius.card) → InkWell → Row:
+      blur_on_rounded ikon kutusu (border zemin, noteIconTile) · "Missing" (labelSmall) · konu (titleMedium, textPrimary)
+      · gerekçe (bodySmall, textSecondary, en fazla 3 satır) · chevron_right
+```
+
+- Kart yarı saydamdır ve kenarı kesiklidir; gerçek bir not gibi okunmaz. Açık temada açık, koyu temada koyu yüzey kullanır (`surfaceMuted`); ters renkli yüzey yoktur.
+- **"Find gaps"** (başlıktaki TextButton ya da AppBar'daki radar ikonu): bir AI hakkı. Klasörde 2'den az metinli not varsa istek atılmaz, "Add at least two notes with text to find gaps." snackbar'ı çıkar. Hiç boşluk bulunmazsa "Vori found no gaps in this folder." gösterilir. Yeni tarama açık kartların yerini alır.
+- **Karta dokunmak hak harcamaz:** sorular taramayla birlikte gelir. Alt sayfa (showModalBottomSheet, sürükleme tutamağı): Vori (FoxPose mood 0.2, lookY 0.3) · "Missing in <klasör>" · konu (titleLarge) · gerekçe · dayandığı notlar (primaryLight Chip) · "Answer what you can; Vori writes the first draft from it." · 3 soru, her birinin altında TextField ("Your answer (optional)") · FilledButton.icon **"Create draft"** · TextButton **"Not relevant"**.
+- **"Create draft":** bir AI hakkı. Cevaplardan klasöre yeni bir not yazılır ve editörde açılır; notun ilk satırı "> **Draft** · Vori wrote this from your answers. Check it and make it yours." olur, bilinmeyen yerler "[to decide: …]" diye bırakılır. Hayalet kapanır; taslak klasör "değişti" sayılmaz.
+- **"Not relevant":** kart kalkar, "Vori won't suggest "<konu>" for this folder again." gösterilir. Kapatılan konu o klasörde bir daha önerilmez.
+- **Çakışma kontrolü** sunucuda yapılır ve büyük/küçük harf, aksan (ı/i, ü/u…), noktalama, boşluk, sözcük sırası, küçük bağlaçlar (and, the, ve, ile…) ve çoğul/-ing ekleri (Tests/Testing, izinler/izin) yok sayılır: bir notun başlığı konuyu zaten karşılıyorsa, konu kapatılmış bir konuyla ya da aynı taramadaki başka bir hayaletle aynıysa önerilmez. Dayandığı notlar klasörde yoksa hayalet atılır. Bir taramada en fazla 5 hayalet çıkar.
+- **Saklama:** hesapta hayaletler sunucuda tutulur (`ghost_notes`, `ghost_scans`); klasörü açmak AI hakkı harcamaz. Misafirde notların metni gönderilir, hayaletler ve kapatılan konular cihazda guest verisiyle birlikte saklanır; tarama ve taslak günlük 3 AI hakkından düşer. Klasör silinince hayaletleri de silinir.
+- Günlük limit dolunca snackbar'da "See Premium" eylemi çıkar (§5.18).
 
 ---
 
@@ -867,6 +898,7 @@ Kurallar:
 | Idea Arena (iki not tartışır, Vori hakemlik eder, sentez notu kaydedilir) | Uygulandı |
 | Karşıt Evren (notun mantıksal kutbu tersine çevrilir, yan yana / bölünmüş görünüm, yeni not olarak kaydedilir) | Uygulandı |
 | Stress Test / Şeytanın Avukatı (3 rol, pasaja bağlı eleştiriler, cevaplar, Vori'nin kararı, sunucuda hesaplanan Dayanıklılık Skoru, yeni not olarak kaydedilir) | Uygulandı |
+| Hayalet Notlar (klasörün eksik konuları yarı saydam kartlar; 3 soru, cevaplardan taslak not; "Not relevant"; normalize çakışma kontrolü; misafirde cihazda) | Uygulandı |
 | CV Tailor (ilan metni/resmi + CV notu/metni/dosyası; tek tek kabul/ret/düzenle, canlı skor; ATS uyarıları, yer tutucu kontrolü; sonuç editörde yeni not, Share) | Uygulandı |
 | QELVORI Premium bekleme listesi (Profil ve günlük AI limitinden giriş, kaynak kaydı; ödeme yok) | Uygulandı (Aşama 1); abonelik Aşama 2 |
 | Tablet ve web yerleşimleri | Yapılacak |

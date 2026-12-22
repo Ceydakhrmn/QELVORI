@@ -19,6 +19,8 @@ import 'package:qelvori/features/organize/data/tags_repository.dart';
 import 'package:qelvori/features/organize/domain/folder.dart';
 import 'package:qelvori/features/search/data/search_repository.dart';
 import 'package:qelvori/features/search/domain/search_hit.dart';
+import 'package:qelvori/features/ghost_notes/data/ghost_repository.dart';
+import 'package:qelvori/features/ghost_notes/domain/ghost_note.dart';
 import 'package:qelvori/features/premium/data/premium_repository.dart';
 import 'package:qelvori/features/stress_test/domain/stress_test.dart';
 
@@ -746,3 +748,82 @@ StressTest sampleStressTest(Note note, StressPersona persona) {
     ],
   );
 }
+
+/// Ghost notes kept in memory; a scan returns [scanAnswer], a draft creates a note in [notes].
+class FakeGhostRepository implements GhostRepository {
+  FakeGhostRepository({this.notes});
+
+  final FakeNotesRepository? notes;
+  final Map<String, GhostList> lists = {};
+  List<GhostNote> scanAnswer = sampleGhosts;
+  final List<String> scans = [];
+  final List<({String ghost, List<String> answers})> drafts = [];
+  final List<String> dismissed = [];
+  int failuresLeft = 0;
+  ApiException failure = const ApiException('AI unavailable right now.');
+
+  /// When set, a scan waits for it, so tests can see it working.
+  Completer<void>? scanGate;
+
+  void _fail() {
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw failure;
+    }
+  }
+
+  @override
+  Future<GhostList> list(Folder folder) async => lists[folder.id] ?? GhostList.empty;
+
+  @override
+  Future<GhostList> scan(Folder folder) async {
+    scans.add(folder.id);
+    await scanGate?.future;
+    _fail();
+    return lists[folder.id] = GhostList(ghosts: scanAnswer, scannedAt: DateTime(2026, 12, 22));
+  }
+
+  @override
+  Future<Note> draft(Folder folder, GhostNote ghost, List<String> answers) async {
+    drafts.add((ghost: ghost.id, answers: answers));
+    _fail();
+    final note = await notes!.create(
+      title: '${ghost.topic} plan',
+      content: '> **Draft** · Vori wrote this from your answers.\n\n${answers.join('\n')}',
+      folderId: folder.id,
+    );
+    final list = lists[folder.id]!;
+    lists[folder.id] = GhostList(
+      ghosts: list.ghosts.where((g) => g.id != ghost.id).toList(),
+      scannedAt: list.scannedAt,
+    );
+    return note;
+  }
+
+  @override
+  Future<void> dismiss(Folder folder, GhostNote ghost) async {
+    dismissed.add(ghost.topic);
+    final list = lists[folder.id]!;
+    lists[folder.id] = GhostList(
+      ghosts: list.ghosts.where((g) => g.id != ghost.id).toList(),
+      scannedAt: list.scannedAt,
+    );
+  }
+}
+
+const sampleGhosts = [
+  GhostNote(
+    id: 'g1',
+    topic: 'Security',
+    reason: 'You wrote about the database and screens, but nothing about security.',
+    questions: ['Who can see the data?', 'How are passwords kept?', 'What if a phone is lost?'],
+    basedOn: [(id: 'n1', title: 'Database')],
+  ),
+  GhostNote(
+    id: 'g2',
+    topic: 'Testing',
+    reason: 'Nothing says how the app is tested.',
+    questions: ['Which tests?', 'Who tests?', 'When?'],
+    basedOn: [(id: 'n2', title: 'Screens')],
+  ),
+];

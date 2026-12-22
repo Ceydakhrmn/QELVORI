@@ -16,6 +16,9 @@ class GuestLocalData {
   List<Note> trash = [];
   List<Folder> folders = [];
   List<NoteTag> tags = [];
+
+  /// Ghost notes by folder id: the open ghosts, the dismissed topics and the last scan.
+  Map<String, Map<String, dynamic>> ghosts = {};
   bool _loaded = false;
   int _counter = 0;
 
@@ -34,6 +37,10 @@ class GuestLocalData {
       trash = list('trash').map(Note.fromJson).toList();
       folders = list('folders').map(Folder.fromJson).toList();
       tags = list('tags').map(NoteTag.fromJson).toList();
+      ghosts = {
+        for (final entry in ((data['ghosts'] as Map?) ?? const {}).entries)
+          entry.key as String: (entry.value as Map).cast<String, dynamic>(),
+      };
     }
     _loaded = true;
   }
@@ -47,6 +54,7 @@ class GuestLocalData {
         'trash': [for (final n in trash) n.toJson()],
         'folders': [for (final f in folders) f.toJson()],
         'tags': [for (final t in tags) t.toJson()],
+        'ghosts': ghosts,
       }),
     );
   }
@@ -57,6 +65,7 @@ class GuestLocalData {
     trash = [];
     folders = [];
     tags = [];
+    ghosts = {};
     _loaded = true;
     await (await SharedPreferences.getInstance()).remove(_key);
   }
