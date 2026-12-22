@@ -155,7 +155,8 @@ List<({String text, String? critiqueId})> highlightRuns(String content, List<Cri
   return runs;
 }
 
-/// The stress test written out as a note: the score, then every critique with the answer and the verdict.
+/// The stress test written out as a note: the score, then for every critique a short heading, the passage,
+/// the critique, the answer and the verdict. The critique stays body text, so a long one is not a huge heading.
 ({String title, String content}) stressTestNote({
   required StressTest test,
   required Map<String, String> answers,
@@ -171,9 +172,11 @@ List<({String text, String? critiqueId})> highlightRuns(String content, List<Cri
     final verdict = judgement?.verdicts[critique.id];
     out
       ..writeln()
-      ..writeln('## ${i + 1}. ${critique.comment}')
+      ..writeln('### Critique ${i + 1}')
       ..writeln()
       ..writeln('> ${critique.quote.replaceAll('\n', '\n> ')}')
+      ..writeln()
+      ..writeln('**${test.persona.label}:** ${critique.comment}')
       ..writeln()
       ..writeln('**My answer:** ${answer.isEmpty ? '_No answer yet._' : answer}');
     if (verdict != null) {

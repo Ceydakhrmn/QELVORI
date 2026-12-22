@@ -93,11 +93,32 @@ void main() {
       expect(note.title, 'Stress test · Launch plan');
       expect(note.content, contains('**Persona:** Senior architect'));
       expect(note.content, contains('**Resilience score:** 25/100 (judged by Vori)'));
-      expect(note.content, contains('## 1. From where?\n\n> reach 10k\n\n**My answer:** Campus cafes.'));
+      expect(
+        note.content,
+        contains('### Critique 1\n\n> reach 10k\n\n**Senior architect:** From where?\n\n**My answer:** Campus cafes.'),
+      );
       expect(note.content, contains('**Vori:** Partly · How many?'));
-      expect(note.content, contains('## 2. Never.'));
+      expect(note.content, contains('### Critique 2\n\n> cost nothing\n\n**Senior architect:** Never.'));
       expect(note.content, contains('**My answer:** _No answer yet._'));
     });
+  });
+
+  test('a long critique stays body text under a short heading', () {
+    final long = 'Where do the users come from, what does each one cost and why would they stay? ' * 3;
+    final note = stressTestNote(
+      test: StressTest(
+        sourceTitle: 'Plan',
+        persona: StressPersona.toughInvestor,
+        critiques: [Critique(id: 'c1', quote: 'reach 10k', start: 8, end: 17, comment: long.trim())],
+      ),
+      answers: const {},
+      judgement: null,
+      score: 0,
+    );
+
+    final headings = note.content.split('\n').where((line) => line.startsWith('#')).toList();
+    expect(headings, ['### Critique 1']);
+    expect(note.content, contains('**Tough investor:** ${long.trim()}'));
   });
 
   group('requests', () {
