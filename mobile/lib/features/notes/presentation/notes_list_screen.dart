@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../ghost_notes/presentation/ghost_notes.dart';
 import '../../organize/domain/folder.dart';
 import '../../organize/presentation/organize_actions.dart';
 import '../../organize/presentation/organize_controllers.dart';
@@ -45,6 +46,7 @@ class NotesListScreen extends ConsumerWidget {
         ),
         toolbarHeight: view.kind == NotesViewKind.favorites ? 64 : null,
         actions: [
+          if (folder != null && notes.value != null) FindGapsButton(folder: folder, notes: notes.value!),
           if (folder != null) _FolderMenu(folder: folder),
           if (tag != null) _TagMenu(tag: tag),
         ],
@@ -74,9 +76,11 @@ class NotesListScreen extends ConsumerWidget {
                     16,
                     view.kind == NotesViewKind.favorites ? AppSpacing.navClearance : AppSpacing.listEnd,
                   ),
-                  itemCount: items.length,
+                  // a folder ends with its ghost notes: the topics its notes never cover
+                  itemCount: items.length + (folder == null ? 0 : 1),
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => actions.card(items[index]),
+                  itemBuilder: (context, index) =>
+                      index < items.length ? actions.card(items[index]) : FolderGhosts(folder: folder!, notes: items),
                 ),
         ),
       ),

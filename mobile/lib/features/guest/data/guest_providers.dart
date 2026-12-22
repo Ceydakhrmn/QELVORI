@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../presentation/upgrade_prompt.dart';
 import 'guest_api.dart';
+import 'guest_ghosts.dart';
 import 'guest_local_data.dart';
 import 'guest_store.dart';
 import 'local_repositories.dart';
@@ -45,5 +46,13 @@ final guestAiRepositoryProvider = Provider<GuestAiRepository>(
     ref.watch(guestStoreProvider),
     ref.watch(localNotesRepositoryProvider),
     _prompt(ref),
+  ),
+);
+
+final guestGhostRepositoryProvider = Provider<GuestGhostRepository>(
+  (ref) => GuestGhostRepository(
+    ref.watch(guestAiRepositoryProvider),
+    ref.watch(guestLocalDataProvider),
+    ref.watch(localNotesRepositoryProvider),
   ),
 );

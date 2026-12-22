@@ -105,6 +105,18 @@ class GuestAiRepository implements AiRepository {
 
   Future<void> _countOne() async => _store.setAiUsedToday(await _store.aiUsedToday() + 1);
 
+  /// One AI request of another feature (ghost notes), under the same daily limit and counting.
+  Future<T> request<T>(Future<T> Function(Dio dio) call) async {
+    await _requireRequestLeft();
+    try {
+      final result = await call(_dio);
+      await _countOne();
+      return result;
+    } on DioException catch (e) {
+      return _fail(e);
+    }
+  }
+
   @override
   Future<AiResult> execute({
     required AiOperation operation,

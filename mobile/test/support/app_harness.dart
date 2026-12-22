@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qelvori/app.dart';
 import 'package:qelvori/features/ai/data/ai_repository.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
+import 'package:qelvori/features/ghost_notes/data/ghost_repository.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
 import 'package:qelvori/features/organize/data/folders_repository.dart';
 import 'package:qelvori/features/organize/data/tags_repository.dart';
@@ -19,6 +20,7 @@ Future<void> pumpSignedInApp(
   FakeTagsRepository? tags,
   FakeSearchRepository? search,
   FakeAiRepository? ai,
+  FakeGhostRepository? ghosts,
   List overrides = const [],
 }) async {
   // a phone-sized screen
@@ -35,6 +37,7 @@ Future<void> pumpSignedInApp(
         tagsRepositoryProvider.overrideWithValue(tags ?? FakeTagsRepository()),
         searchRepositoryProvider.overrideWithValue(search ?? FakeSearchRepository()),
         aiRepositoryProvider.overrideWithValue(ai ?? FakeAiRepository()),
+        ghostRepositoryProvider.overrideWithValue(ghosts ?? FakeGhostRepository(notes: notes)),
         ...overrides,
       ],
       child: const QelvoriApp(),

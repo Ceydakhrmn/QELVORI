@@ -20,6 +20,8 @@ public enum AiOperation {
     CV_TAILOR("Tune a CV to a job posting with surgical edits (CV Tailor)."),
     STRESS_TEST("Critique a note as a demanding persona: the Stress Test."),
     STRESS_JUDGE("Judge the user's answers to a Stress Test's critiques."),
+    GAP_SCAN("Find the topics a folder's notes never cover: ghost notes."),
+    GHOST_DRAFT("Write a draft note for a ghost note from the user's answers."),
     DEBATE_ASK("Answer the user's question to an Idea Arena debate from both notes' side."),
     ASK("Answer the question about the text. Base the answer on the text; if the text does not contain "
             + "the answer, say so briefly and then answer from general knowledge, making clear which is which.");

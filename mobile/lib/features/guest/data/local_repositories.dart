@@ -282,6 +282,7 @@ class LocalFoldersRepository implements FoldersRepository {
     await _writable();
     await _data.load();
     _data.folders.removeWhere((f) => f.id == id);
+    _data.ghosts.remove(id);
     // like the server: the folder's notes stay, outside any folder
     Note unfiled(Note n) => n.folderId == id
         ? Note(

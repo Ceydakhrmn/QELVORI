@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/ai/execute", "/api/v1/ai/ask", "/api/v1/ai/usage",
                                 "/api/v1/ai/notes/debate", "/api/v1/ai/notes/debate/ask", "/api/v1/ai/notes/*/invert",
                                 "/api/v1/ai/notes/*/stress-test", "/api/v1/ai/notes/*/stress-test/judge",
+                                "/api/v1/ai/folders/gaps", "/api/v1/ai/ghosts/draft",
                                 "/api/v1/ai/cv/tailor")
                         .authenticated()
                         .anyRequest().access((authentication, context) -> new AuthorizationDecision(
