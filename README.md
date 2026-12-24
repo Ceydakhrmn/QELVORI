@@ -37,6 +37,8 @@ Open **http://localhost:8080/swagger-ui.html** in the browser while the app is r
 
 The raw OpenAPI document is available at http://localhost:8080/v3/api-docs.
 
+On a real server, start the backend with the environment variable `SPRING_PROFILES_ACTIVE=prod` (in the server's settings, not in `.env`): the API docs are then off (404). Set `API_DOCS_ENABLED=true` to turn them on there for a while.
+
 ### Environment variables
 
 | Variable | Default |

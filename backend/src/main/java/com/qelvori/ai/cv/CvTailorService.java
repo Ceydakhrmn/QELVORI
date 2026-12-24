@@ -13,6 +13,7 @@ import com.qelvori.guest.service.GuestService;
 import com.qelvori.note.service.NoteService;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -271,19 +272,20 @@ public class CvTailorService {
             "applications", "testing", "based", "web");
 
     /**
-     * True when the edit swaps a technology for a bigger or related one the CV never names: the new text
-     * holds a posting keyword the CV lacks, and the replaced text has only a part of it. "Spring" becomes
-     * "Spring Boot", "Java" becomes "JavaScript", "SQL" becomes "PostgreSQL". Adding a generic word
-     * ("REST" to "REST API") is not an upgrade.
+     * True when the edit brings in a bigger or related technology the CV never names: the new text holds a
+     * posting keyword the CV lacks, and the CV has only a part of it, in this line or anywhere else.
+     * "Spring" becomes "Spring Boot", "Java" becomes "JavaScript", "SQL" becomes "PostgreSQL", also when
+     * the CV says "Spring" in its skills and the edit adds "Spring Boot" to the summary. Adding a generic
+     * word ("REST" to "REST API") is not an upgrade.
      */
     static boolean upgradesTechnology(String cv, CvTailorResponse.CvEdit edit, List<String> keywords) {
-        List<String> replaced = CvKeywords.tokens(edit.originalText());
+        Set<String> cvWords = new LinkedHashSet<>(CvKeywords.tokens(cv));
         for (String keyword : keywords) {
             if (CvKeywords.contains(cv, keyword) || !CvKeywords.contains(edit.suggestedText(), keyword)) {
                 continue;
             }
             List<String> parts = CvKeywords.tokens(keyword);
-            for (String word : replaced) {
+            for (String word : cvWords) {
                 if (word.length() < 3) {
                     continue;
                 }

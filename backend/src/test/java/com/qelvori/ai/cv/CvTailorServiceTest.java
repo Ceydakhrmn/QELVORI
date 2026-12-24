@@ -163,6 +163,59 @@ class CvTailorServiceTest {
     }
 
     @Test
+    void aTechnologyAddedToAnotherLineIsDroppedWhenTheCvOnlyNamesAPartOfIt() {
+        String cv = """
+                ## Summary
+                Backend developer building REST services.
+
+                ## Experience
+                - Wrote reports for the finance team.
+
+                ## Skills
+                Java, Spring, SQL""";
+        String answer = """
+                {"role": "Backend Developer", "keywords": ["Java", "Spring Boot", "PostgreSQL", "JavaScript", "REST API"],
+                 "edits": [
+                  {"section": "Summary", "original_text": "Backend developer building REST services.",
+                   "suggested_text": "Backend developer building REST services with Spring Boot.",
+                   "reason": "The CV says Spring only in its skills."},
+                  {"section": "Experience", "original_text": "Wrote reports for the finance team.",
+                   "suggested_text": "Wrote PostgreSQL reports for the finance team.", "reason": "SQL is not PostgreSQL."},
+                  {"section": "Experience", "original_text": "Wrote reports for the finance team.",
+                   "suggested_text": "Wrote JavaScript reports for the finance team.", "reason": "Java is not JavaScript."},
+                  {"section": "Summary", "original_text": "Backend developer building REST services.",
+                   "suggested_text": "Java backend developer building REST API services.",
+                   "reason": "Uses the posting's term for the same work."}
+                 ]}""";
+
+        CvTailorResponse response = CvTailorService.build(cv, new AiCompletion(answer, "g", "m", 1, 1));
+
+        assertThat(response.edits()).extracting(CvTailorResponse.CvEdit::suggestedText)
+                .containsExactly("Java backend developer building REST API services.");
+        assertThat(response.tailoredFullMarkdown()).doesNotContain("Spring Boot", "PostgreSQL", "JavaScript");
+        assertThat(response.missingKeywords()).containsExactly("Spring Boot", "PostgreSQL", "JavaScript");
+        // only REST API is gained, so the upgrades never raise the score: Java of 5, then REST API too
+        assertThat(response.matchScoreBefore()).isEqualTo(20);
+        assertThat(response.matchScoreAfter()).isEqualTo(40);
+    }
+
+    @Test
+    void anUpgradeCheckLooksAtTheWholeCv() {
+        String cv = "## Summary\nBackend developer.\n\n## Skills\nSpring, SQL";
+        CvTailorResponse.CvEdit edit = new CvTailorResponse.CvEdit("e1", "Summary", "Backend developer.",
+                "Backend developer with Spring Boot.", "", 13, 31);
+
+        assertThat(CvTailorService.upgradesTechnology(cv, edit, java.util.List.of("Spring Boot"))).isTrue();
+        // the CV already names it, so it is the person's own experience
+        assertThat(CvTailorService.upgradesTechnology(cv + ", Spring Boot", edit, java.util.List.of("Spring Boot")))
+                .isFalse();
+        // a generic word on top of a term the CV has is not an upgrade
+        CvTailorResponse.CvEdit api = new CvTailorResponse.CvEdit("e2", "Summary", "Backend developer.",
+                "Backend developer of SQL services.", "", 13, 31);
+        assertThat(CvTailorService.upgradesTechnology(cv, api, java.util.List.of("SQL services"))).isFalse();
+    }
+
+    @Test
     void theInstructionsAskForImpactAndForbidSilentUpgrades() {
         assertThat(CvTailorService.SYSTEM).contains(
                 "XYZ formula", "Spring is not Spring Boot", "React is not Next.js", "No \"I\", \"me\" or \"my\"",
