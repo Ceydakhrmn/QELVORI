@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/arena/presentation/arena_missing_notes.dart';
 import '../../features/arena/presentation/arena_screen.dart';
 import '../../features/cv_tailor/presentation/cv_tailor_screen.dart';
 import '../../features/inversion/presentation/inversion_screen.dart';
@@ -136,8 +137,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/assistant', builder: (context, state) => const AssistantScreen()),
       GoRoute(
         path: '/arena',
-        builder: (context, state) =>
-            ArenaScreen(aId: state.uri.queryParameters['a']!, bId: state.uri.queryParameters['b']!),
+        builder: (context, state) {
+          final a = state.uri.queryParameters['a'];
+          final b = state.uri.queryParameters['b'];
+          return hasArenaPair(a, b) ? ArenaScreen(aId: a!, bId: b!) : const ArenaMissingNotesScreen();
+        },
       ),
       GoRoute(path: '/cv-tailor', builder: (context, state) => const CvTailorScreen()),
       GoRoute(

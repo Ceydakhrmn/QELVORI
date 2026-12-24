@@ -546,6 +546,8 @@ Başarılı ve başarısız yanıtlar tutarlı bir JSON biçiminde döndürülec
 - GET /v3/api-docs
 - GET /swagger-ui/index.html
 
+API dokümantasyonu (`/v3/api-docs`, Swagger UI) yerel geliştirmede açıktır. `prod` profilinde (sunucuda ortam değişkeni olarak `SPRING_PROFILES_ACTIVE=prod`; `.env` dosyasına yazmak profili değiştirmez) varsayılan olarak kapalıdır ve 404 döner; gerekirse `API_DOCS_ENABLED=true` ile geçici olarak açılır.
+
 Tüm kimliği doğrulanmış kaynak uç noktalarında sahiplik kontrolü zorunludur. Uygulamada kullanılmayan endpointler erken aşamada gereksiz yere oluşturulmayacaktır.
 
 # 14. DTO ve Hata Yönetimi
