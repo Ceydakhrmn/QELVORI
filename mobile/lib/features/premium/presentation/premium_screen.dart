@@ -185,7 +185,7 @@ class _Comparison extends StatelessWidget {
     ('Notes, folders, tags and search', 'Unlimited', 'Unlimited'),
     ('AI requests a day', '50', '200'),
     ('CV Tailor, Idea Arena, Opposite universe', '✓', '✓'),
-    ('Export to PDF', '—', '✓'),
+    ('Export notes to PDF', '—', '✓'),
     ('Extra themes', '—', '✓'),
   ];
 

@@ -50,11 +50,13 @@ void main() {
 
   testWidgets('a user already on the list sees it at once', (tester) async {
     await openFromProfile(tester, premium: FakePremiumRepository(onList: true));
-
-    expect(find.text('You\'re on the list. Vori will let you know when Premium launches.'), findsOneWidget);
-    expect(find.text('Notify me when it launches'), findsNothing);
     // Vori keeps a friendly pose with open eyes
     expect(tester.widget<FoxMascot>(find.byType(FoxMascot)).pose.mood, lessThanOrEqualTo(0.5));
+
+    // no tap needed: the list state is there when the page opens, below the comparison
+    await scrollTo(tester, find.text('You\'re on the list. Vori will let you know when Premium launches.'));
+    expect(find.text('You\'re on the list. Vori will let you know when Premium launches.'), findsOneWidget);
+    expect(find.text('Notify me when it launches'), findsNothing);
   });
 
   testWidgets('a failed load can be tried again', (tester) async {
