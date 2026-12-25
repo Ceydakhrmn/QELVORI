@@ -12,9 +12,12 @@ import '../../guest/presentation/guest_quota.dart';
 import '../../notes/data/notes_repository.dart';
 import '../../notes/domain/note.dart';
 import '../../notes/presentation/notes_list_controller.dart';
+import '../data/cv_exporter.dart';
 import '../data/cv_pickers.dart';
 import '../domain/cv_check.dart';
+import '../domain/cv_document.dart';
 import '../domain/cv_tailoring.dart';
+import 'cv_export_sheet.dart';
 import 'cv_review.dart';
 import '../../premium/presentation/see_premium.dart';
 
@@ -25,7 +28,7 @@ enum PostingSource { text, picture }
 enum CvSource { note, paste, file }
 
 /// CV Tailor in three steps: (1) the job posting and the CV, (2) the suggested changes to accept, reject
-/// or rewrite, (3) the CV with only the accepted changes, saved as a new note and opened in the editor.
+/// or rewrite, (3) the CV with only the accepted changes: a new note, a PDF document or PNG pictures.
 class CvTailorScreen extends ConsumerStatefulWidget {
   const CvTailorScreen({super.key});
 
@@ -195,7 +198,8 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
     return send ?? false;
   }
 
-  /// Step 3: the CV with the accepted changes becomes a new note and opens in the editor.
+  /// Step 3: asks how to prepare the CV with the accepted changes: a new note opened in the editor (as
+  /// before), a PDF document or PNG pictures made on the device and handed to the share sheet.
   Future<void> _build() async {
     final review = _review!;
     if (_building) {
@@ -205,6 +209,24 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
     if (placeholders.isNotEmpty && !await _buildWithPlaceholders(placeholders)) {
       return;
     }
+    if (!mounted) {
+      return;
+    }
+    final choice = await showCvExportSheet(context, acceptedCount: review.accepted.length);
+    if (choice == null || !mounted) {
+      return;
+    }
+    switch (choice) {
+      case CvBuildChoice.note:
+        await _saveAsNote(review);
+      case CvBuildChoice.pdf:
+        await _export(review, CvExportFormat.pdf);
+      case CvBuildChoice.png:
+        await _export(review, CvExportFormat.png);
+    }
+  }
+
+  Future<void> _saveAsNote(CvReview review) async {
     if (!mounted || await guestAtLimit(ref, GuestFeature.notes) || !mounted) {
       return;
     }
@@ -226,6 +248,47 @@ class _CvTailorScreenState extends ConsumerState<CvTailorScreen> {
       if (e is! GuestLimitException) {
         messenger.showSnackBar(SnackBar(content: Text(ApiException.from(e).message)));
       }
+    } finally {
+      if (mounted) {
+        setState(() => _building = false);
+      }
+    }
+  }
+
+  /// The PDF or the PNG pages, built from the same final Markdown as the note; the review stays open.
+  Future<void> _export(CvReview review, CvExportFormat format) async {
+    setState(() => _building = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final markdown = review.finalMarkdown;
+    final role = review.tailoring.role.trim();
+    final name = cvName(parseCvMarkdown(markdown));
+    try {
+      final count = await ref
+          .read(cvExporterProvider)
+          .export(
+            markdown,
+            format,
+            stem: cvFileStem(name: name, role: role),
+            title: role.isEmpty ? 'Tailored CV' : 'CV · $role',
+          );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (format) {
+            CvExportFormat.pdf => 'Your CV is ready as a PDF.',
+            CvExportFormat.png => count == 1 ? 'Your CV is ready as an image.' : 'Your CV is ready as $count images.',
+          }),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            format == CvExportFormat.pdf
+                ? 'Vori could not make the PDF. Try again, or save the CV as a note.'
+                : 'Vori could not make the image. Try the PDF, or save the CV as a note.',
+          ),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() => _building = false);
