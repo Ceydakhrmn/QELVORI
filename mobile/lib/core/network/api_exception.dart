@@ -12,6 +12,9 @@ class ApiException implements Exception {
   /// For an AI limit (HTTP 429): which one was reached, "daily" or "per_minute"; null otherwise.
   final String? limit;
 
+  /// Shown when the server is reached but its answer takes longer than the app waits.
+  static const timeoutMessage = 'This is taking longer than usual. Please try again in a moment.';
+
   /// The account used all of today's AI requests.
   bool get isDailyAiLimit => statusCode == 429 && limit == 'daily';
 
@@ -22,7 +25,15 @@ class ApiException implements Exception {
     if (error is DioException) {
       final response = error.response;
       if (response == null) {
-        return const ApiException('Could not reach the server. Check your connection and try again.');
+        return switch (error.type) {
+          // the server was reached but its answer (often an AI one) did not come in time
+          DioExceptionType.receiveTimeout => const ApiException(timeoutMessage),
+          // a large upload (a CV file, a picture) on a slow connection
+          DioExceptionType.sendTimeout => const ApiException(
+            'Sending took too long. Check your connection or try a smaller file.',
+          ),
+          _ => const ApiException('Could not reach the server. Check your connection and try again.'),
+        };
       }
       final data = response.data;
       var message = 'Something went wrong (${response.statusCode}).';

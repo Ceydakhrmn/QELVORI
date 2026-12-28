@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qelvori/core/network/api_exception.dart';
 import 'package:qelvori/features/cv_tailor/data/cv_pickers.dart';
 import 'package:qelvori/features/cv_tailor/domain/cv_tailoring.dart';
 import 'package:qelvori/features/notes/data/note_sharer.dart';
@@ -280,6 +282,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Step 1 of 3 · Posting and CV'), findsOneWidget);
     expect(find.text('Java role'), findsOneWidget);
+  });
+
+  testWidgets('a slow answer says so instead of blaming the connection', (tester) async {
+    reduceMotion(tester);
+    final ai = FakeAiRepository()
+      ..failuresLeft = 1
+      // what the app gets when the server takes longer than the app waits
+      ..failure = ApiException.from(
+        DioException(
+          requestOptions: RequestOptions(path: '/ai/cv/tailor'),
+          type: DioExceptionType.receiveTimeout,
+        ),
+      );
+    await pumpSignedInApp(tester, notes: notesWithCv(), ai: ai);
+    await openTailor(tester);
+    await fillAndTailor(tester);
+
+    expect(find.text('This is taking longer than usual. Please try again in a moment.'), findsOneWidget);
+    expect(find.textContaining('Could not reach the server'), findsNothing);
+    // still on the inputs, ready to try again
+    expect(find.text('Step 1 of 3 · Posting and CV'), findsOneWidget);
   });
 
   testWidgets('a note that is not a CV is caught before it uses an AI use', (tester) async {
