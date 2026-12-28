@@ -258,6 +258,7 @@ Widget ağaçları telefon yerleşimini gösterir; tablet ve web farkları §6'd
 
 `background` → `primaryLight` dikey gradyan zemin; ortada 170 dp maskot Vori, `displaySmall` "QELVORI" (`primaryText`, harf aralığı 3), altında "Your knowledge, always with you." ve 24 dp spinner.
 Kayıtlı oturum ve onboarding bilgisi okunurken gösterilir. Oturum ya da hatırlanan misafir varsa Home, onboarding bu cihazda görülmediyse Onboarding, değilse Login. Süresi dolmuş misafir bunun tek istisnasıdır: süre bittikten sonraki ilk açılışta Login gelir (bkz. Misafir modu).
+**Oturum kontrol edilemezse:** Kayıtlı oturum açılışta sunucuya sorulur (`/auth/me`). Sunucuya ulaşılamazsa ya da cevap gecikirse uygulama sonsuza kadar beklemez ve kendi kendine yeniden denemez. Spinner'ın yerine sebep yazılır ("Could not reach the server. Check your connection and try again." ya da "This is taking longer than usual. Please try again in a moment."; bodyLarge, `textPrimary`), altında "You are still signed in. Vori will pick up where you left off." (bodySmall, `textSecondary`) ve **Try again** (FilledButton.icon, refresh ikonu) çıkar. Vori bu sırada biraz endişeli bakar (`mood` -0.3, gözler açık). Oturum silinmez; Try again oturumu bir kez daha kontrol eder ve sunucu geri geldiyse Home açılır. Oturum yalnızca sunucu açıkça reddederse (401) kapanır ve Login gelir.
 
 ### 5.2 Onboarding
 
@@ -898,7 +899,7 @@ Kurallar:
 | Giriş ve kayıt (maskot Vori, Remember me; şifre tekrarı yalnızca şifre değiştirirken) | Uygulandı |
 | Şifremi unuttum (e-postayla 6 haneli kod, 3 adım) | Uygulandı |
 | Misafir modu (7 gün, 15 not, 3 klasör, günde 3 AI, yükseltme penceresi, hesaba aktarım) | Uygulandı |
-| Splash, Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
+| Splash (sunucuya ulaşılamazsa sebep ve Try again), Onboarding (Vori pozları, Skip, bir kez gösterim), Statistics (kartlar, 7 gün grafiği, 16 haftalık ısı haritası, seri) | Uygulandı |
 | Akıllı zaman blokları (`:::context[...]`, araç çubuğundan ekleme, Preview'da aktif/katlanmış bloklar) | Uygulandı |
 | Yazma Röntgeni (satır bazında duraksama/silme/yeniden yazma, cihazda; ısı haritası ve satır bilgisi) | Uygulandı |
 | Fikir Kuluçkası (3 günde 3 AI katmanı, Vori'li ilerleme rozeti, saatlik iş + uygulama tetiklemesi) | Uygulandı |

@@ -107,4 +107,10 @@ class AuthController extends AsyncNotifier<AppUser?> {
   void sessionExpired() => state = const AsyncData(null);
 }
 
-final authControllerProvider = AsyncNotifierProvider<AuthController, AppUser?>(AuthController.new);
+final authControllerProvider = AsyncNotifierProvider<AuthController, AppUser?>(
+  AuthController.new,
+  // When the saved session cannot be checked (no connection, server down or too slow), the splash screen
+  // says so and offers "Try again". Retrying on its own would keep the state loading, so the app would
+  // wait on the splash screen forever with nothing to tap.
+  retry: (_, _) => null,
+);
