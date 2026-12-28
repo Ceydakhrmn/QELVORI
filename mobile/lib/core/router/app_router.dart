@@ -59,7 +59,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authControllerProvider);
       final onboarding = ref.read(onboardingProvider);
       final location = state.matchedLocation;
-      if ((auth.isLoading && !auth.hasValue) || (onboarding.isLoading && !onboarding.hasValue)) {
+      // also when the saved session could not be checked: the splash screen tells why and offers "Try again"
+      // (the session stays saved; it is not a sign-out)
+      final checking = auth.isLoading && !auth.hasValue;
+      final checkFailed = auth.hasError && !auth.hasValue;
+      if (checking || checkFailed || (onboarding.isLoading && !onboarding.hasValue)) {
         return location == '/splash' ? null : '/splash';
       }
       final signedIn = auth.value != null;

@@ -65,8 +65,26 @@ class FakeAuthRepository implements AuthRepository {
   String? lastLoginEmail;
   String? loginError;
 
+  /// How many times the saved session was checked; the first [currentUserFailures] checks throw
+  /// [currentUserError] (the server cannot be reached, or answers too slowly).
+  int currentUserCalls = 0;
+  int currentUserFailures = 0;
+  ApiException currentUserError = const ApiException(
+    'Could not reach the server. Check your connection and try again.',
+  );
+
+  /// Whether the saved session was thrown away.
+  bool sessionForgotten = false;
+
   @override
-  Future<AppUser?> currentUser() async => signedIn;
+  Future<AppUser?> currentUser() async {
+    currentUserCalls++;
+    if (currentUserFailures > 0) {
+      currentUserFailures--;
+      throw currentUserError;
+    }
+    return signedIn;
+  }
 
   @override
   Future<AppUser> login(String email, String password) async {
@@ -127,7 +145,10 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> logout() async => signedIn = null;
 
   @override
-  Future<void> forgetSession() async => signedIn = null;
+  Future<void> forgetSession() async {
+    sessionForgotten = true;
+    signedIn = null;
+  }
 }
 
 /// Keeps notes in memory. [notes] holds active and archived notes, [trash] the trashed ones.
