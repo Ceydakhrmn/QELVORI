@@ -159,6 +159,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Build anyway'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cv-build-note')));
+    await tester.pumpAndSettle();
     expect(notes.lastCreate!['content'] as String, contains('[X% faster] responses.'));
   });
 
@@ -191,6 +193,12 @@ void main() {
     expect(button('Build my CV · 2 changes'), findsOneWidget);
 
     await tester.tap(button('Build my CV · 2 changes'));
+    await tester.pumpAndSettle();
+    // Vori asks first; nothing is made yet
+    expect(find.text('How should Vori prepare your CV?'), findsOneWidget);
+    expect(find.text('Only the 2 changes you accepted are used.'), findsOneWidget);
+    expect(notes.lastCreate, isNull);
+    await tester.tap(find.text('Save as a note'));
     await tester.pumpAndSettle();
 
     expect(notes.calls, contains('create:CV · Backend Engineer (Java)'));

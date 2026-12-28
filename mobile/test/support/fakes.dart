@@ -9,6 +9,7 @@ import 'package:qelvori/features/ai/domain/assistant_answer.dart';
 import 'package:qelvori/features/arena/domain/debate.dart';
 import 'package:qelvori/features/auth/data/auth_repository.dart';
 import 'package:qelvori/features/auth/domain/app_user.dart';
+import 'package:qelvori/features/cv_tailor/data/cv_exporter.dart';
 import 'package:qelvori/features/cv_tailor/domain/cv_tailoring.dart';
 import 'package:qelvori/features/inversion/domain/inversion.dart';
 import 'package:qelvori/features/notes/data/notes_repository.dart';
@@ -827,3 +828,23 @@ const sampleGhosts = [
     basedOn: [(id: 'n2', title: 'Screens')],
   ),
 ];
+
+/// CV export without the share sheet or the PDF raster engine: records what would be made.
+class FakeCvExporter extends CvExporter {
+  final List<({String markdown, CvExportFormat format, String stem, String? title})> exports = [];
+
+  /// The number of files [export] reports (PNG pages).
+  int filesMade = 1;
+
+  /// When set, [export] throws it.
+  Object? failure;
+
+  @override
+  Future<int> export(String markdown, CvExportFormat format, {required String stem, String? title}) async {
+    exports.add((markdown: markdown, format: format, stem: stem, title: title));
+    if (failure != null) {
+      throw failure!;
+    }
+    return format == CvExportFormat.pdf ? 1 : filesMade;
+  }
+}
