@@ -51,9 +51,11 @@ class CvExporter {
   Future<Uint8List> buildPdf(String markdown, {String? title}) async =>
       buildCvPdf(parseCvMarkdown(markdown), await _loadFonts(), title: title);
 
-  /// Each page of [pdf] as a PNG picture.
+  /// Each page of [pdf] as a PNG picture on white paper, whatever the app's theme. A rendered page can come
+  /// back with see-through pixels, which a gallery or chat in dark mode would show as black.
   Future<List<Uint8List>> rasterize(Uint8List pdf, {double dpi = pngDpi}) async => [
-    await for (final page in Printing.raster(pdf, dpi: dpi)) await page.toPng(),
+    await for (final page in Printing.raster(pdf, dpi: dpi))
+      await PdfRaster(page.width, page.height, onWhitePaper(page.pixels)).toPng(),
   ];
 
   /// The files for [format]: one PDF, or one PNG per page named `…_page_1.png`, `…_page_2.png`.
@@ -91,6 +93,8 @@ class CvExporter {
 
 final cvExporterProvider = Provider<CvExporter>((ref) => CvExporter());
 
+/// The page is always white paper with dark ink, in light and dark theme alike: it is a document to send.
+const cvPaper = PdfColors.white;
 const _ink = PdfColor.fromInt(0xFF1F2328);
 const _muted = PdfColor.fromInt(0xFF4B5058);
 const _line = PdfColor.fromInt(0xFFC9CCD1);
@@ -100,6 +104,23 @@ const _line = PdfColor.fromInt(0xFFC9CCD1);
 List<String> cvWords(String line) => [for (final m in _word.allMatches(line)) m[0]!];
 
 final _word = RegExp(r'\S+\s*|\s+');
+
+/// Lays RGBA [pixels] over white paper: every pixel comes out fully opaque, see-through parts turn white.
+Uint8List onWhitePaper(Uint8List pixels) {
+  final out = Uint8List(pixels.length);
+  for (var i = 0; i + 3 < pixels.length; i += 4) {
+    final alpha = pixels[i + 3];
+    final paper = 255 - alpha;
+    for (var c = 0; c < 3; c++) {
+      out[i + c] = (pixels[i + c] * alpha + 255 * paper + 127) ~/ 255;
+    }
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+/// The page margins: 2 cm at the sides, 1.8 cm at the top and bottom, as on a printed CV.
+const cvMargin = pw.EdgeInsets.symmetric(horizontal: 2 * PdfPageFormat.cm, vertical: 1.8 * PdfPageFormat.cm);
 
 /// The page itself, separate from the fonts and the bundle so tests can build it directly.
 Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title}) {
@@ -201,13 +222,17 @@ Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title
 
   doc.addPage(
     pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.symmetric(horizontal: 50, vertical: 46),
-      theme: pw.ThemeData.withFont(
-        base: fonts.regular,
-        bold: fonts.bold,
-        italic: fonts.regular,
-        boldItalic: fonts.bold,
+      pageTheme: pw.PageTheme(
+        pageFormat: PdfPageFormat.a4,
+        margin: cvMargin,
+        theme: pw.ThemeData.withFont(
+          base: fonts.regular,
+          bold: fonts.bold,
+          italic: fonts.regular,
+          boldItalic: fonts.bold,
+        ),
+        // a painted white page, so the PDF and the PNG made from it never show a dark viewer through
+        buildBackground: (context) => pw.FullPage(ignoreMargins: true, child: pw.Container(color: cvPaper)),
       ),
       maxPages: 40,
       build: (context) => widgets,
