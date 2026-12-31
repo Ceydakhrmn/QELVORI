@@ -85,6 +85,9 @@ flutter:
   assets:
     # the fox's illustration layers (the raw source in raw/ is not bundled)
     - assets/images/fox/
+    # italics for the exported CV only; the app's own text keeps its current look
+    - assets/fonts/PlusJakartaSans-Italic.ttf
+    - assets/fonts/PlusJakartaSans-BoldItalic.ttf
 
   # assets:
   #   - images/a_dot_burr.jpeg
