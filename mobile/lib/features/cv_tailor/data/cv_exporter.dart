@@ -19,18 +19,33 @@ class CvFile {
   final String mimeType;
 }
 
-/// The fonts the PDF embeds: the app's Plus Jakarta Sans, which has every Turkish letter.
+/// The fonts the PDF embeds: the app's Plus Jakarta Sans, which has every Turkish letter, with real italics
+/// (a tech-stack line, a _word_) instead of upright letters.
 class CvFonts {
-  const CvFonts({required this.regular, required this.medium, required this.bold});
+  const CvFonts({
+    required this.regular,
+    required this.medium,
+    required this.bold,
+    required this.italic,
+    required this.boldItalic,
+  });
 
   final pw.Font regular;
   final pw.Font medium;
   final pw.Font bold;
+  final pw.Font italic;
+  final pw.Font boldItalic;
 
   static Future<CvFonts> load(AssetBundle bundle) async {
     Future<pw.Font> font(String weight) async =>
         pw.Font.ttf(await bundle.load('assets/fonts/PlusJakartaSans-$weight.ttf'));
-    return CvFonts(regular: await font('Regular'), medium: await font('Medium'), bold: await font('Bold'));
+    return CvFonts(
+      regular: await font('Regular'),
+      medium: await font('Medium'),
+      bold: await font('Bold'),
+      italic: await font('Italic'),
+      boldItalic: await font('BoldItalic'),
+    );
   }
 }
 
@@ -105,6 +120,73 @@ List<String> cvWords(String line) => [for (final m in _word.allMatches(line)) m[
 
 final _word = RegExp(r'\S+\s*|\s+');
 
+const _closing = ',.;:!?)]}%…’”»';
+const _opening = '([{‘“«';
+
+bool _space(String c) => c.trim().isEmpty;
+
+/// Keeps punctuation on the same line as the word it belongs to. A line may break between two runs of
+/// text, so in "**JavaScript**, HTML5" the comma could start the next line; here it joins the bold word
+/// (as in print, punctuation takes the style of the word before it). An opening bracket joins the word after
+/// it in the same way: "(**OpenAI**" stays together.
+List<CvSpan> cvGlueSpans(List<CvSpan> spans) {
+  CvSpan copy(CvSpan s, String text) => CvSpan(text, bold: s.bold, italic: s.italic);
+  final out = [...spans];
+  for (var i = 1; i < out.length; i++) {
+    final prev = out[i - 1].text, cur = out[i].text;
+    if (prev.isEmpty || cur.isEmpty || _space(prev[prev.length - 1])) {
+      continue;
+    }
+    var n = 0;
+    while (n < cur.length && _closing.contains(cur[n])) {
+      n++;
+    }
+    if (n > 0) {
+      out[i - 1] = copy(out[i - 1], prev + cur.substring(0, n));
+      out[i] = copy(out[i], cur.substring(n));
+    }
+  }
+  for (var i = out.length - 2; i >= 0; i--) {
+    final cur = out[i].text, next = out[i + 1].text;
+    if (cur.isEmpty || next.isEmpty || _space(next[0])) {
+      continue;
+    }
+    var n = 0;
+    while (n < cur.length && _opening.contains(cur[cur.length - 1 - n])) {
+      n++;
+    }
+    if (n > 0) {
+      out[i] = copy(out[i], cur.substring(0, cur.length - n));
+      out[i + 1] = copy(out[i + 1], cur.substring(cur.length - n) + next);
+    }
+  }
+  return [
+    for (final s in out)
+      if (s.text.isNotEmpty) s,
+  ];
+}
+
+/// The longest block kept on one page with the heading above it; a longer one may start under the heading
+/// and go on over the page.
+const _keepLimit = 1500;
+
+/// For each block, whether it must stay on the same page as the next one: a section heading and a job or
+/// project title never end a page on their own, and neither does the short line right under a title (dates,
+/// a tech stack); they move to the next page with the first lines below them.
+List<bool> cvKeepWithNext(List<CvBlock> blocks) {
+  int length(CvBlock b) => b.spans.fold(0, (n, s) => n + s.text.length);
+  return [
+    for (var i = 0; i < blocks.length; i++)
+      i + 1 < blocks.length &&
+          length(blocks[i + 1]) <= _keepLimit &&
+          switch (blocks[i].kind) {
+            CvBlockKind.heading || CvBlockKind.subheading => true,
+            CvBlockKind.paragraph => i > 0 && blocks[i - 1].kind == CvBlockKind.subheading && length(blocks[i]) <= 300,
+            _ => false,
+          },
+  ];
+}
+
 /// Lays RGBA [pixels] over white paper: every pixel comes out fully opaque, see-through parts turn white.
 Uint8List onWhitePaper(Uint8List pixels) {
   final out = Uint8List(pixels.length);
@@ -133,7 +215,12 @@ Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title
     keywords: 'CV, resume',
   );
   pw.TextStyle style(CvSpan s, double size, {pw.Font? base, PdfColor color = _ink}) => pw.TextStyle(
-    font: s.bold ? fonts.bold : (base ?? fonts.regular),
+    font: switch ((s.bold, s.italic)) {
+      (true, true) => fonts.boldItalic,
+      (false, true) => fonts.italic,
+      (true, false) => fonts.bold,
+      (false, false) => base ?? fonts.regular,
+    },
     fontSize: size,
     color: color,
     fontStyle: s.italic ? pw.FontStyle.italic : pw.FontStyle.normal,
@@ -145,7 +232,7 @@ Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title
     lineSplitter: cvWords,
     text: pw.TextSpan(
       children: [
-        for (final s in b.spans)
+        for (final s in cvGlueSpans(b.spans))
           pw.TextSpan(
             text: s.text,
             style: style(s, size, base: base, color: color),
@@ -220,6 +307,24 @@ Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title
     widgets.add(pw.Text(' ', style: pw.TextStyle(font: fonts.regular)));
   }
 
+  // a heading or a title and the lines it must stay with become one piece, which a page break cannot split
+  final keep = cvKeepWithNext(blocks);
+  final pieces = <pw.Widget>[];
+  for (var i = 0; i < widgets.length; i++) {
+    final group = [widgets[i]];
+    while (i < keep.length && keep[i] && i + 1 < widgets.length) {
+      group.add(widgets[++i]);
+    }
+    pieces.add(
+      group.length == 1
+          ? group.single
+          // a plain Column may be split over two pages; an Inseparable one moves to the next page as one piece
+          : pw.Inseparable(
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: group),
+            ),
+    );
+  }
+
   doc.addPage(
     pw.MultiPage(
       pageTheme: pw.PageTheme(
@@ -228,14 +333,14 @@ Future<Uint8List> buildCvPdf(List<CvBlock> blocks, CvFonts fonts, {String? title
         theme: pw.ThemeData.withFont(
           base: fonts.regular,
           bold: fonts.bold,
-          italic: fonts.regular,
-          boldItalic: fonts.bold,
+          italic: fonts.italic,
+          boldItalic: fonts.boldItalic,
         ),
         // a painted white page, so the PDF and the PNG made from it never show a dark viewer through
         buildBackground: (context) => pw.FullPage(ignoreMargins: true, child: pw.Container(color: cvPaper)),
       ),
       maxPages: 40,
-      build: (context) => widgets,
+      build: (context) => pieces,
     ),
   );
   return doc.save();

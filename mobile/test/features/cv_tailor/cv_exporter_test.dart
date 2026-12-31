@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:qelvori/features/cv_tailor/data/cv_exporter.dart';
+import 'package:qelvori/features/cv_tailor/domain/cv_document.dart';
 
 /// PNG pages without the raster engine, which only runs on a device or in a browser.
 class _TwoPageRaster extends CvExporter {
@@ -39,6 +40,15 @@ String _drawing(Uint8List pdf) {
 }
 
 const _whitePage = '0 0 595.27559 841.88976 re 1 1 1 rg f';
+
+/// The drawing commands of each page, in order (each page starts by painting itself white).
+List<String> _pageDrawings(Uint8List pdf) => [for (final d in _drawing(pdf).split(_whitePage).skip(1)) d];
+
+/// The size of the last text drawn on a page: 12.5 is a section heading, 11 a job or project title.
+double? _lastTextSize(String page) {
+  final sizes = RegExp(r'/F\d+ ([\d.]+) Tf').allMatches(page).toList();
+  return sizes.isEmpty ? null : double.parse(sizes.last[1]!);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -113,6 +123,83 @@ Güvenilir web servisleri geliştiren backend geliştirici; **Java** ve _Spring 
     ]);
     expect(onWhitePaper(pixels), [255, 255, 255, 255, 31, 35, 40, 255, 127, 127, 127, 255, 255, 255, 255, 255]);
     expect(onWhitePaper(Uint8List(0)), isEmpty);
+  });
+
+  test('punctuation stays on the line of the bold word before it', () {
+    expect(cvGlueSpans(const [CvSpan('JavaScript', bold: true), CvSpan(', HTML5 and CSS3.')]), const [
+      CvSpan('JavaScript,', bold: true),
+      CvSpan(' HTML5 and CSS3.'),
+    ]);
+    // an opening bracket joins the word after it, a closing one the word before it
+    final spans = cvGlueSpans(const [
+      CvSpan('AI APIs ('),
+      CvSpan('OpenAI', bold: true),
+      CvSpan(', '),
+      CvSpan('Groq', bold: true),
+      CvSpan(') for sync.'),
+    ]);
+    expect(spans, const [
+      CvSpan('AI APIs '),
+      CvSpan('(OpenAI,', bold: true),
+      CvSpan(' '),
+      CvSpan('Groq)', bold: true),
+      CvSpan(' for sync.'),
+    ]);
+    // after a space nothing moves, and no letter is lost or added
+    const spaced = [CvSpan('Java ', bold: true), CvSpan(', SQL')];
+    expect(cvGlueSpans(spaced), spaced);
+    expect(cvGlueSpans(const [CvSpan('a'), CvSpan('.', italic: true)]), const [CvSpan('a.')]);
+    expect(cvGlueSpans(const []), isEmpty);
+  });
+
+  test('headings and titles stay with the lines below them', () {
+    final blocks = parseCvMarkdown('''# Ceyda Kahraman
+## Key Projects
+### QELVORI · Cross-Platform
+_Flutter, Java (Spring Boot), PostgreSQL_
+- Built a Markdown notes app.
+- Added an AI assistant.
+## Education''');
+    expect(cvKeepWithNext(blocks), [false, true, true, true, false, false, false]);
+    // a very long block may start under its heading and go on over the page
+    final long = parseCvMarkdown('## Summary\n${'word ' * 400}');
+    expect(cvKeepWithNext(long), [false, false]);
+  });
+
+  test('no page ends with a section heading or a project title on its own', () async {
+    for (var filler = 30; filler < 62; filler++) {
+      final md = StringBuffer('# Ceyda Kahraman\n\n## Experience\n');
+      for (var i = 0; i < filler; i++) {
+        md.writeln('- Shipped feature $i for the payments team.');
+      }
+      md
+        ..writeln('## Key Projects')
+        ..writeln('### QELVORI · Cross-Platform')
+        ..writeln('_Flutter, Java (Spring Boot), PostgreSQL_')
+        ..writeln('- Built a Markdown notes app with an AI assistant.')
+        ..writeln('- Wrote the Spring Boot backend.');
+      final pages = _pageDrawings(await CvExporter().buildPdf(md.toString()));
+      for (final page in pages.take(pages.length - 1)) {
+        expect(_lastTextSize(page), isNot(anyOf(12.5, 11.0)), reason: 'with $filler bullets a page ends on a title');
+      }
+    }
+  });
+
+  test('italic text uses the real Plus Jakarta Sans italic, which has every Turkish letter', () async {
+    for (final weight in ['Italic', 'BoldItalic']) {
+      final data = await rootBundle.load('assets/fonts/PlusJakartaSans-$weight.ttf');
+      final glyphs = TtfParser(data).charToGlyphIndexMap;
+      for (final rune in _turkish.runes) {
+        expect(glyphs.containsKey(rune), isTrue, reason: '$weight is missing ${String.fromCharCode(rune)}');
+      }
+    }
+    final italic = latin1.decode(await CvExporter().buildPdf('# Şule\n_Flutter, Dart, ılık çiğ_\n'));
+    expect(italic, contains('PlusJakartaSansItalic'));
+    // a CV without italics does not carry the italic font
+    expect(
+      latin1.decode(await CvExporter().buildPdf(cv.replaceAll('_', ''))),
+      isNot(contains('PlusJakartaSansItalic')),
+    );
   });
 
   test('words keep their spaces, so ATS readers see words and not one long run', () {
